@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101522"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARES AI">
+<link rel="manifest" href="manifest.json">
+<title>ARES AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#28344d;--txt:#eef3ff;--muted:#9ba9c4;--accent:#78a9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263d68 0,transparent 55%),var(--bg);color:var(--txt);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(env(safe-area-inset-top) + 18px) 18px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#0b1020cc;position:sticky;top:0;backdrop-filter:blur(16px);z-index:2}
+.brand{display:flex;align-items:center;gap:11px}.orb{width:39px;height:39px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8e7ff,#6da5ff 30%,#334e9a 65%,#121a33);box-shadow:0 0 25px #619cff66}
+h1{font-size:19px;letter-spacing:2px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.7px}
+.status{font-size:11px;color:#a8e7c2;border:1px solid #315d4c;padding:6px 9px;border-radius:20px}
+main{max-width:760px;margin:auto;padding:20px 14px 150px}.welcome{text-align:center;padding:26px 8px 18px}.welcome .orb{margin:0 auto 15px;width:62px;height:62px}.welcome h2{font-size:24px;margin:0 0 8px}.welcome p{color:var(--muted);font-size:14px;line-height:1.5;margin:0}
+.notice{background:#18233a;border:1px solid #344565;border-radius:14px;padding:12px 14px;color:#bdcbe4;font-size:12px;line-height:1.45;margin:8px 0 18px}
+#chat{display:flex;flex-direction:column;gap:12px}.msg{max-width:88%;padding:12px 14px;border-radius:17px;line-height:1.48;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}.user{align-self:flex-end;background:#294779;border:1px solid #4267a5;border-bottom-right-radius:5px}
+.meta{font-size:10px;color:var(--muted);margin-bottom:5px}.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip,button,select{border:1px solid var(--line);background:#17223a;color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit}.chip{font-size:13px;color:#c9d9f7}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);background:#0b1020ed;border-top:1px solid var(--line);backdrop-filter:blur(18px);z-index:3}.compose-inner{max-width:760px;margin:auto;display:flex;gap:8px;align-items:end}.compose-inner textarea{flex:1;resize:none;min-height:46px;max-height:120px;border:1px solid var(--line);border-radius:15px;background:#151d30;color:var(--txt);padding:13px;font:16px inherit;outline:none}.round{width:46px;height:46px;flex:none;border-radius:14px;background:#315b9d;border:0;font-size:19px}.tools{max-width:760px;margin:9px auto 0;display:flex;gap:8px;justify-content:space-between}.tools button{font-size:12px;padding:7px 10px;color:#c2d0e9}.panel{max-width:760px;margin:0 auto 18px;background:#121b2d;border:1px solid var(--line);border-radius:16px;padding:14px}.panel h3{margin:0 0 12px;font-size:15px}.rowline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;color:#c8d4e9;font-size:13px}.rowline input{accent-color:#78a9ff}.panel small{color:var(--muted);line-height:1.5;display:block}.hidden{display:none!important}
+</style></head>
+<body>
+<header><div class="brand"><div class="orb"></div><div><h1>ARES AI</h1><div class="sub">PERSONAL INTELLIGENCE</div></div></div><div class="status">● PROTOTYPE</div></header>
+<main>
+<section class="welcome"><div class="orb"></div><h2>Я ARES.</h2><p>Интеллект и дружба. Инициатива и развитие.<br>Начнём с разговора.</p></section>
+<div class="notice">Это первый интерфейсный прототип. Голосовые функции зависят от поддержки Safari. Настоящая ИИ-модель и защищённая облачная память пока не подключены.</div>
+<section id="chat"><div class="msg bot"><div class="meta">ARES · приветствие</div>Привет! Я ARES AI. Могу общаться на разных языках, помогать думать и предлагать следующие шаги. Что сегодня обсудим?</div></section>
+<div class="suggestions">
+<button class="chip" onclick="quick('Давай познакомимся и настроим общение.')">Познакомимся</button>
+<button class="chip" onclick="quick('Покажи, что ты умеешь в этой версии.')">Что ты умеешь?</button>
+<button class="chip" onclick="quick('Предложи план развития ARES AI.')">Развитие ARES</button>
+</div>
+<section class="panel" style="margin-top:22px"><h3>Настройки ARES</h3>
+<div class="rowline"><span>Язык интерфейса</span><select id="lang"><option value="ru-RU">Русский</option><option value="hy-AM">Հայերեն</option><option value="tr-TR">Türkçe</option><option value="en-US">English</option><option value="auto">Авто</option></select></div>
+<div class="rowline"><span>Разрешить сохранять полезные заметки</span><input id="memoryOn" type="checkbox"></div>
+<div class="rowline"><span>Озвучивать ответы</span><input id="speakOn" type="checkbox"></div>
+<small>Память в этой демоверсии хранится только в браузере на этом устройстве. Ничего не отправляется на сервер. Удалить её можно кнопкой ниже.</small>
+<div style="display:flex;gap:8px;margin-top:12px"><button onclick="showMemory()">Моя память</button><button onclick="clearMemory()">Очистить память</button></div><div id="memoryView" class="hidden" style="margin-top:10px;color:#bdcbe4;font-size:12px"></div>
+</section>
+</main>
+<div class="composer"><div class="compose-inner"><button class="round" onclick="listen()" title="Голосовой ввод">🎙</button><textarea id="input" rows="1" placeholder="Напиши ARES..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea><button class="round" onclick="send()">➤</button></div><div class="tools"><button onclick="toggleSpeech()">🔊 Проверить голос</button><button onclick="newChat()">Новый диалог</button><span style="font-size:10px;color:#71809b;align-self:center">ARES AI · v0.1</span></div></div>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('input');
+const memKey='ares_memory_v1';
+document.getElementById('memoryOn').checked=localStorage.getItem('ares_memory_allowed')==='yes';
+document.getElementById('speakOn').checked=localStorage.getItem('ares_speak')==='yes';
+document.getElementById('memoryOn').addEventListener('change',e=>localStorage.setItem('ares_memory_allowed',e.target.checked?'yes':'no'));
+document.getElementById('speakOn').addEventListener('change',e=>localStorage.setItem('ares_speak',e.target.checked?'yes':'no'));
+function add(text,who){let d=document.createElement('div');d.className='msg '+who;let m=document.createElement('div');m.className='meta';m.textContent=who==='bot'?'ARES':'ТЫ';d.append(m,document.createTextNode(text));chat.append(d);window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});return d}
+function quick(t){input.value=t;send()}
+function send(){let t=input.value.trim();if(!t)return;add(t,'user');input.value='';let reply=demoReply(t);setTimeout(()=>{add(reply,'bot');if(document.getElementById('speakOn').checked)speak(reply)},250)}
+function demoReply(t){let low=t.toLowerCase();if(/привет|здравств|hello|barev|merhaba/.test(low))return 'Привет! Рад продолжить. Можем говорить по-русски, հայերեն, Türkçe или English. Просто переключайся — в этой версии ответы пока демонстрационные.';if(/памят|запомни/.test(low)){if(document.getElementById('memoryOn').checked){let arr=JSON.parse(localStorage.getItem(memKey)||'[]');arr.push(t);localStorage.setItem(memKey,JSON.stringify(arr));return 'Сохранил эту заметку в локальную память на этом iPhone. Посмотреть её можно в разделе «Моя память».'}return 'Память сейчас выключена. Включи разрешение в настройках, если хочешь сохранять полезные заметки.'}if(/умеешь|возможност/.test(low))return 'Сейчас доступны интерфейс чата, голосовой ввод (если Safari поддерживает распознавание), озвучивание ответа и локальные заметки с твоего разрешения. Подключение настоящей ИИ-модели — следующий технический этап.';if(/план|развити/.test(low))return 'Предлагаю развивать ARES поэтапно: 1) подключить ИИ-модель через защищённый сервер; 2) сделать долговременную память с поиском; 3) добавить голосовой диалог; 4) внедрить планировщик и инструменты с подтверждением важных действий.';return 'Я получил сообщение. В этой первой версии пока нет подключения к языковой модели, поэтому я не могу дать полноценный интеллектуальный ответ. Следующий шаг — подключить ARES к модели через защищённый backend, не раскрывая API-ключ в приложении.'}
+function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('В этом браузере распознавание речи недоступно. Попробуй диктовку клавиатуры iPhone или открой приложение в Safari.','bot');return}let r=new SR();r.lang=document.getElementById('lang').value==='auto'?'ru-RU':document.getElementById('lang').value;r.interimResults=false;r.onresult=e=>{input.value=e.results[0][0].transcript};r.onerror=()=>add('Не удалось распознать речь. Проверь разрешение микрофона.','bot');r.start()}
+function speak(t){if(!('speechSynthesis'in window))return;let u=new SpeechSynthesisUtterance(t);let l=document.getElementById('lang').value;u.lang=l==='auto'?'ru-RU':l;speechSynthesis.speak(u)}
+function toggleSpeech(){speak('Привет. Я ARES AI. Проверка голосового режима.')}
+function showMemory(){let a=JSON.parse(localStorage.getItem(memKey)||'[]');let v=document.getElementById('memoryView');v.classList.remove('hidden');v.textContent=a.length?a.map((x,i)=>(i+1)+'. '+x).join(' | '):'Пока нет сохранённых заметок.'}
+function clearMemory(){if(confirm('Удалить все локальные заметки ARES?')){localStorage.removeItem(memKey);showMemory()}}
+function newChat(){chat.innerHTML='';add('Новый диалог начат. Я ARES AI. Чем займёмся?','bot')}
+</script></body></html>
