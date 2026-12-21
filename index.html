@@ -43,6 +43,14 @@ main{max-width:760px;margin:auto;padding:20px 14px 150px}.welcome{text-align:cen
 <script>
 const chat=document.getElementById('chat'), input=document.getElementById('input');
 const memKey='ares_memory_v1';
+  const clientKey = 'ares_client_id';
+
+let clientId = localStorage.getItem(clientKey);
+
+if (!clientId) {
+  clientId = crypto.randomUUID();
+  localStorage.setItem(clientKey, clientId);
+}
 document.getElementById('memoryOn').checked=localStorage.getItem('ares_memory_allowed')==='yes';
 document.getElementById('speakOn').checked=localStorage.getItem('ares_speak')==='yes';
 document.getElementById('memoryOn').addEventListener('change',e=>localStorage.setItem('ares_memory_allowed',e.target.checked?'yes':'no'));
