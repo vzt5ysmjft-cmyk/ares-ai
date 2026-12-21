@@ -56,7 +56,7 @@ export default {
       if (!response.ok) {
         return new Response(
           JSON.stringify({ error: data.error?.message || "Ошибка Gemini" }),
-          { status: 500, headers: { ...headers, "Content-Type": "application/json" } }
+          { status : 500, headers: { ...headers, "Content-Type": "application/json" } }
         );
       }
 
@@ -74,3 +74,4 @@ export default {
     }
   }
 };
+
