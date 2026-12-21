@@ -74,10 +74,11 @@ async function send() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ message: t })
-      }
-    );
+        },body: JSON.stringify({
+  message: t,
+  clientId: clientId,
+  memoryEnabled: document.getElementById('memoryOn').checked
+}
 
     const data = await response.json();
     loading.remove();
