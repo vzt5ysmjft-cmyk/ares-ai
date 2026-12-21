@@ -64,8 +64,10 @@ export default {
       );
 
       const reply =
-        result.response || "Не удалось получить ответ.";
-
+  result.response ||
+  result.choices?.[0]?.message?.content ||
+  result.choices?.[0]?.text ||
+  "Модель вернула ответ в неизвестном формате.";
       return new Response(
         JSON.stringify({ reply }),
         {
