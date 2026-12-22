@@ -641,12 +641,13 @@ document.getElementById("newChat").addEventListener("click", async () => {
   fileHint.textContent="Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения";
   try{sessionStorage.removeItem("ares_document_context");}catch(e){}
 
-  addMessage(
-    remoteCleared
+  const statusMessage = !memory.checked
+    ? "Локальный чат очищен. Серверную историю не менял, поскольку память выключена."
+    : remoteCleared
       ? "Новый разговор начат. Сохранённые факты о тебе оставил, предыдущую историю очистил."
-      : "Локальный чат очищен, но серверную историю не удалось очистить. Проверь подключение и повтори попытку.",
-    "bot"
-  );
+      : "Локальный чат очищен, но серверную историю не удалось очистить. Проверь подключение и повтори попытку.";
+
+  addMessage(statusMessage, "bot");
 
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
