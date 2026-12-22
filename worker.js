@@ -70,6 +70,29 @@ export default {
     if(request.method==="GET") return json({status:"ARES AI online"});
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
+      if(new URL(request.url).pathname.endsWith("/tts")){
+        const input=await request.json();
+        const text=typeof input.text==="string"?input.text.trim():"";
+        if(!text) return json({error:"Нет текста для озвучивания"},400);
+        if(text.length>3500) return json({error:"Для озвучивания сократи ответ до 3500 символов."},413);
+        const generated=await env.AI.run("@cf/myshell-ai/melotts",{prompt:text,lang:"RU"});
+        let audio=generated;
+        if(generated&&typeof generated==="object"&&!(generated instanceof ReadableStream)){
+          audio=generated.audio||generated.result?.audio||generated.data||generated;
+        }
+        if(typeof audio==="string"){
+          const raw=audio.replace(/^data:audio\/[^;]+;base64,/i,"");
+          const binary=atob(raw);
+          const bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+          audio=bytes;
+        }
+        if(audio instanceof ArrayBuffer) audio=new Uint8Array(audio);
+        if(!(audio instanceof ReadableStream)&&!(audio instanceof Uint8Array)){
+          throw new Error("Сервис голоса вернул неизвестный формат аудио");
+        }
+        return new Response(audio,{status:200,headers:{...headers,"Content-Type":"audio/mpeg","Cache-Control":"no-store"}});
+      }
       const contentType=request.headers.get("content-type")||"";
       let body,file=null;
       if(contentType.includes("multipart/form-data")){
