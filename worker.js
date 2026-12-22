@@ -106,7 +106,11 @@ export default {
       const message=typeof body.message==="string"?body.message.trim():"";
       if(message.length>12000) return json({error:"Сообщение слишком длинное. Максимум — 12 000 символов."},413);
       const suppliedContext=typeof body.documentContext==="string"?body.documentContext.slice(0,45000):"";
-      const context=documentContext||suppliedContext;
+      const context=documentContext
+        ? (suppliedContext
+          ? "ПРЕДЫДУЩИЙ ДОКУМЕНТ (контекст предыдущего файла):\\n"+suppliedContext.slice(0,20000)+"\\n\\nНОВЫЙ ДОКУМЕНТ (текущий файл):\\n"+documentContext.slice(0,25000)
+          : documentContext)
+        : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
       let history=[],facts=[],conversationSummary="";
       if(memoryEnabled){
