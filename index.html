@@ -39,7 +39,10 @@ h1{font-size:32px;letter-spacing:8px;margin:0;text-shadow:0 0 24px #31baff}
 .state{display:flex;align-items:center;justify-content:center;gap:12px;margin:17px auto 0;padding:12px 25px;border:1px solid #39baff99;border-radius:40px;background:#03172dcc;box-shadow:0 0 24px #087bff55;color:#6cecff;font-size:12px;letter-spacing:2px}
 .bars{display:flex;align-items:center;gap:3px;height:20px}
 .bars i{width:3px;height:6px;border-radius:5px;background:#63edff;box-shadow:0 0 8px #29caff;animation:wave .7s ease-in-out infinite alternate}
-.bars i:nth-child(2){animation-delay:.15s}.bars i:nth-child(3){animation-delay:.3s}.bars i:nth-child(4){animation-delay:.45s}.bars i:nth-child(5){animation-delay:.2s}
+.bars i:nth-child(2){animation-delay:.15s}
+.bars i:nth-child(3){animation-delay:.3s}
+.bars i:nth-child(4){animation-delay:.45s}
+.bars i:nth-child(5){animation-delay:.2s}
 .chat{max-height:23vh;min-height:85px;overflow:auto;padding:5px 0;scrollbar-width:thin;scrollbar-color:#168fff transparent}
 .msg{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:9px 0;max-width:94%;border:1px solid #39baff88;border-radius:18px;background:linear-gradient(110deg,#061a39ee,#062b50dd);box-shadow:0 0 18px #087bff33;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .25s ease}
 .msg.user{margin-left:auto;background:#07356add}
@@ -53,6 +56,7 @@ input[type=text]{min-width:0;width:100%;border:0;outline:0;background:transparen
 input::placeholder{color:#8eabc9}
 button{color:white;border:0;cursor:pointer}
 .send,.mic{flex:0 0 60px;height:60px;border-radius:50%;font-size:25px;background:radial-gradient(circle at 30% 25%,#42dfff,#0752c7 70%);box-shadow:0 0 20px #168fff77,inset 0 0 10px #c5ffff66}
+.send:disabled{opacity:.5}
 .mic{background:radial-gradient(circle,#0752a7,#020d25);border:1px solid #2cbcff}
 .mic.active{background:#96204e;box-shadow:0 0 25px #ff3990}
 .options{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
@@ -68,16 +72,35 @@ body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rot
 @keyframes spin2{to{rotate:-360deg}}
 @keyframes wave{to{height:20px}}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:520px){.app{padding-left:13px;padding-right:13px}.brand{font-size:20px}.chip{padding:8px;font-size:9px}.hero{min-height:350px}.orb-area{min-height:270px}.options{gap:5px}.option{font-size:9px;flex-direction:column;gap:3px;padding:6px 2px}.option span{font-size:17px}.send,.mic{flex-basis:49px;height:49px;font-size:21px}.inputbox{height:54px;padding:0 12px}.panel{padding:10px}footer{letter-spacing:2px}}
+@media(max-width:520px){
+.app{padding-left:13px;padding-right:13px}
+.brand{font-size:20px}
+.chip{padding:8px;font-size:9px}
+.hero{min-height:350px}
+.orb-area{min-height:270px}
+.options{gap:5px}
+.option{font-size:9px;flex-direction:column;gap:3px;padding:6px 2px}
+.option span{font-size:17px}
+.send,.mic{flex-basis:49px;height:49px;font-size:21px}
+.inputbox{height:54px;padding:0 12px}
+.panel{padding:10px}
+footer{letter-spacing:2px}
+}
 </style>
 </head>
+
 <body>
-<div class="scene"><div class="galaxy"></div><div class="earth"></div></div>
+<div class="scene">
+ <div class="galaxy"></div>
+ <div class="earth"></div>
+</div>
 <canvas id="stars"></canvas>
 
 <main class="app">
 <header>
- <div class="brand">ARES AI<small>PERSONAL INTELLIGENCE</small></div>
+ <div class="brand">ARES AI
+  <small>PERSONAL INTELLIGENCE</small>
+ </div>
  <div class="header-right">
   <div class="chip online">ONLINE</div>
   <div class="chip" id="memoryStatus">☁ ПАМЯТЬ: ВЫКЛ.</div>
@@ -86,129 +109,428 @@ body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rot
 
 <section class="hero">
  <div class="orb-area">
-  <div class="ring r3"></div><div class="ring r4"></div>
-  <div class="ring"></div><div class="ring r2"></div>
+  <div class="ring r3"></div>
+  <div class="ring r4"></div>
+  <div class="ring"></div>
+  <div class="ring r2"></div>
   <div class="orb"><div class="orb-light"></div></div>
   <div class="orb-label">ARES<small>AI</small></div>
  </div>
  <h1>ARES AI</h1>
  <div class="tagline">ВСЕГДА РЯДОМ</div>
- <div class="state"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><span id="stateText">ГОТОВ К ОБЩЕНИЮ</span></div>
+ <div class="state">
+  <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+  <span id="stateText">ГОТОВ К ОБЩЕНИЮ</span>
+ </div>
 </section>
 
 <div class="chat" id="chat">
- <div class="msg bot"><div class="avatar">ARES<br>AI</div><div class="content">Привет! Я ARES AI. Рад тебя видеть. Чем займёмся сегодня? 😊</div></div>
+ <div class="msg bot">
+  <div class="avatar">ARES<br>AI</div>
+  <div class="content">Привет! Я ARES AI. Рад тебя видеть. Чем займёмся сегодня? 😊</div>
+ </div>
 </div>
 
 <section class="panel">
  <div class="inputrow">
-  <div class="inputbox"><span>✧</span><input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off"></div>
+  <div class="inputbox">
+   <span>✧</span>
+   <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
+  </div>
   <button class="mic" id="mic" type="button">🎙</button>
   <button class="send" id="send" type="button">➤</button>
  </div>
+
  <div class="options">
-  <label class="option"><span>☁</span>Память <input id="memoryOn" type="checkbox"></label>
-  <label class="option"><span>◖))</span>Голос <input id="voiceOn" type="checkbox"></label>
-  <button class="option" id="newChat" type="button"><span>⟳</span>Новый чат</button>
+  <label class="option">
+   <span>☁</span>Память
+   <input id="memoryOn" type="checkbox">
+  </label>
+  <label class="option">
+   <span>◖))</span>Голос
+   <input id="voiceOn" type="checkbox">
+  </label>
+  <button class="option" id="newChat" type="button">
+   <span>⟳</span>Новый чат
+  </button>
  </div>
 </section>
+
 <footer>ARES AI · БОЛЬШЕ, ЧЕМ ИИ</footer>
 </main>
 
 <script>
-const API_URL="https://ares-ai-brain.tnwtp88jcz.workers.dev";
-const key="ares_client_id";
-let clientId=localStorage.getItem(key);
-if(!clientId){clientId=crypto.randomUUID?crypto.randomUUID():"ares-"+Date.now();localStorage.setItem(key,clientId)}
+const API_URL = "https://ares-ai-brain.tnwtp88jcz.workers.dev";
 
-const memory=document.getElementById("memoryOn");
-const voice=document.getElementById("voiceOn");
-memory.checked=localStorage.getItem("ares_memory_allowed")==="true";
-voice.checked=localStorage.getItem("ares_voice_allowed")==="true";
+const memory = document.getElementById("memoryOn");
+const voice = document.getElementById("voiceOn");
+const input = document.getElementById("message");
+const mic = document.getElementById("mic");
+const send = document.getElementById("send");
+const chat = document.getElementById("chat");
 
-function memoryUpdate(){
- localStorage.setItem("ares_memory_allowed",String(memory.checked));
- document.getElementById("memoryStatus").textContent=memory.checked?"☁ ПАМЯТЬ: ВКЛ.":"☁ ПАМЯТЬ: ВЫКЛ.";
-}
-memoryUpdate();
-memory.addEventListener("change",memoryUpdate);
-voice.addEventListener("change",()=>localStorage.setItem("ares_voice_allowed",String(voice.checked)));
+const key = "ares_client_id";
+let clientId = localStorage.getItem(key);
 
-function state(t,mode=""){
- document.getElementById("stateText").textContent=t;
- document.body.classList.remove("thinking","listening","speaking");
- if(mode)document.body.classList.add(mode);
-}
-function addMessage(t,type){
- const el=document.createElement("div");el.className="msg "+type;
- if(type==="bot"){
-  const av=document.createElement("div");av.className="avatar";av.innerHTML="ARES<br>AI";
-  const c=document.createElement("div");c.className="content";c.textContent=t;el.append(av,c);
- }else{const c=document.createElement("div");c.className="content";c.textContent=t;el.append(c)}
- const chat=document.getElementById("chat");chat.append(el);chat.scrollTop=chat.scrollHeight;return el;
-}
-async function sendMessage(){
- const input=document.getElementById("message"),btn=document.getElementById("send");
- const message=input.value.trim();if(!message||btn.disabled)return;
- addMessage(message,"user");input.value="";btn.disabled=true;
- state("ДУМАЮ...","thinking");
- const wait=addMessage("ARES обрабатывает запрос...","bot");
- try{
-  const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,clientId,memoryEnabled:memory.checked})});
-  const data=await res.json();wait.remove();
-  if(!res.ok)throw new Error(data.error||"Ошибка сервера");
-  const reply=data.reply||"Не удалось получить ответ.";
-  addMessage(reply,"bot");
-  if(voice.checked)speak(reply);else state("ГОТОВ К ОБЩЕНИЮ");
- }catch(e){wait.remove();addMessage("Ошибка подключения: "+e.message,"bot");state("ОЖИДАЮ СООБЩЕНИЕ")}
- finally{btn.disabled=false;input.focus()}
-}
-document.getElementById("send").addEventListener("click",sendMessage);
-document.getElementById("message").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
+if (!clientId) {
+  clientId = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : "ares-" + Date.now();
 
-function speak(t){
- if(!("speechSynthesis" in window)){state("ГОТОВ К ОБЩЕНИЮ");return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";
- u.onstart=()=>state("ОТВЕЧАЮ ГОЛОСОМ","speaking");
- u.onend=()=>state("ГОТОВ К ОБЩЕНИЮ");
- u.onerror=()=>state("ГОТОВ К ОБЩЕНИЮ");
- speechSynthesis.speak(u);
+  localStorage.setItem(key, clientId);
 }
-function listen(){
- const R=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!R){addMessage("Голосовой ввод недоступен. Используй диктовку клавиатуры iPhone.","bot");return}
- const r=new R();r.lang="ru-RU";r.interimResults=false;
- r.onstart=()=>{state("СЛУШАЮ ТЕБЯ...","listening");document.getElementById("mic").classList.add("active")};
- r.onresult=e=>document.getElementById("message").value=e.results[0][0].transcript;
- r.onerror=()=>{addMessage("Не удалось распознать речь. Проверь доступ к микрофону.","bot");state("ГОТОВ К ОБЩЕНИЮ")};
- r.onend=()=>{document.getElementById("mic").classList.remove("active");if(!document.body.classList.contains("thinking"))state("ГОТОВ К ОБЩЕНИЮ")};
- try{r.start()}catch(e){state("ГОТОВ К ОБЩЕНИЮ")}
+
+/* Настройки */
+memory.checked =
+  localStorage.getItem("ares_memory_allowed") === "true";
+
+voice.checked =
+  localStorage.getItem("ares_voice_allowed") !== "false";
+
+function memoryUpdate() {
+  localStorage.setItem(
+    "ares_memory_allowed",
+    String(memory.checked)
+  );
+
+  document.getElementById("memoryStatus").textContent =
+    memory.checked
+      ? "☁ ПАМЯТЬ: ВКЛ."
+      : "☁ ПАМЯТЬ: ВЫКЛ.";
 }
-document.getElementById("mic").addEventListener("click",listen);
-document.getElementById("newChat").addEventListener("click",()=>{
- document.getElementById("chat").innerHTML="";addMessage("Новый разговор начат. Я готов!","bot");
- if("speechSynthesis" in window)speechSynthesis.cancel();state("ГОТОВ К ОБЩЕНИЮ");
+
+memory.addEventListener("change", memoryUpdate);
+
+voice.addEventListener("change", () => {
+  localStorage.setItem(
+    "ares_voice_allowed",
+    String(voice.checked)
+  );
+
+  if (!voice.checked && "speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
 });
 
-/* Звёздный фон */
-(function(){
- const c=document.getElementById("stars"),x=c.getContext("2d");let w,h,dots=[];
- function resize(){
-  w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);
-  c.width=w*d;c.height=h*d;c.style.width=w+"px";c.style.height=h+"px";x.setTransform(d,0,0,d,0,0);
-  dots=Array.from({length:Math.min(170,Math.floor(w*h/3800))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+.3,v:Math.random()*.25+.04,a:Math.random()*.7+.2}));
- }
- function draw(t){
-  x.clearRect(0,0,w,h);
-  for(const s of dots){
-   s.y-=s.v;if(s.y<0){s.y=h;s.x=Math.random()*w}
-   x.beginPath();x.arc(s.x,s.y,s.r,0,Math.PI*2);
-   x.fillStyle="rgba(170,225,255,"+(s.a*(.65+.35*Math.sin(t*.001+s.x))+0.05)+")";
-   x.shadowBlur=7;x.shadowColor="#31aaff";x.fill();
+memoryUpdate();
+
+/* Статус */
+function state(t, mode = "") {
+  document.getElementById("stateText").textContent = t;
+
+  document.body.classList.remove(
+    "thinking",
+    "listening",
+    "speaking"
+  );
+
+  if (mode) {
+    document.body.classList.add(mode);
   }
-  x.shadowBlur=0;requestAnimationFrame(draw);
- }
- addEventListener("resize",resize);resize();requestAnimationFrame(draw);
+}
+
+/* Сообщения */
+function addMessage(t, type) {
+  const el = document.createElement("div");
+  el.className = "msg " + type;
+
+  if (type === "bot") {
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.innerHTML = "ARES<br>AI";
+
+    const c = document.createElement("div");
+    c.className = "content";
+    c.textContent = t;
+
+    el.append(av, c);
+  } else {
+    const c = document.createElement("div");
+    c.className = "content";
+    c.textContent = t;
+    el.append(c);
+  }
+
+  chat.append(el);
+  chat.scrollTop = chat.scrollHeight;
+
+  return el;
+}
+
+/* Голосовой ответ */
+function speak(t) {
+  if (!voice.checked) {
+    state("ГОТОВ К ОБЩЕНИЮ");
+    return;
+  }
+
+  if (!("speechSynthesis" in window)) {
+    state("ГОТОВ К ОБЩЕНИЮ");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(t);
+  utterance.lang = "ru-RU";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  utterance.onstart = () => {
+    state("ОТВЕЧАЮ ГОЛОСОМ", "speaking");
+  };
+
+  utterance.onend = () => {
+    state("ГОТОВ К ОБЩЕНИЮ");
+  };
+
+  utterance.onerror = () => {
+    state("ГОТОВ К ОБЩЕНИЮ");
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+/* Отправка сообщения */
+async function sendMessage() {
+  const message = input.value.trim();
+
+  if (!message || send.disabled) return;
+
+  addMessage(message, "user");
+  input.value = "";
+  send.disabled = true;
+
+  state("ДУМАЮ...", "thinking");
+
+  const wait = addMessage(
+    "ARES обрабатывает запрос...",
+    "bot"
+  );
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message,
+        clientId: clientId,
+        memoryEnabled: memory.checked
+      })
+    });
+
+    const data = await res.json();
+
+    wait.remove();
+
+    if (!res.ok) {
+      throw new Error(
+        data.error || "Ошибка сервера"
+      );
+    }
+
+    const reply =
+      data.reply || "Не удалось получить ответ.";
+
+    addMessage(reply, "bot");
+
+    if (voice.checked) {
+      speak(reply);
+    } else {
+      state("ГОТОВ К ОБЩЕНИЮ");
+    }
+
+  } catch (e) {
+    wait.remove();
+
+    addMessage(
+      "Ошибка подключения: " + e.message,
+      "bot"
+    );
+
+    state("ОШИБКА ПОДКЛЮЧЕНИЯ");
+
+  } finally {
+    send.disabled = false;
+  }
+}
+
+send.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    sendMessage();
+  }
+});
+
+/* Голосовой ввод с автоматической отправкой */
+let recognition = null;
+
+function listen() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    addMessage(
+      "Автораспознавание речи не поддерживается этим браузером. Попробуй диктовку клавиатуры iPhone.",
+      "bot"
+    );
+    return;
+  }
+
+  if (recognition) {
+    try {
+      recognition.abort();
+    } catch (e) {}
+  }
+
+  recognition = new Recognition();
+  recognition.lang = "ru-RU";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  let spokenText = "";
+
+  recognition.onstart = () => {
+    state("СЛУШАЮ ТЕБЯ...", "listening");
+    mic.classList.add("active");
+  };
+
+  recognition.onresult = e => {
+    spokenText =
+      (e.results[0][0].transcript || "").trim();
+
+    input.value = spokenText;
+  };
+
+  recognition.onerror = () => {
+    mic.classList.remove("active");
+    state("ГОТОВ К ОБЩЕНИЮ");
+
+    addMessage(
+      "Не удалось распознать речь. Проверь доступ к микрофону.",
+      "bot"
+    );
+  };
+
+  recognition.onend = () => {
+    mic.classList.remove("active");
+
+    if (spokenText) {
+      state("ОТПРАВЛЯЮ СООБЩЕНИЕ...");
+
+      setTimeout(() => {
+        sendMessage();
+      }, 300);
+
+    } else {
+      state("ГОТОВ К ОБЩЕНИЮ");
+    }
+
+    recognition = null;
+  };
+
+  try {
+    recognition.start();
+  } catch (e) {
+    mic.classList.remove("active");
+    state("ГОТОВ К ОБЩЕНИЮ");
+  }
+}
+
+mic.addEventListener("click", listen);
+
+/* Новый чат */
+document.getElementById("newChat").addEventListener(
+  "click",
+  () => {
+    chat.innerHTML = "";
+
+    addMessage(
+      "Новый разговор начат. Я готов!",
+      "bot"
+    );
+
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+
+    state("ГОТОВ К ОБЩЕНИЮ");
+  }
+);
+
+/* Звёздный фон */
+(function () {
+  const canvas = document.getElementById("stars");
+  const ctx = canvas.getContext("2d");
+
+  let w, h, dots = [];
+
+  function resize() {
+    w = innerWidth;
+    h = innerHeight;
+
+    const d = Math.min(devicePixelRatio || 1, 2);
+
+    canvas.width = w * d;
+    canvas.height = h * d;
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+
+    dots = Array.from({
+      length: Math.min(
+        170,
+        Math.floor(w * h / 3800)
+      )
+    }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.4 + 0.3,
+      v: Math.random() * 0.25 + 0.04,
+      a: Math.random() * 0.7 + 0.2
+    }));
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+
+    for (const s of dots) {
+      s.y -= s.v;
+
+      if (s.y < 0) {
+        s.y = h;
+        s.x = Math.random() * w;
+      }
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+
+      ctx.fillStyle =
+        "rgba(170,225,255," +
+        (
+          s.a *
+          (0.65 + 0.35 * Math.sin(t * 0.001 + s.x))
+        ) +
+        ")";
+
+      ctx.shadowBlur = 7;
+      ctx.shadowColor = "#31aaff";
+      ctx.fill();
+    }
+
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(draw);
+  }
+
+  addEventListener("resize", resize);
+
+  resize();
+  requestAnimationFrame(draw);
 })();
 </script>
 </body>
