@@ -341,6 +341,20 @@ export default {
           });
         }
       }
+      // Если модель использовала инструменты во всех четырёх циклах, просим её
+      // сформировать итог по уже полученным результатам без новых вызовов инструментов.
+      if(typeof reply!=="string"||!reply.trim()){
+        const finalResult=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+          messages:[...messages,{role:"system",content:"Сформируй пользователю ясный итоговый ответ на основе уже полученных результатов инструментов. Не вызывай новые инструменты и не утверждай, что сделал то, чего нет в результатах."}],
+          max_completion_tokens:2048,
+          temperature:0.45,
+          reasoning_effort:"medium",
+          chat_template_kwargs:{enable_thinking:true}
+        });
+        const finalChoice=finalResult?.choices?.[0]||{};
+        const finalContent=finalChoice.message?.content??finalResult?.response??finalChoice.text??"";
+        reply=typeof finalContent==="string"?finalContent:(Array.isArray(finalContent)?finalContent.map(part=>part?.text||"").join(""):"");
+      }
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
       if(memoryEnabled){
         const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
