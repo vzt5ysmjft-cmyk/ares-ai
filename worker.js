@@ -132,7 +132,7 @@ export default {
       }
       if(/^\s*(?:\/memories|что ты помнишь|покажи память)\s*\??\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просмотреть сохранённые факты."},400);
-        return json({reply:facts.length?"Вот что сохранено в памяти:\\n"+facts.map((x,i)=>(i+1)+". "+x).join("\\n"):"Пока нет сохранённых фактов. Напиши: «Запомни: ...»"});
+        return json({reply:facts.length?"Вот что сохранено в памяти:\n"+facts.map((x,i)=>(i+1)+". "+x).join("\n"):"Пока нет сохранённых фактов. Напиши: «Запомни: ...»"});
       }
       const forgetMatch=message.match(/^\s*(?:\/forget|забудь)\s*(.*)$/i);
       if(forgetMatch){
