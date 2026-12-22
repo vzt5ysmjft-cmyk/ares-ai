@@ -261,18 +261,51 @@ export default {
           messages,
           tools,
           tool_choice:"auto",
-          max_tokens:1800,
+          max_completion_tokens:2048,
           temperature:0.45,
+          reasoning_effort:"low",
           chat_template_kwargs:{enable_thinking:false}
         });
-        const calls=Array.isArray(result.tool_calls)?result.tool_calls:[];
+        const choice=result?.choices?.[0]||{};
+        const assistantMessage=choice.message||{};
+        const calls=Array.isArray(assistantMessage.tool_calls)
+          ? assistantMessage.tool_calls
+          : (Array.isArray(result?.tool_calls)?result.tool_calls:[]);
         if(!calls.length){
-          reply=result.response||result.choices?.[0]?.message?.content||result.choices?.[0]?.text||"";
+          const content=assistantMessage.content??result?.response??choice.text??"";
+          reply=typeof content==="string"
+            ? content
+            : (Array.isArray(content)?content.map(part=>part?.text||"").join(""):"");
+          if(!reply.trim() && typeof assistantMessage.reasoning_content==="string" && choice.finish_reason==="stop"){
+            // Некоторые ответы Workers AI возвращают текст в поле reasoning_content.
+            // Используем его только как последний резерв, если обычного ответа нет.
+            reply=assistantMessage.reasoning_content;
+          }
           break;
         }
-        for(const call of calls.slice(0,2)){
-          const name=call.name||call.function?.name;
-          let args=call.arguments||call.function?.arguments||{};
+        const assistantToolCalls=calls.map((call,index)=>{
+          const fn=call.function||call;
+          return {
+            id:call.id||("ares_call_"+turn+"_"+index),
+            type:"function",
+            function:{
+              name:fn.name||call.name||"",
+              arguments:typeof (fn.arguments??call.arguments)==="string"
+                ? (fn.arguments??call.arguments)
+                : JSON.stringify(fn.arguments??call.arguments??{})
+            }
+          };
+        });
+        messages.push({
+          role:"assistant",
+          content:typeof assistantMessage.content==="string"?assistantMessage.content:null,
+          tool_calls:assistantToolCalls
+        });
+        for(let index=0;index<calls.length&&index<2;index++){
+          const call=calls[index];
+          const fn=call.function||call;
+          const name=fn.name||call.name;
+          let args=fn.arguments??call.arguments??{};
           if(typeof args==="string"){try{args=JSON.parse(args);}catch{args={};}}
           let toolResult;
           try{
@@ -288,10 +321,11 @@ export default {
               toolResult={error:"Неизвестный инструмент."};
             }
           }catch(error){toolResult={error:error.message||"Ошибка инструмента"};}
-          messages.push(
-            {role:"assistant",content:JSON.stringify({name,arguments:args})},
-            {role:"tool",content:JSON.stringify(toolResult)}
-          );
+          messages.push({
+            role:"tool",
+            tool_call_id:assistantToolCalls[index].id,
+            content:JSON.stringify(toolResult)
+          });
         }
       }
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
