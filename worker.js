@@ -79,7 +79,7 @@ export default {
       let body,file=null;
       if(contentType.includes("multipart/form-data")){
         const form=await request.formData();
-        body={message:form.get("message")||"",clientId:form.get("clientId"),memoryEnabled:form.get("memoryEnabled")==="true"};
+        body={message:form.get("message")||"",clientId:form.get("clientId"),memoryEnabled:form.get("memoryEnabled")==="true",documentContext:form.get("documentContext")||""};
         const uploaded=form.get("file");
         if(uploaded&&typeof uploaded.arrayBuffer==="function"&&uploaded.size>0) file=uploaded;
       } else body=await request.json();
