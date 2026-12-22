@@ -347,7 +347,21 @@ async function speak(t) {
     }
     if (piperAudioContext.state === "suspended") await piperAudioContext.resume();
     state("ОТВЕЧАЮ ГОЛОСОМ ARES", "speaking");
-    const pcm = await engine.speak(String(t || ""), { lengthScale: 1.0 });
+    // Подготавливаем текст для более плавного чтения вслух.
+    const speechText = String(t || "")
+      .replace(/```[\\s\\S]*?```/g, "код")
+      .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, "$1")
+      .replace(/https?:\\/\\/\\S+/g, "ссылка")
+      .replace(/^\\s*[-*•]\\s+/gm, ". ")
+      .replace(/^#+\\s*/gm, "")
+      .replace(/\\n{2,}/g, ". ")
+      .replace(/\\n/g, ", ")
+      .replace(/\\s+/g, " ")
+      .trim();
+    const pcm = await engine.speak(speechText, {
+      lengthScale: 1.06,
+      sentenceSilence: 0.28
+    });
     if (!pcm || !pcm.length) throw new Error("Piper не создал аудиоданные");
     if (piperAudioContext.state !== "running") await piperAudioContext.resume();
     const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
