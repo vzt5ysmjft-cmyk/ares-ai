@@ -201,6 +201,7 @@ if (!clientId) {
 
   localStorage.setItem(key, clientId);
 }
+const localChatKey = "ares_chat_ui_v1:" + clientId;
 
 /* Настройки */
 // Память включена по умолчанию для нового профиля настроек.
@@ -329,8 +330,33 @@ function addMessage(t, type) {
 
   chat.append(el);
   chat.scrollTop = chat.scrollHeight;
+  persistChat();
   return el;
 }
+
+function persistChat() {
+  try {
+    const items=[...chat.querySelectorAll(".msg")].map(el=>({
+      role:el.classList.contains("user")?"user":"bot",
+      text:(el.querySelector(".content")?.textContent||"").slice(0,6000)
+    })).filter(item=>item.text).slice(-200);
+    localStorage.setItem(localChatKey,JSON.stringify(items));
+  } catch(e) { console.warn("Не удалось сохранить локальную историю ARES",e); }
+}
+
+function restoreChat() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(localChatKey)||"null");
+    if(!Array.isArray(saved)||!saved.length){persistChat();return;}
+    chat.innerHTML="";
+    saved.slice(-200).forEach(item=>{
+      if(item&&typeof item.text==="string"&&["user","bot"].includes(item.role)){
+        addMessage(item.text,item.role);
+      }
+    });
+  } catch(e) { console.warn("Не удалось восстановить историю ARES",e); }
+}
+restoreChat();
 
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
 async function speak(t) {
@@ -555,14 +581,25 @@ mic.addEventListener("click", () => {
 });
 
 /* Новый чат */
-document.getElementById("newChat").addEventListener("click", () => {
+document.getElementById("newChat").addEventListener("click", async () => {
+  let remoteCleared=true;
+  if(memory.checked){
+    try{
+      const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"/newchat",clientId,memoryEnabled:true})});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||"Не удалось очистить серверную историю");
+    }catch(error){remoteCleared=false;console.warn("ARES new chat:",error);}
+  }
+  try{localStorage.removeItem(localChatKey);}catch(e){}
   chat.innerHTML = "";
   activeDocumentContext="";activeDocumentName="";fileInput.value="";
   fileHint.textContent="Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения";
   try{sessionStorage.removeItem("ares_document_context");}catch(e){}
 
   addMessage(
-    "Новый разговор начат. Я готов!",
+    remoteCleared
+      ? "Новый разговор начат. Сохранённые факты о тебе оставил, предыдущую историю очистил."
+      : "Локальный чат очищен, но серверную историю не удалось очистить. Проверь подключение и повтори попытку.",
     "bot"
   );
 
