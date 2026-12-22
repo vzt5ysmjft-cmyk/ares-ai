@@ -395,13 +395,20 @@ export default {
                 const removals=Array.isArray(changes.remove)?changes.remove.filter(x=>typeof x==="string"&&facts.includes(x)):[];
                 if(removals.length) facts=facts.filter(x=>!removals.includes(x));
                 const additions=Array.isArray(changes.add)?changes.add:[];
+                let addedCount=0;
                 for(const item of additions.slice(0,5)){
                   if(typeof item!=="string") continue;
                   const fact=item.trim().slice(0,500);
-                  if(fact&&!facts.some(existing=>existing.toLowerCase()===fact.toLowerCase())) facts.push(fact);
+                  // Дополнительная проверка на случай, если модель всё же вернёт секрет.
+                  const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\\s*[:=]\\s*\\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\\s*[:=]?\\s*\\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
+                  if(!fact||containsSecret) continue;
+                  if(!facts.some(existing=>existing.toLowerCase()===fact.toLowerCase())){
+                    facts.push(fact);
+                    addedCount++;
+                  }
                 }
                 facts=facts.slice(-100);
-                if(removals.length||additions.length){
+                if(removals.length||addedCount){
                   await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
                 }
               }
