@@ -50,6 +50,9 @@ h1{font-size:32px;letter-spacing:8px;margin:0;text-shadow:0 0 24px #31baff}
 .content{min-width:0}
 .panel{padding:14px;border:1px solid #42bfff99;border-radius:25px;background:linear-gradient(120deg,#061a32ed,#06152bef);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16;backdrop-filter:blur(18px)}
 .inputrow{display:flex;align-items:center;gap:10px}
+.filebtn{flex:0 0 48px;height:48px;border-radius:50%;border:1px solid #35bfff;background:#061b35;color:#72eaff;font-size:25px;box-shadow:0 0 16px #078bff44}
+#fileInput{display:none}
+.filehint{font-size:11px;color:#9ac9ef;margin:8px 8px 0;overflow-wrap:anywhere}
 .inputbox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;height:62px;border:1px solid #299fff;border-radius:40px;background:#020d21;box-shadow:inset 0 0 15px #087bff22}
 .inputbox span{font-size:21px;color:#54dfff}
 input[type=text]{min-width:0;width:100%;border:0;outline:0;background:transparent;color:white;font-size:16px}
@@ -132,6 +135,8 @@ footer{letter-spacing:2px}
 
 <section class="panel">
  <div class="inputrow">
+  <button class="filebtn" id="fileBtn" type="button" aria-label="Прикрепить файл">＋</button>
+  <input id="fileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.xlsm,.xlsb,.csv,.txt,.jpg,.jpeg,.png,.webp,.svg,.gif,.bmp,.html,.htm,.xml,.ods,.odt,.numbers">
   <div class="inputbox">
    <span>✧</span>
    <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
@@ -139,6 +144,7 @@ footer{letter-spacing:2px}
   <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙</button>
   <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
  </div>
+ <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
  <div class="options">
   <label class="option">
    <span>☁</span>Память
@@ -168,6 +174,19 @@ const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const chat = document.getElementById("chat");
 const memoryStatus = document.getElementById("memoryStatus");
+const fileBtn=document.getElementById("fileBtn");
+const fileInput=document.getElementById("fileInput");
+const fileHint=document.getElementById("fileHint");
+let activeDocumentContext="";
+let activeDocumentName="";
+try{activeDocumentContext=sessionStorage.getItem("ares_document_context")||"";}catch(e){}
+fileBtn.addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",()=>{
+ const file=fileInput.files&&fileInput.files[0];
+ if(!file)return;
+ if(file.size>10*1024*1024){addMessage("Файл больше 10 МБ. Выбери файл меньшего размера.","bot");fileInput.value="";return;}
+ fileHint.textContent="Прикреплён: "+file.name;
+});
 
 const key = "ares_client_id";
 let clientId = localStorage.getItem(key);
@@ -339,8 +358,9 @@ function speak(t) {
 /* Отправка сообщения */
 async function sendMessage() {
   const message = input.value.trim();
+  const file = fileInput.files && fileInput.files[0];
 
-  if (!message || send.disabled) return;
+  if ((!message && !file) || send.disabled) return;
 
   addMessage(message, "user");
   input.value = "";
@@ -354,17 +374,19 @@ async function sendMessage() {
   );
 
   try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: message,
-        clientId: clientId,
-        memoryEnabled: memory.checked
-      })
-    });
+    let requestBody;
+    const headers = {};
+    if(file){
+      requestBody=new FormData();
+      requestBody.append("file",file);
+      requestBody.append("message",message);
+      requestBody.append("clientId",clientId);
+      requestBody.append("memoryEnabled",String(memory.checked));
+    }else{
+      headers["Content-Type"]="application/json";
+      requestBody=JSON.stringify({message,clientId,memoryEnabled:memory.checked,documentContext:activeDocumentContext});
+    }
+    const res=await fetch(API_URL,{method:"POST",headers,body:requestBody});
 
     const data = await res.json();
     wait.remove();
@@ -373,8 +395,15 @@ async function sendMessage() {
       throw new Error(data.error || "Ошибка сервера");
     }
 
-    const reply = data.reply || "Не удалось получить ответ.";
-    addMessage(reply, "bot");
+    if(data.documentContext){
+      activeDocumentContext=data.documentContext;
+      activeDocumentName=data.documentName||(file?file.name:"файл");
+      try{sessionStorage.setItem("ares_document_context",activeDocumentContext);}catch(e){}
+      fileInput.value="";
+      fileHint.textContent="Изучен файл: "+activeDocumentName+" · можно задавать вопросы";
+    }
+    const reply=data.reply||"Не удалось получить ответ.";
+    addMessage(reply,"bot");
 
     if (voice.checked) {
       speak(reply);
@@ -493,6 +522,9 @@ mic.addEventListener("click", () => {
 /* Новый чат */
 document.getElementById("newChat").addEventListener("click", () => {
   chat.innerHTML = "";
+  activeDocumentContext="";activeDocumentName="";fileInput.value="";
+  fileHint.textContent="Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения";
+  try{sessionStorage.removeItem("ares_document_context");}catch(e){}
 
   addMessage(
     "Новый разговор начат. Я готов!",
