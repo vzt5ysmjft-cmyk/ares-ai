@@ -109,7 +109,7 @@ export default {
         const savedFacts=await env.ARES_MEMORY.get(`facts:${clientId}`,"json");
         if(Array.isArray(savedFacts)) facts=savedFacts.filter(x=>typeof x==="string").slice(0,100);
       }
-      const rememberMatch=message.match(/^\\s*(?:\\/remember|запомни\\s*[:—-]?)\\s*(.+)$/i);
+      const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
         const fact=rememberMatch[1].trim().slice(0,1000);
@@ -119,11 +119,11 @@ export default {
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         return json({reply:"Запомнил: "+fact});
       }
-      if(/^\\s*(?:\\/memories|что ты помнишь|покажи память)\\s*\\??\\s*$/i.test(message)){
+      if(/^\s*(?:\/memories|что ты помнишь|покажи память)\s*\??\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просмотреть сохранённые факты."},400);
         return json({reply:facts.length?"Вот что сохранено в памяти:\\n"+facts.map((x,i)=>(i+1)+". "+x).join("\\n"):"Пока нет сохранённых фактов. Напиши: «Запомни: ...»"});
       }
-      const forgetMatch=message.match(/^\\s*(?:\\/forget|забудь)\\s*(.*)$/i);
+      const forgetMatch=message.match(/^\s*(?:\/forget|забудь)\s*(.*)$/i);
       if(forgetMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы управлять сохранёнными фактами."},400);
         const target=forgetMatch[1].trim();
