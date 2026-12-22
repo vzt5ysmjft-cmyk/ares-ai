@@ -104,6 +104,7 @@ export default {
         documentContext=documentContext.slice(0,45000);
       }
       const message=typeof body.message==="string"?body.message.trim():"";
+      if(message.length>12000) return json({error:"Сообщение слишком длинное. Максимум — 12 000 символов."},413);
       const suppliedContext=typeof body.documentContext==="string"?body.documentContext.slice(0,45000):"";
       const context=documentContext||suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
@@ -346,7 +347,7 @@ export default {
         const removedMessages=Math.max(0,untrimmedHistory.length-2000);
         const updatedHistory=untrimmedHistory.slice(-2000);
         // Полная история остаётся в KV; модель получает свежие сообщения и резюме старой части.
-        await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory));
+        await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:31536000});
         try{
           const cursorKey=`summary_cursor:${clientId}`;
           // Корректируем позицию резюме, если старые сообщения вытеснены из лимита истории.
