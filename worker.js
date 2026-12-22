@@ -276,11 +276,7 @@ export default {
           reply=typeof content==="string"
             ? content
             : (Array.isArray(content)?content.map(part=>part?.text||"").join(""):"");
-          if(!reply.trim() && typeof assistantMessage.reasoning_content==="string" && choice.finish_reason==="stop"){
-            // Некоторые ответы Workers AI возвращают текст в поле reasoning_content.
-            // Используем его только как последний резерв, если обычного ответа нет.
-            reply=assistantMessage.reasoning_content;
-          }
+          // Не показываем reasoning_content пользователю: это внутренний ход рассуждений модели, а не финальный ответ.
           break;
         }
         const assistantToolCalls=calls.map((call,index)=>{
