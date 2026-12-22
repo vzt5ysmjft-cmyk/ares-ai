@@ -160,7 +160,9 @@ export default {
           }
         }
       ];
-      const recentHistory=history.slice(-12);
+      // В архиве храним до 2000 сообщений без автоматического срока удаления.
+      // В контекст модели передаём последние 30 сообщений, чтобы не переполнять окно контекста.
+      const recentHistory=history.slice(-30);
       const messages=[
         {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
 
@@ -328,8 +330,9 @@ export default {
       }
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
       if(memoryEnabled){
-        const updatedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}].slice(-30);
-        await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:2592000});
+        const updatedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}].slice(-2000);
+        // История остаётся в KV, пока пользователь сам не очистит память.
+        await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory));
       }
       return json({reply,...(file?{documentContext,documentName}:{})});
     } catch(error) {
