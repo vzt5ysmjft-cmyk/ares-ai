@@ -3,198 +3,295 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#050914">
-<title>ARES AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030817">
+<title>ARES AI — Personal Intelligence</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 25%,#102b52 0%,#071326 38%,#030711 78%);color:#eaf5ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-.app{max-width:760px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+:root{--blue:#26baff;--cyan:#83f4ff;--deep:#030817}
+body{
+ margin:0;min-height:100vh;overflow-x:hidden;color:#eaf8ff;
+ background:radial-gradient(ellipse at 50% 35%,#102d59 0%,#07152e 42%,#020611 100%);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#universe{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.app{
+ position:relative;z-index:1;max-width:760px;min-height:100vh;margin:auto;
+ padding:22px 18px calc(18px + env(safe-area-inset-bottom));
+ display:flex;flex-direction:column;
+}
 header{display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:23px;font-weight:800;letter-spacing:5px;color:#d9f3ff}
-.status{font-size:11px;color:#62e6ff;letter-spacing:2px}
-.status:before{content:"";display:inline-block;width:7px;height:7px;background:#40e9ff;border-radius:50%;margin-right:8px;box-shadow:0 0 10px #40e9ff}
+.logo{font-size:23px;font-weight:800;letter-spacing:5px;text-shadow:0 0 18px #42caff}
+.status{font-size:11px;letter-spacing:2px;color:#75efff}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48f5d0;margin-right:8px;box-shadow:0 0 12px #48f5d0}
 .hero{text-align:center;padding:35px 0 18px}
-.orb{width:190px;height:190px;margin:0 auto 22px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#e0ffff 0%,#68dfff 8%,#167de0 27%,#073c9c 52%,#03132f 72%);box-shadow:0 0 25px #168cff,0 0 65px #0876ff88,0 0 120px #0876ff44,inset -15px -15px 35px #020b25;animation:pulse 4s ease-in-out infinite}
-.orb:before{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid #53cfff66;box-shadow:0 0 24px #168cff55}
-.orb:after{content:"";position:absolute;inset:18px;border-radius:50%;border:1px solid #9deaff66}
-@keyframes pulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.045);filter:brightness(1.25)}}
-h1{font-size:27px;letter-spacing:5px;margin:0 0 8px}
-.subtitle{font-size:13px;color:#8daac8}
-.chat{flex:1;min-height:180px;max-height:38vh;overflow-y:auto;padding:12px 2px}
-.msg{padding:13px 15px;border-radius:16px;margin:10px 0;max-width:90%;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.bot{background:#102746cc;border:1px solid #2c75a455;margin-right:auto}
-.user{background:#123d68;border:1px solid #399cff66;margin-left:auto}
-.controls{border:1px solid #24517a88;background:#07172bd9;border-radius:22px;padding:14px;box-shadow:0 0 30px #0876ff18}
-.inputrow{display:flex;gap:9px;align-items:center}
-input{flex:1;min-width:0;background:#0b2038;border:1px solid #28547b;border-radius:14px;padding:15px;color:white;font-size:16px;outline:none}
-button{border:0;border-radius:14px;background:linear-gradient(135deg,#168fff,#0752bd);color:white;font-size:15px;font-weight:700;padding:14px 17px}
+.orb-wrap{width:230px;height:230px;margin:0 auto 15px;position:relative;display:grid;place-items:center}
+.orb{
+ width:174px;height:174px;border-radius:50%;position:relative;
+ background:
+ radial-gradient(circle at 32% 25%,#fff 0%,#b5faff 4%,transparent 15%),
+ radial-gradient(circle at 40% 40%,#4de4ff 0%,#137ee8 25%,#083d9d 55%,#020b25 78%);
+ box-shadow:0 0 25px #20caff,0 0 65px #087bff,0 0 125px #075dff66,inset -20px -20px 40px #010817;
+ animation:breathe 4s ease-in-out infinite;
+ transition:filter .4s,transform .4s;
+}
+.orb:before,.orb:after{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid #65eaff99;box-shadow:0 0 20px #20baff66;animation:orbit 9s linear infinite}
+.orb:after{inset:-25px;border-color:#a1eaff55;animation:orbit 14s linear infinite reverse}
+.orb-core{position:absolute;inset:25px;border-radius:50%;border:1px solid #d5faff66;animation:core 5s ease-in-out infinite}
+.energy{position:absolute;width:220px;height:70px;border:1px solid #50dfff77;border-radius:50%;transform:rotate(-25deg);box-shadow:0 0 18px #168cff55;animation:energy 7s linear infinite}
+.energy.two{transform:rotate(55deg);animation-duration:11s;border-color:#b0faff55}
+.orb-wrap:before,.orb-wrap:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#bafaff;box-shadow:0 0 16px 5px #24baff;animation:float 4s ease-in-out infinite}
+.orb-wrap:after{width:5px;height:5px;animation-delay:2s;transform:translate(90px,45px)}
+h1{font-size:28px;letter-spacing:8px;margin:5px 0 8px;text-shadow:0 0 22px #36baff}
+.subtitle{font-size:11px;letter-spacing:3px;color:#8daecc}
+.state{margin-top:14px;font-size:12px;letter-spacing:2px;color:#6ceaff;min-height:18px}
+body.thinking .orb{animation:breathe .7s ease-in-out infinite;filter:brightness(1.5) hue-rotate(15deg)}
+body.listening .orb{animation:breathe .5s ease-in-out infinite;filter:brightness(1.7) saturate(1.4)}
+body.speaking .orb{animation:breathe .35s ease-in-out infinite;filter:brightness(1.8) hue-rotate(-15deg)}
+@keyframes breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.07);filter:brightness(1.4)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes core{0%,100%{transform:scale(.92);opacity:.5}50%{transform:scale(1.12);opacity:1}}
+@keyframes energy{0%{transform:rotate(-25deg) scaleX(.85)}50%{transform:rotate(155deg) scaleX(1.1)}100%{transform:rotate(335deg) scaleX(.85)}}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -12px}}
+.chat{
+ flex:1;min-height:170px;max-height:37vh;overflow-y:auto;padding:12px 2px;
+ scrollbar-width:thin;scrollbar-color:#24517a transparent;
+}
+.msg{padding:13px 15px;border-radius:17px;margin:10px 0;max-width:90%;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .3s ease}
+.bot{background:#102746dd;border:1px solid #2c75a477;margin-right:auto;box-shadow:0 5px 25px #00152b55}
+.user{background:linear-gradient(135deg,#124d80,#12305b);border:1px solid #399cff88;margin-left:auto}
+@keyframes appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.controls{border:1px solid #28618b99;background:#07172beF;border-radius:22px;padding:14px;box-shadow:0 0 35px #0876ff22,0 12px 35px #0005}
+.inputrow{display:flex;gap:8px;align-items:center}
+input[type=text]{flex:1;min-width:0;background:#0b2038;border:1px solid #28547b;border-radius:14px;padding:15px;color:white;font-size:16px;outline:none}
+input[type=text]:focus{border-color:#42caff;box-shadow:0 0 15px #168cff44}
+button{border:0;border-radius:14px;background:linear-gradient(135deg,#168fff,#0752bd);color:white;font-size:17px;font-weight:700;padding:14px 17px;cursor:pointer;transition:transform .2s,filter .2s;box-shadow:0 0 16px #087bff44}
+button:active{transform:scale(.93);filter:brightness(1.3)}
 button:disabled{opacity:.5}
 .mic{background:#102e4c;border:1px solid #3476a7;padding:13px}
-.options{display:flex;justify-content:space-between;align-items:center;margin-top:13px;gap:10px;font-size:12px;color:#9bb6d1}
-.options label{display:flex;align-items:center;gap:7px}
-.options input{flex:none;width:17px;height:17px;accent-color:#21baff}
-.smallbtn{background:transparent;border:1px solid #28547b;color:#9fc8eb;padding:8px 11px;font-size:12px}
-footer{text-align:center;color:#587b9e;font-size:11px;padding-top:15px}
+.mic.active{background:#8c244c;box-shadow:0 0 20px #ff397d}
+.options{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:13px;flex-wrap:wrap;font-size:12px;color:#a6c4df}
+.options label{display:flex;align-items:center;gap:6px}
+.options input{accent-color:#21baff}
+.smallbtn{background:transparent;border:1px solid #28547b;color:#9fc8eb;padding:8px 11px;font-size:12px;box-shadow:none}
+footer{text-align:center;color:#587b9e;font-size:10px;letter-spacing:2px;padding-top:17px}
+@media(max-width:420px){.hero{padding-top:25px}.orb-wrap{width:210px;height:210px}.orb{width:155px;height:155px}.energy{width:200px}.options{font-size:11px}}
 </style>
 </head>
+
 <body>
+<canvas id="universe"></canvas>
+
 <div class="app">
 <header>
-<div class="logo">ARES AI</div>
-<div class="status">ONLINE</div>
+ <div class="logo">ARES AI</div>
+ <div class="status"><span class="dot"></span>ONLINE</div>
 </header>
 
 <section class="hero">
-<div class="orb"></div>
-<h1>ARES</h1>
-<div class="subtitle">ТВОЙ ПЕРСОНАЛЬНЫЙ ИНТЕЛЛЕКТ</div>
+ <div class="orb-wrap">
+  <div class="energy"></div>
+  <div class="energy two"></div>
+  <div class="orb"><div class="orb-core"></div></div>
+ </div>
+ <h1>ARES</h1>
+ <div class="subtitle">PERSONAL INTELLIGENCE SYSTEM</div>
+ <div class="state" id="state">ГОТОВ К ОБЩЕНИЮ</div>
 </section>
 
 <div class="chat" id="chat">
-<div class="msg bot">Привет! Я ARES AI. Готов общаться, отвечать на вопросы и помогать тебе. О чём поговорим?</div>
+ <div class="msg bot">Привет! Я ARES AI. Я здесь и готов к разговору. Что сегодня будем делать?</div>
 </div>
 
 <section class="controls">
-<div class="inputrow">
-<input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
-<button class="mic" id="mic" type="button" onclick="listen()">🎙️</button>
-<button id="send" type="button" onclick="sendMessage()">➤</button>
-</div>
-<div class="options">
-<label><input type="checkbox" id="memoryOn"> Облачная память</label>
-<label><input type="checkbox" id="voiceOn"> Голосовой ответ</label>
-<button class="smallbtn" type="button" onclick="newChat()">Новый чат</button>
-</div>
+ <div class="inputrow">
+  <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
+  <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙️</button>
+  <button id="send" type="button" aria-label="Отправить">➤</button>
+ </div>
+ <div class="options">
+  <label><input type="checkbox" id="memoryOn"> Облачная память</label>
+  <label><input type="checkbox" id="voiceOn"> Голосовой ответ</label>
+  <button class="smallbtn" id="newChat" type="button">Новый чат</button>
+ </div>
 </section>
-<footer>ARES AI · PERSONAL INTELLIGENCE SYSTEM · v1.0</footer>
+<footer>ARES AI · ALWAYS READY · v2.0</footer>
 </div>
 
 <script>
-const API_URL = "https://ares-ai-brain.tnwtp88jcz.workers.dev";
+const API_URL="https://ares-ai-brain.tnwtp88jcz.workers.dev";
 
-const clientKey = "ares_client_id";
-let clientId = localStorage.getItem(clientKey);
-
-if (!clientId) {
-  clientId = (window.crypto && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : "ares-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-  localStorage.setItem(clientKey, clientId);
+const clientKey="ares_client_id";
+let clientId=localStorage.getItem(clientKey);
+if(!clientId){
+ clientId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():
+ "ares-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+ localStorage.setItem(clientKey,clientId);
 }
 
-const memoryBox = document.getElementById("memoryOn");
-const voiceBox = document.getElementById("voiceOn");
+const memoryBox=document.getElementById("memoryOn");
+const voiceBox=document.getElementById("voiceOn");
+memoryBox.checked=localStorage.getItem("ares_memory_allowed")==="true";
+voiceBox.checked=localStorage.getItem("ares_voice_allowed")==="true";
 
-memoryBox.checked = localStorage.getItem("ares_memory_allowed") === "true";
-voiceBox.checked = localStorage.getItem("ares_voice_allowed") === "true";
+memoryBox.addEventListener("change",()=>localStorage.setItem("ares_memory_allowed",memoryBox.checked));
+voiceBox.addEventListener("change",()=>localStorage.setItem("ares_voice_allowed",voiceBox.checked));
 
-memoryBox.addEventListener("change", () => {
-  localStorage.setItem("ares_memory_allowed", memoryBox.checked);
+function setState(text,mode=""){
+ document.getElementById("state").textContent=text;
+ document.body.classList.remove("thinking","listening","speaking");
+ if(mode)document.body.classList.add(mode);
+}
+
+function addMessage(text,type){
+ const el=document.createElement("div");
+ el.className="msg "+type;
+ el.textContent=text;
+ const chat=document.getElementById("chat");
+ chat.appendChild(el);
+ chat.scrollTop=chat.scrollHeight;
+ return el;
+}
+
+async function sendMessage(){
+ const input=document.getElementById("message");
+ const button=document.getElementById("send");
+ const message=input.value.trim();
+ if(!message||button.disabled)return;
+
+ addMessage(message,"user");
+ input.value="";
+ button.disabled=true;
+ setState("ДУМАЮ...","thinking");
+ const waiting=addMessage("Обрабатываю запрос...","bot");
+
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:message,
+    clientId:clientId,
+    memoryEnabled:memoryBox.checked
+   })
+  });
+
+  const data=await response.json();
+  waiting.remove();
+  if(!response.ok)throw new Error(data.error||"Ошибка сервера");
+
+  const reply=data.reply||"Не удалось получить ответ.";
+  addMessage(reply,"bot");
+
+  if(voiceBox.checked){
+   speak(reply);
+  }else{
+   setState("ГОТОВ К ОБЩЕНИЮ");
+  }
+ }catch(error){
+  waiting.remove();
+  addMessage("Ошибка подключения: "+error.message,"bot");
+  setState("ОЖИДАЮ СООБЩЕНИЕ");
+ }finally{
+  button.disabled=false;
+  input.focus();
+ }
+}
+
+document.getElementById("send").addEventListener("click",sendMessage);
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
 });
 
-voiceBox.addEventListener("change", () => {
-  localStorage.setItem("ares_voice_allowed", voiceBox.checked);
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  addMessage("Голосовой ответ не поддерживается этим браузером.","bot");
+  setState("ГОТОВ К ОБЩЕНИЮ");
+  return;
+ }
+ window.speechSynthesis.cancel();
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang="ru-RU";
+ speech.rate=1;
+ speech.onstart=()=>setState("ОТВЕЧАЮ ГОЛОСОМ","speaking");
+ speech.onend=()=>setState("ГОТОВ К ОБЩЕНИЮ");
+ speech.onerror=()=>setState("ГОТОВ К ОБЩЕНИЮ");
+ window.speechSynthesis.speak(speech);
+}
+
+function listen(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  addMessage("Голосовой ввод не поддерживается в этом браузере. Можно использовать клавиатуру iPhone с диктовкой.","bot");
+  return;
+ }
+ const recognition=new Recognition();
+ recognition.lang="ru-RU";
+ recognition.interimResults=false;
+ recognition.onstart=()=>{
+  setState("СЛУШАЮ ТЕБЯ...","listening");
+  document.getElementById("mic").classList.add("active");
+ };
+ recognition.onresult=event=>{
+  document.getElementById("message").value=event.results[0][0].transcript;
+  setState("Я ТЕБЯ УСЛЫШАЛ");
+ };
+ recognition.onerror=()=>{
+  addMessage("Не удалось распознать речь. Проверь доступ к микрофону.","bot");
+  setState("ГОТОВ К ОБЩЕНИЮ");
+ };
+ recognition.onend=()=>{
+  document.getElementById("mic").classList.remove("active");
+  if(!document.body.classList.contains("thinking"))setState("ГОТОВ К ОБЩЕНИЮ");
+ };
+ try{recognition.start();}
+ catch(e){setState("ГОТОВ К ОБЩЕНИЮ");}
+}
+
+document.getElementById("mic").addEventListener("click",listen);
+
+document.getElementById("newChat").addEventListener("click",()=>{
+ document.getElementById("chat").innerHTML=
+ '<div class="msg bot">Новый разговор начат. Я готов!</div>';
+ if("speechSynthesis" in window)window.speechSynthesis.cancel();
+ setState("ГОТОВ К ОБЩЕНИЮ");
 });
 
-function addMessage(text, type) {
-  const el = document.createElement("div");
-  el.className = "msg " + type;
-  el.textContent = text;
-  const chat = document.getElementById("chat");
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-async function sendMessage() {
-  const input = document.getElementById("message");
-  const button = document.getElementById("send");
-  const message = input.value.trim();
-
-  if (!message || button.disabled) return;
-
-  addMessage(message, "user");
-  input.value = "";
-  button.disabled = true;
-
-  const waiting = document.createElement("div");
-  waiting.className = "msg bot";
-  waiting.textContent = "ARES обрабатывает запрос...";
-  document.getElementById("chat").appendChild(waiting);
-
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        message: message,
-        clientId: clientId,
-        memoryEnabled: memoryBox.checked
-      })
-    });
-
-    const data = await response.json();
-    waiting.remove();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Ошибка сервера");
-    }
-
-    const reply = data.reply || "Не удалось получить ответ.";
-    addMessage(reply, "bot");
-
-    if (voiceBox.checked) speak(reply);
-
-  } catch (error) {
-    waiting.remove();
-    addMessage("Ошибка подключения: " + error.message, "bot");
-  } finally {
-    button.disabled = false;
-    input.focus();
+/* Движущиеся звёзды */
+(function(){
+ const canvas=document.getElementById("universe");
+ const ctx=canvas.getContext("2d");
+ let w,h,stars=[];
+ function resize(){
+  w=canvas.width=window.innerWidth;
+  h=canvas.height=window.innerHeight;
+  stars=Array.from({length:Math.min(110,Math.floor(w*h/6500))},()=>({
+   x:Math.random()*w,y:Math.random()*h,
+   r:Math.random()*1.5+.3,
+   speed:Math.random()*.35+.08,
+   alpha:Math.random()*.7+.2
+  }));
+ }
+ function draw(){
+  ctx.clearRect(0,0,w,h);
+  for(const s of stars){
+   s.y-=s.speed;
+   if(s.y<0){s.y=h;s.x=Math.random()*w;}
+   ctx.beginPath();
+   ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+   ctx.fillStyle="rgba(130,210,255,"+s.alpha+")";
+   ctx.shadowBlur=8;
+   ctx.shadowColor="#36aaff";
+   ctx.fill();
   }
-}
-
-document.getElementById("message").addEventListener("keydown", function(e) {
-  if (e.key === "Enter") sendMessage();
-});
-
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    addMessage("На этом устройстве голосовой ответ не поддерживается.", "bot");
-    return;
-  }
-  window.speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "ru-RU";
-  speech.rate = 1;
-  window.speechSynthesis.speak(speech);
-}
-
-function listen() {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!Recognition) {
-    addMessage("Голосовой ввод может не поддерживаться этим браузером. Попробуй открыть сайт в Safari и проверить разрешение микрофона.", "bot");
-    return;
-  }
-
-  const recognition = new Recognition();
-  recognition.lang = "ru-RU";
-  recognition.interimResults = false;
-  recognition.onresult = function(event) {
-    document.getElementById("message").value = event.results[0][0].transcript;
-  };
-  recognition.onerror = function() {
-    addMessage("Не удалось распознать речь. Проверь доступ к микрофону.", "bot");
-  };
-  recognition.start();
-}
-
-function newChat() {
-  document.getElementById("chat").innerHTML =
-    '<div class="msg bot">Новый разговор начат. Чем могу помочь?</div>';
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-}
+  ctx.shadowBlur=0;
+  requestAnimationFrame(draw);
+ }
+ window.addEventListener("resize",resize);
+ resize();
+ draw();
+})();
 </script>
 </body>
 </html>
