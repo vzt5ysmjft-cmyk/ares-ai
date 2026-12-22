@@ -359,16 +359,17 @@ async function speak(t) {
     source.start();
   } catch (err) {
     console.error("Piper TTS error:", err);
-    state("ОШИБКА ГОЛОСА: " + (err && err.message ? err.message : String(err)));
+    const reason = String(err && err.message ? err.message : err).slice(0, 100);
+    const diagnostic = "PIPER: " + reason;
     if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
       const fallback = new SpeechSynthesisUtterance(String(t || ""));
       fallback.lang = "ru-RU";
-      fallback.onend = () => state("ГОТОВ К ОБЩЕНИЮ");
-      fallback.onerror = () => state("НЕ УДАЛОСЬ ВОСПРОИЗВЕСТИ ГОЛОС");
+      fallback.onend = () => state(diagnostic);
+      fallback.onerror = () => state(diagnostic);
       speechSynthesis.speak(fallback);
-      state("РЕЗЕРВНЫЙ ГОЛОС БРАУЗЕРА");
+      state(diagnostic);
     } else {
-      state("ГОЛОС НЕДОСТУПЕН");
+      state(diagnostic);
     }
   }
 }
