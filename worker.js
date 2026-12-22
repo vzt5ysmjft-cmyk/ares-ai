@@ -347,6 +347,8 @@ export default {
           // Корректируем позицию резюме, если старые сообщения вытеснены из лимита истории.
           const storedCursor=Number(await env.ARES_MEMORY.get(cursorKey)||0);
           const cursor=Math.max(0,storedCursor-removedMessages);
+          // Сохраняем скорректированный курсор даже в те ходы, когда новое резюме ещё не требуется.
+          if(cursor!==storedCursor) await env.ARES_MEMORY.put(cursorKey,String(cursor),{expirationTtl:31536000});
           const summarizableEnd=Math.max(0,updatedHistory.length-40);
           if(summarizableEnd-cursor>=20){
             const nextCursor=Math.min(summarizableEnd,cursor+40);
