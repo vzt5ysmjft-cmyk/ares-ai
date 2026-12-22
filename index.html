@@ -4,119 +4,275 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#030817">
+<meta name="theme-color" content="#020817">
 <title>ARES AI — Personal Intelligence</title>
 
 <style>
 *{box-sizing:border-box}
-:root{--blue:#26baff;--cyan:#83f4ff;--deep:#030817}
+:root{--cyan:#32d9ff;--blue:#087dff;--dark:#020817}
 body{
- margin:0;min-height:100vh;overflow-x:hidden;color:#eaf8ff;
- background:radial-gradient(ellipse at 50% 35%,#102d59 0%,#07152e 42%,#020611 100%);
+ margin:0;min-height:100vh;color:#eaf8ff;
+ background:radial-gradient(ellipse at 50% 35%,#07346b 0%,#04152e 42%,#010611 100%);
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ overflow-x:hidden
 }
-#universe{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#space{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .app{
- position:relative;z-index:1;max-width:760px;min-height:100vh;margin:auto;
- padding:22px 18px calc(18px + env(safe-area-inset-bottom));
- display:flex;flex-direction:column;
+ position:relative;z-index:1;max-width:900px;margin:auto;min-height:100vh;
+ padding:20px 20px calc(22px + env(safe-area-inset-bottom));
+ display:flex;flex-direction:column
 }
-header{display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:23px;font-weight:800;letter-spacing:5px;text-shadow:0 0 18px #42caff}
-.status{font-size:11px;letter-spacing:2px;color:#75efff}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48f5d0;margin-right:8px;box-shadow:0 0 12px #48f5d0}
-.hero{text-align:center;padding:35px 0 18px}
-.orb-wrap{width:230px;height:230px;margin:0 auto 15px;position:relative;display:grid;place-items:center}
-.orb{
- width:174px;height:174px;border-radius:50%;position:relative;
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-size:clamp(20px,5vw, thirty);font-size:clamp(20px,5vw,30px);font-weight:800;letter-spacing:7px;text-shadow:0 0 25px #20aaff}
+.brand small{display:block;font-size:10px;letter-spacing:3px;color:#a6d9ff;margin-top:3px;font-weight:400}
+.top-right{display:flex;gap:9px;align-items:center}
+.pill{
+ border:1px solid #168dff99;border-radius:30px;padding:10px 13px;
+ background:#04152dbb;box-shadow:0 0 18px #087bff33;
+ font-size:11px;color:#d9f4ff;white-space:nowrap
+}
+.green{color:#5dff9d}
+.green:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#48ff85;box-shadow:0 0 12px #48ff85;margin-right:8px}
+.hero{text-align:center;padding:20px 0 5px}
+.universe{
+ width:min(100%,520px);height:480px;max-height:58vh;min-height:350px;
+ margin:auto;position:relative;display:flex;align-items:center;justify-content:center;
+ perspective:800px
+}
+.planet{
+ width:clamp(145px,35vw,230px);height:clamp(145px,35vw,230px);
+ border-radius:50%;position:relative;z-index:2;
  background:
- radial-gradient(circle at 32% 25%,#fff 0%,#b5faff 4%,transparent 15%),
- radial-gradient(circle at 40% 40%,#4de4ff 0%,#137ee8 25%,#083d9d 55%,#020b25 78%);
- box-shadow:0 0 25px #20caff,0 0 65px #087bff,0 0 125px #075dff66,inset -20px -20px 40px #010817;
- animation:breathe 4s ease-in-out infinite;
- transition:filter .4s,transform .4s;
+ radial-gradient(circle at 30% 23%,#fff 0%,#d4ffff 2%,transparent 12%),
+ radial-gradient(circle at 38% 38%,#7efaff 0%,#0b9fff 17%,#0754c8 43%,#03143a 70%,#010715 100%);
+ box-shadow:0 0 22px #36dcff,0 0 60px #078bff,0 0 120px #087bff88,
+ inset -25px -20px 40px #010817;
+ animation:planetPulse 4s ease-in-out infinite;
 }
-.orb:before,.orb:after{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid #65eaff99;box-shadow:0 0 20px #20baff66;animation:orbit 9s linear infinite}
-.orb:after{inset:-25px;border-color:#a1eaff55;animation:orbit 14s linear infinite reverse}
-.orb-core{position:absolute;inset:25px;border-radius:50%;border:1px solid #d5faff66;animation:core 5s ease-in-out infinite}
-.energy{position:absolute;width:220px;height:70px;border:1px solid #50dfff77;border-radius:50%;transform:rotate(-25deg);box-shadow:0 0 18px #168cff55;animation:energy 7s linear infinite}
-.energy.two{transform:rotate(55deg);animation-duration:11s;border-color:#b0faff55}
-.orb-wrap:before,.orb-wrap:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#bafaff;box-shadow:0 0 16px 5px #24baff;animation:float 4s ease-in-out infinite}
-.orb-wrap:after{width:5px;height:5px;animation-delay:2s;transform:translate(90px,45px)}
-h1{font-size:28px;letter-spacing:8px;margin:5px 0 8px;text-shadow:0 0 22px #36baff}
-.subtitle{font-size:11px;letter-spacing:3px;color:#8daecc}
-.state{margin-top:14px;font-size:12px;letter-spacing:2px;color:#6ceaff;min-height:18px}
-body.thinking .orb{animation:breathe .7s ease-in-out infinite;filter:brightness(1.5) hue-rotate(15deg)}
-body.listening .orb{animation:breathe .5s ease-in-out infinite;filter:brightness(1.7) saturate(1.4)}
-body.speaking .orb{animation:breathe .35s ease-in-out infinite;filter:brightness(1.8) hue-rotate(-15deg)}
-@keyframes breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.07);filter:brightness(1.4)}}
-@keyframes orbit{to{transform:rotate(360deg)}}
-@keyframes core{0%,100%{transform:scale(.92);opacity:.5}50%{transform:scale(1.12);opacity:1}}
-@keyframes energy{0%{transform:rotate(-25deg) scaleX(.85)}50%{transform:rotate(155deg) scaleX(1.1)}100%{transform:rotate(335deg) scaleX(.85)}}
-@keyframes float{0%,100%{translate:0 0}50%{translate:0 -12px}}
+.planet:before{
+ content:"";position:absolute;inset:8px;border-radius:50%;
+ border:1px solid #bafaff88;box-shadow:inset 0 0 30px #24caff66
+}
+.planet:after{
+ content:"";position:absolute;inset:23px;border-radius:50%;
+ border:1px solid #c9ffff66;box-shadow:0 0 25px #16baff44
+}
+.planet-name{
+ position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);
+ font-size:clamp(27px,7vw,43px);font-weight:800;letter-spacing:5px;
+ color:white;text-shadow:0 0 12px #fff,0 0 30px #19bfff;
+ pointer-events:none
+}
+.planet-name span{display:block;font-size:17px;letter-spacing:8px;margin-top:-3px}
+.ring{
+ position:absolute;width:105%;height:30%;border:3px solid #20aaff;
+ border-radius:50%;z-index:3;transform:rotate(-24deg);
+ box-shadow:0 0 9px #26baff,0 0 23px #087bff,inset 0 0 12px #26baff;
+ animation:ringSpin 12s linear infinite
+}
+.ring:after{
+ content:"";position:absolute;width:10px;height:10px;border-radius:50%;
+ background:#fff;box-shadow:0 0 15px 6px #24caff;top:10%;left:13%
+}
+.ring.two{
+ width:112%;height:43%;transform:rotate(35deg);
+ border-color:#83eaff;animation:ringSpinTwo 16s linear infinite
+}
+.ring.three{
+ width:95%;height:65%;border-width:1px;border-color:#1b9dff88;
+ transform:rotate(75deg);animation:ringSpin 22s linear infinite reverse
+}
+.ring.four{
+ width:120%;height:75%;border-width:1px;border-color:#168cff66;
+ transform:rotate(-60deg);animation:ringSpinTwo 27s linear infinite
+}
+.platform{
+ position:absolute;bottom:1%;width:75%;height:55px;border:2px solid #21baff;
+ border-radius:50%;box-shadow:0 0 15px #1bbaff,0 0 35px #087bff,inset 0 0 18px #078cff;
+ animation:platformPulse 3s ease-in-out infinite
+}
+.platform:before,.platform:after{
+ content:"";position:absolute;inset:8px;border:1px solid #5aeaff;border-radius:50%
+}
+.platform:after{inset:17px;border-color:#168fff}
+.mini-stars{position:absolute;inset:0;pointer-events:none}
+.mini-stars i{
+ position:absolute;width:4px;height:4px;border-radius:50%;background:white;
+ box-shadow:0 0 12px 3px #23baff;animation:twinkle 2s infinite alternate
+}
+h1{font-size:clamp(25px,6vw,36px);letter-spacing:9px;margin:0;text-shadow:0 0 22px #27baff}
+.tagline{font-size:11px;letter-spacing:6px;color:#a5d9ff;margin-top:7px}
+.state{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;
+ margin:18px auto 10px;padding:15px 27px;min-width:250px;
+ border:1px solid #159fff;border-radius:40px;
+ background:#041a35dd;box-shadow:0 0 20px #078bff66,inset 0 0 15px #078bff22;
+ color:#5ceaff;font-size:15px;font-weight:600
+}
+.bars{display:flex;align-items:center;gap:4px;height:25px}
+.bars i{display:block;width:4px;height:7px;border-radius:5px;background:#28eaff;box-shadow:0 0 9px #28eaff;animation:wave .8s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-delay:.15s}
+.bars i:nth-child(3){animation-delay:.3s}
+.bars i:nth-child(4){animation-delay:.45s}
+.bars i:nth-child(5){animation-delay:.2s}
+.bars i:nth-child(6){animation-delay:.35s}
+@keyframes wave{to{height:23px}}
 .chat{
- flex:1;min-height:170px;max-height:37vh;overflow-y:auto;padding:12px 2px;
- scrollbar-width:thin;scrollbar-color:#24517a transparent;
+ flex:1;min-height:110px;max-height:27vh;overflow-y:auto;padding:10px 0;
+ scrollbar-width:thin;scrollbar-color:#087bff transparent
 }
-.msg{padding:13px 15px;border-radius:17px;margin:10px 0;max-width:90%;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .3s ease}
-.bot{background:#102746dd;border:1px solid #2c75a477;margin-right:auto;box-shadow:0 5px 25px #00152b55}
-.user{background:linear-gradient(135deg,#124d80,#12305b);border:1px solid #399cff88;margin-left:auto}
-@keyframes appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
-.controls{border:1px solid #28618b99;background:#07172beF;border-radius:22px;padding:14px;box-shadow:0 0 35px #0876ff22,0 12px 35px #0005}
-.inputrow{display:flex;gap:8px;align-items:center}
-input[type=text]{flex:1;min-width:0;background:#0b2038;border:1px solid #28547b;border-radius:14px;padding:15px;color:white;font-size:16px;outline:none}
-input[type=text]:focus{border-color:#42caff;box-shadow:0 0 15px #168cff44}
-button{border:0;border-radius:14px;background:linear-gradient(135deg,#168fff,#0752bd);color:white;font-size:17px;font-weight:700;padding:14px 17px;cursor:pointer;transition:transform .2s,filter .2s;box-shadow:0 0 16px #087bff44}
-button:active{transform:scale(.93);filter:brightness(1.3)}
-button:disabled{opacity:.5}
-.mic{background:#102e4c;border:1px solid #3476a7;padding:13px}
-.mic.active{background:#8c244c;box-shadow:0 0 20px #ff397d}
-.options{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:13px;flex-wrap:wrap;font-size:12px;color:#a6c4df}
-.options label{display:flex;align-items:center;gap:6px}
-.options input{accent-color:#21baff}
-.smallbtn{background:transparent;border:1px solid #28547b;color:#9fc8eb;padding:8px 11px;font-size:12px;box-shadow:none}
-footer{text-align:center;color:#587b9e;font-size:10px;letter-spacing:2px;padding-top:17px}
-@media(max-width:420px){.hero{padding-top:25px}.orb-wrap{width:210px;height:210px}.orb{width:155px;height:155px}.energy{width:200px}.options{font-size:11px}}
+.msg{
+ display:flex;gap:12px;align-items:center;padding:14px 16px;
+ border:1px solid #159fff99;border-radius:20px;
+ background:linear-gradient(110deg,#061a39eF,#062650d9);
+ box-shadow:0 0 18px #087bff33,inset 0 0 18px #087bff11;
+ margin:10px 0;max-width:94%;font-size:15px;line-height:1.55;
+ white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .3s ease
+}
+.msg.user{margin-left:auto;background:linear-gradient(110deg,#07346a,#09244b);border-color:#28aaff}
+.avatar{
+ flex:0 0 50px;width:50px;height:50px;border-radius:50%;
+ display:grid;place-items:center;font-size:12px;font-weight:800;
+ color:#bafaff;border:1px solid #20caff;
+ background:radial-gradient(circle,#087bff,#020b24);
+ box-shadow:0 0 16px #078bff
+}
+.msg-content{min-width:0}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.controls{margin-top:12px}
+.inputrow{display:flex;align-items:center;gap:10px}
+.inputbox{
+ flex:1;min-width:0;height:72px;border:2px solid #129fff;border-radius:40px;
+ display:flex;align-items:center;padding:0 18px;
+ background:#03152eeF;box-shadow:0 0 20px #078bff66,inset 0 0 15px #087bff22
+}
+.inputbox .send-icon{font-size:23px;color:#48dfff;margin-right:14px}
+input[type=text]{
+ width:100%;min-width:0;background:transparent;border:0;outline:0;
+ color:white;font-size:16px
+}
+input::placeholder{color:#8baed1}
+button{cursor:pointer;color:white;border:0;font:inherit}
+.mic{
+ flex:0 0 94px;height:94px;border-radius:50%;border:2px solid #168fff;
+ background:radial-gradient(circle,#0752a7,#020d25);
+ box-shadow:0 0 14px #168fff,0 0 35px #087bff77,inset 0 0 18px #168fff55;
+ font-size:32px;position:relative
+}
+.mic:before,.mic:after{
+ content:"";position:absolute;inset:-9px;border:2px solid #148dff99;border-radius:50%;
+ animation:micPulse 2s infinite
+}
+.mic:after{inset:-17px;animation-delay:1s}
+.mic.active{background:radial-gradient(circle,#9b174d,#21091e);box-shadow:0 0 25px #ff3990}
+.send{
+ flex:0 0 78px;height:78px;border-radius:50%;
+ background:radial-gradient(circle at 35% 25%,#32caff,#0755d9 65%,#032a7c);
+ box-shadow:0 0 25px #078bff88,inset 0 0 10px #9aeaff77;
+ font-size:32px
+}
+.settings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:25px}
+.setting{
+ min-height:75px;border:1px solid #159fff99;border-radius:28px;
+ display:flex;align-items:center;justify-content:center;gap:9px;
+ padding:10px;background:#041a35df;box-shadow:0 0 16px #078bff33;
+ font-size:12px;color:#e4f6ff
+}
+.setting .symbol{font-size:23px;color:#73eaff}
+.setting input{accent-color:#078bff;width:18px;height:18px}
+.setting label{display:flex;align-items:center;gap:7px;cursor:pointer}
+footer{text-align:center;padding:25px 0 5px;color:#9bc6ed;font-size:11px;letter-spacing:5px}
+footer:before,footer:after{content:"";display:inline-block;vertical-align:middle;width:35px;height:1px;background:#168fff;margin:0 12px;box-shadow:0 0 8px #168fff}
+body.thinking .planet{animation:planetPulse .7s infinite;filter:brightness(1.5)}
+body.listening .planet{animation:planetPulse .4s infinite;filter:brightness(1.7) hue-rotate(15deg)}
+body.speaking .planet{animation:planetPulse .3s infinite;filter:brightness(1.8) hue-rotate(-15deg)}
+body.listening .ring{border-color:#ff66b5;box-shadow:0 0 22px #ff3990}
+@keyframes planetPulse{0%,100%{transform:scale(.97)}50%{transform:scale(1.07)}}
+@keyframes ringSpin{to{rotate:360deg}}
+@keyframes ringSpinTwo{to{rotate:-360deg}}
+@keyframes platformPulse{50%{box-shadow:0 0 28px #1bbaff,0 0 60px #087bff}}
+@keyframes twinkle{to{opacity:.2;transform:scale(.4)}}
+@keyframes micPulse{to{transform:scale(1.22);opacity:0}}
+@media(max-width:520px){
+ .app{padding-left:14px;padding-right:14px}
+ .pill{padding:9px;font-size:10px}
+ .universe{height:390px;min-height:320px}
+ .settings{gap:6px}
+ .setting{flex-direction:column;gap:4px;padding:8px 3px;font-size:10px;border-radius:19px}
+ .setting .symbol{font-size:21px}
+ .mic{flex-basis:68px;height:68px;font-size:25px}
+ .send{flex-basis:60px;height:60px;font-size:26px}
+ .inputbox{height:62px;padding:0 12px}
+ .inputbox .send-icon{margin-right:7px}
+ footer{letter-spacing:3px;font-size:9px}
+}
 </style>
 </head>
 
 <body>
-<canvas id="universe"></canvas>
+<canvas id="space"></canvas>
 
 <div class="app">
 <header>
- <div class="logo">ARES AI</div>
- <div class="status"><span class="dot"></span>ONLINE</div>
+ <div class="brand">ARES AI<small>PERSONAL INTELLIGENCE</small></div>
+ <div class="top-right">
+  <div class="pill green">ONLINE</div>
+  <div class="pill" id="memoryStatus">☁ Память: выкл.</div>
+ </div>
 </header>
 
 <section class="hero">
- <div class="orb-wrap">
-  <div class="energy"></div>
-  <div class="energy two"></div>
-  <div class="orb"><div class="orb-core"></div></div>
+ <div class="universe">
+  <div class="mini-stars" id="miniStars"></div>
+  <div class="ring three"></div>
+  <div class="ring four"></div>
+  <div class="ring"></div>
+  <div class="ring two"></div>
+  <div class="planet"></div>
+  <div class="planet-name">ARES<span>AI</span></div>
+  <div class="platform"></div>
  </div>
- <h1>ARES</h1>
- <div class="subtitle">PERSONAL INTELLIGENCE SYSTEM</div>
- <div class="state" id="state">ГОТОВ К ОБЩЕНИЮ</div>
+ <h1>ARES AI</h1>
+ <div class="tagline">ВСЕГДА РЯДОМ</div>
+ <div class="state" id="state">
+  <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <span>Готов к общению</span>
+ </div>
 </section>
 
 <div class="chat" id="chat">
- <div class="msg bot">Привет! Я ARES AI. Я здесь и готов к разговору. Что сегодня будем делать?</div>
+ <div class="msg bot">
+  <div class="avatar">ARES<br>AI</div>
+  <div class="msg-content">Привет! Я ARES AI.<br>Я здесь и готов помочь. 😊</div>
+ </div>
 </div>
 
 <section class="controls">
  <div class="inputrow">
-  <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
-  <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙️</button>
-  <button id="send" type="button" aria-label="Отправить">➤</button>
+  <div class="inputbox">
+   <span class="send-icon">➤</span>
+   <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
+  </div>
+  <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙</button>
+  <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
  </div>
- <div class="options">
-  <label><input type="checkbox" id="memoryOn"> Облачная память</label>
-  <label><input type="checkbox" id="voiceOn"> Голосовой ответ</label>
-  <button class="smallbtn" id="newChat" type="button">Новый чат</button>
+
+ <div class="settings">
+  <div class="setting">
+   <span class="symbol">☁</span>
+   <label>Облачная память<input id="memoryOn" type="checkbox"></label>
+  </div>
+  <div class="setting">
+   <span class="symbol">◖))</span>
+   <label>Голосовой ответ<input id="voiceOn" type="checkbox"></label>
+  </div>
+  <button class="setting" id="newChat" type="button">
+   <span class="symbol">⟳</span>Новый чат
+  </button>
  </div>
 </section>
-<footer>ARES AI · ALWAYS READY · v2.0</footer>
+
+<footer>ARES AI · БОЛЬШЕ, ЧЕМ ИИ</footer>
 </div>
 
 <script>
@@ -124,22 +280,34 @@ const API_URL="https://ares-ai-brain.tnwtp88jcz.workers.dev";
 
 const clientKey="ares_client_id";
 let clientId=localStorage.getItem(clientKey);
+
 if(!clientId){
- clientId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():
- "ares-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+ clientId=(window.crypto&&crypto.randomUUID)
+  ?crypto.randomUUID()
+  :"ares-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
  localStorage.setItem(clientKey,clientId);
 }
 
 const memoryBox=document.getElementById("memoryOn");
 const voiceBox=document.getElementById("voiceOn");
+const memoryStatus=document.getElementById("memoryStatus");
+
 memoryBox.checked=localStorage.getItem("ares_memory_allowed")==="true";
 voiceBox.checked=localStorage.getItem("ares_voice_allowed")==="true";
 
-memoryBox.addEventListener("change",()=>localStorage.setItem("ares_memory_allowed",memoryBox.checked));
-voiceBox.addEventListener("change",()=>localStorage.setItem("ares_voice_allowed",voiceBox.checked));
+function updateMemory(){
+ localStorage.setItem("ares_memory_allowed",String(memoryBox.checked));
+ memoryStatus.textContent=memoryBox.checked?"☁ Память: активна":"☁ Память: выкл.";
+}
+updateMemory();
+
+memoryBox.addEventListener("change",updateMemory);
+voiceBox.addEventListener("change",()=>{
+ localStorage.setItem("ares_voice_allowed",String(voiceBox.checked));
+});
 
 function setState(text,mode=""){
- document.getElementById("state").textContent=text;
+ document.getElementById("state").querySelector("span").textContent=text;
  document.body.classList.remove("thinking","listening","speaking");
  if(mode)document.body.classList.add(mode);
 }
@@ -147,7 +315,22 @@ function setState(text,mode=""){
 function addMessage(text,type){
  const el=document.createElement("div");
  el.className="msg "+type;
- el.textContent=text;
+
+ if(type==="bot"){
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.innerHTML="ARES<br>AI";
+  const content=document.createElement("div");
+  content.className="msg-content";
+  content.textContent=text;
+  el.append(avatar,content);
+ }else{
+  const content=document.createElement("div");
+  content.className="msg-content";
+  content.textContent=text;
+  el.append(content);
+ }
+
  const chat=document.getElementById("chat");
  chat.appendChild(el);
  chat.scrollTop=chat.scrollHeight;
@@ -158,12 +341,13 @@ async function sendMessage(){
  const input=document.getElementById("message");
  const button=document.getElementById("send");
  const message=input.value.trim();
+
  if(!message||button.disabled)return;
 
  addMessage(message,"user");
  input.value="";
  button.disabled=true;
- setState("ДУМАЮ...","thinking");
+ setState("Думаю...","thinking");
  const waiting=addMessage("Обрабатываю запрос...","bot");
 
  try{
@@ -179,20 +363,19 @@ async function sendMessage(){
 
   const data=await response.json();
   waiting.remove();
+
   if(!response.ok)throw new Error(data.error||"Ошибка сервера");
 
   const reply=data.reply||"Не удалось получить ответ.";
   addMessage(reply,"bot");
 
-  if(voiceBox.checked){
-   speak(reply);
-  }else{
-   setState("ГОТОВ К ОБЩЕНИЮ");
-  }
+  if(voiceBox.checked)speak(reply);
+  else setState("Готов к общению");
+
  }catch(error){
   waiting.remove();
   addMessage("Ошибка подключения: "+error.message,"bot");
-  setState("ОЖИДАЮ СООБЩЕНИЕ");
+  setState("Ожидаю сообщение");
  }finally{
   button.disabled=false;
   input.focus();
@@ -206,91 +389,123 @@ document.getElementById("message").addEventListener("keydown",e=>{
 
 function speak(text){
  if(!("speechSynthesis" in window)){
-  addMessage("Голосовой ответ не поддерживается этим браузером.","bot");
-  setState("ГОТОВ К ОБЩЕНИЮ");
+  addMessage("Голосовой ответ не поддерживается браузером.","bot");
+  setState("Готов к общению");
   return;
  }
- window.speechSynthesis.cancel();
+
+ speechSynthesis.cancel();
  const speech=new SpeechSynthesisUtterance(text);
  speech.lang="ru-RU";
  speech.rate=1;
- speech.onstart=()=>setState("ОТВЕЧАЮ ГОЛОСОМ","speaking");
- speech.onend=()=>setState("ГОТОВ К ОБЩЕНИЮ");
- speech.onerror=()=>setState("ГОТОВ К ОБЩЕНИЮ");
- window.speechSynthesis.speak(speech);
+ speech.onstart=()=>setState("Отвечаю голосом","speaking");
+ speech.onend=()=>setState("Готов к общению");
+ speech.onerror=()=>setState("Готов к общению");
+ speechSynthesis.speak(speech);
 }
 
 function listen(){
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
  if(!Recognition){
-  addMessage("Голосовой ввод не поддерживается в этом браузере. Можно использовать клавиатуру iPhone с диктовкой.","bot");
+  addMessage("Голосовой ввод недоступен в этом браузере. Попробуй диктовку на клавиатуре iPhone.","bot");
   return;
  }
+
  const recognition=new Recognition();
  recognition.lang="ru-RU";
  recognition.interimResults=false;
+
  recognition.onstart=()=>{
-  setState("СЛУШАЮ ТЕБЯ...","listening");
+  setState("Слушаю тебя...","listening");
   document.getElementById("mic").classList.add("active");
  };
- recognition.onresult=event=>{
-  document.getElementById("message").value=event.results[0][0].transcript;
-  setState("Я ТЕБЯ УСЛЫШАЛ");
+
+ recognition.onresult=e=>{
+  document.getElementById("message").value=e.results[0][0].transcript;
  };
+
  recognition.onerror=()=>{
-  addMessage("Не удалось распознать речь. Проверь доступ к микрофону.","bot");
-  setState("ГОТОВ К ОБЩЕНИЮ");
+  addMessage("Не удалось распознать речь. Проверь разрешение микрофона.","bot");
+  setState("Готов к общению");
  };
+
  recognition.onend=()=>{
   document.getElementById("mic").classList.remove("active");
-  if(!document.body.classList.contains("thinking"))setState("ГОТОВ К ОБЩЕНИЮ");
+  if(!document.body.classList.contains("thinking"))setState("Готов к общению");
  };
+
  try{recognition.start();}
- catch(e){setState("ГОТОВ К ОБЩЕНИЮ");}
+ catch(e){setState("Готов к общению");}
 }
 
 document.getElementById("mic").addEventListener("click",listen);
 
 document.getElementById("newChat").addEventListener("click",()=>{
- document.getElementById("chat").innerHTML=
- '<div class="msg bot">Новый разговор начат. Я готов!</div>';
- if("speechSynthesis" in window)window.speechSynthesis.cancel();
- setState("ГОТОВ К ОБЩЕНИЮ");
+ document.getElementById("chat").innerHTML="";
+ addMessage("Новый разговор начат. Я готов!","bot");
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ setState("Готов к общению");
 });
 
-/* Движущиеся звёзды */
+/* Звёздное небо */
 (function(){
- const canvas=document.getElementById("universe");
+ const canvas=document.getElementById("space");
  const ctx=canvas.getContext("2d");
- let w,h,stars=[];
+ let w=0,h=0,stars=[];
+
  function resize(){
-  w=canvas.width=window.innerWidth;
-  h=canvas.height=window.innerHeight;
-  stars=Array.from({length:Math.min(110,Math.floor(w*h/6500))},()=>({
-   x:Math.random()*w,y:Math.random()*h,
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  w=window.innerWidth;
+  h=window.innerHeight;
+  canvas.width=w*dpr;
+  canvas.height=h*dpr;
+  canvas.style.width=w+"px";
+  canvas.style.height=h+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  stars=Array.from({length:Math.min(150,Math.floor(w*h/4500))},()=>({
+   x:Math.random()*w,
+   y:Math.random()*h,
    r:Math.random()*1.5+.3,
-   speed:Math.random()*.35+.08,
-   alpha:Math.random()*.7+.2
+   speed:Math.random()*.25+.05,
+   opacity:Math.random()*.7+.2,
+   phase:Math.random()*6
   }));
  }
- function draw(){
+
+ function draw(time){
   ctx.clearRect(0,0,w,h);
   for(const s of stars){
    s.y-=s.speed;
    if(s.y<0){s.y=h;s.x=Math.random()*w;}
+   const flicker=.65+.35*Math.sin(time*.001+s.phase);
    ctx.beginPath();
    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
-   ctx.fillStyle="rgba(130,210,255,"+s.alpha+")";
+   ctx.fillStyle="rgba(150,220,255,"+(s.opacity*flicker)+")";
    ctx.shadowBlur=8;
-   ctx.shadowColor="#36aaff";
+   ctx.shadowColor="#1c9fff";
    ctx.fill();
   }
   ctx.shadowBlur=0;
   requestAnimationFrame(draw);
  }
+
  window.addEventListener("resize",resize);
  resize();
- draw();
+ requestAnimationFrame(draw);
+})();
+
+/* Маленькие световые частицы вокруг планеты */
+(function(){
+ const container=document.getElementById("miniStars");
+ for(let i=0;i<24;i++){
+  const star=document.createElement("i");
+  star.style.left=(5+Math.random()*90)+"%";
+  star.style.top=(5+Math.random()*90)+"%";
+  star.style.animationDelay=(Math.random()*3)+"s";
+  container.appendChild(star);
+ }
 })();
 </script>
 </body>
