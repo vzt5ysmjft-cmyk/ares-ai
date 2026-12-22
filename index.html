@@ -22,6 +22,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .chip{padding:10px 14px;border:1px solid #4bbfff77;border-radius:30px;background:#06172bc9;box-shadow:0 0 18px #078bff22;font-size:11px;white-space:nowrap}
 .online{color:#65ffad}
 .online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#56ff9c;box-shadow:0 0 10px #56ff9c;margin-right:8px}
+.offline{color:#ff9b9b}
+.offline:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6262;box-shadow:0 0 10px #ff6262;margin-right:8px}
+.checking{color:#ffd27a}
 .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:390px;padding:12px 0}
 .orb-area{width:min(78vw,440px);height:min(78vw,440px);max-height:46vh;min-height:280px;position:relative;display:grid;place-items:center}
 .orb{width:48%;height:48%;border-radius:50%;position:relative;z-index:2;background:radial-gradient(circle at 30% 23%,#fff 0%,#d4ffff 3%,transparent 14%),radial-gradient(circle at 38% 38%,#8dfaff 0%,#20aaff 17%,#0861d9 43%,#03163e 73%);box-shadow:0 0 25px #67eaff,0 0 65px #078bff,0 0 130px #087bff88,inset -20px -20px 40px #010817;animation:breathe 4s ease-in-out infinite}
@@ -104,7 +107,7 @@ footer{letter-spacing:2px}
   <small>PERSONAL INTELLIGENCE</small>
  </div>
  <div class="header-right">
-  <div class="chip online">ONLINE</div>
+  <div class="chip" id="apiStatus" role="status" aria-live="polite">ПРОВЕРКА API…</div>
   <div class="chip" id="memoryStatus">☁ ПАМЯТЬ: ВЫКЛ.</div>
  </div>
 </header>
@@ -169,6 +172,31 @@ footer{letter-spacing:2px}
 "use strict";
 
 const API_URL = "https://ares-ai-brain.tnwtp88jcz.workers.dev";
+
+const apiStatus = document.getElementById("apiStatus");
+async function checkApiStatus() {
+  if (!apiStatus) return false;
+  apiStatus.className = "chip checking";
+  apiStatus.textContent = "ПРОВЕРКА API…";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+  try {
+    const response = await fetch(API_URL, { method: "GET", signal: controller.signal, cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok || data.status !== "ARES AI online") throw new Error("API недоступен");
+    apiStatus.className = "chip online";
+    apiStatus.textContent = "API ONLINE";
+    return true;
+  } catch (error) {
+    apiStatus.className = "chip offline";
+    apiStatus.textContent = "API OFFLINE";
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+checkApiStatus();
 
 const memory = document.getElementById("memoryOn");
 const voice = document.getElementById("voiceOn");
