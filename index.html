@@ -203,15 +203,17 @@ if (!clientId) {
 }
 
 /* Настройки */
+// Память включена по умолчанию для нового профиля настроек.
+// Пользователь может в любой момент отключить её переключателем.
 memory.checked =
-  localStorage.getItem("ares_memory_allowed") === "true";
+  localStorage.getItem("ares_memory_allowed_v2") !== "false";
 
 voice.checked =
   localStorage.getItem("ares_voice_allowed") !== "false";
 
 function memoryUpdate() {
   localStorage.setItem(
-    "ares_memory_allowed",
+    "ares_memory_allowed_v2",
     String(memory.checked)
   );
 
