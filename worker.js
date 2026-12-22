@@ -26,7 +26,7 @@ export default {
         if(!allowed.includes(extension)) return json({error:"Формат не поддерживается. Используй PDF, DOCX, XLSX, XLS, CSV, TXT или изображение."},415);
         if(extension==="txt") documentContext=await file.text();
         else {
-          const converted=await env.AI.toMarkdown({name:documentName,blob:new Blob([await file.arrayBuffer()],{type:file.type||"application/octet-stream"})});
+          const converted=await env.AI.toMarkdown([{name:documentName,blob:new Blob([await file.arrayBuffer()],{type:file.type||"application/octet-stream"})}]);
           const result=Array.isArray(converted)?converted[0]:converted;
           if(!result||result.format==="error"||typeof result.data!=="string") throw new Error(result?.error||"Не удалось прочитать содержимое файла");
           documentContext=result.data;
