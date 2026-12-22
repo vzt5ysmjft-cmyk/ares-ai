@@ -256,7 +256,7 @@ async function initPiper() {
       throw new Error("Не загрузились библиотеки голосового движка");
     }
     state("ЗАГРУЖАЮ РУССКИЙ ГОЛОС…", "thinking");
-    const base = "https://cdn.jsdelivr.net/gh/piper-tts/piper-tts.github.io@main/";
+    const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/ruslan/medium/";
     const engine = await Piper.createEngine(
       base + "ru_RU-ruslan-medium.onnx",
       base + "ru_RU-ruslan-medium.onnx.json"
