@@ -66,7 +66,7 @@ export default {
   async fetch(request, env) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
     const origin=request.headers.get("Origin");
-    const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
+    const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
     if(origin===allowedOrigin) headers["Access-Control-Allow-Origin"]=allowedOrigin;
     const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json"}});
     // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
