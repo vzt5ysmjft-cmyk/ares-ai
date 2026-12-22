@@ -220,27 +220,27 @@ function memoryUpdate() {
 memory.addEventListener("change", memoryUpdate);
 memoryUpdate();
 
-/* Голос: предварительное включение для iPhone Safari */
+/* Голосовой движок браузера с разблокировкой по нажатию пользователя */
 let voiceUnlocked = false;
+let russianVoices = [];
+
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+  russianVoices = speechSynthesis.getVoices().filter(v => /^ru([_-]|$)/i.test(v.lang));
+}
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
 
 function unlockVoice() {
-  if (!("speechSynthesis" in window) || !voice.checked) return;
-
+  if (!("speechSynthesis" in window) || !voice.checked || voiceUnlocked) return;
   try {
-    speechSynthesis.cancel();
-
     const warmup = new SpeechSynthesisUtterance(" ");
     warmup.lang = "ru-RU";
     warmup.volume = 0;
-
-    warmup.onend = () => {
-      voiceUnlocked = true;
-    };
-
-    warmup.onerror = () => {
-      voiceUnlocked = false;
-    };
-
+    warmup.onend = () => { voiceUnlocked = true; };
+    warmup.onerror = () => { voiceUnlocked = false; };
     speechSynthesis.speak(warmup);
     voiceUnlocked = true;
   } catch (e) {
@@ -249,18 +249,25 @@ function unlockVoice() {
 }
 
 voice.addEventListener("change", () => {
-  localStorage.setItem(
-    "ares_voice_allowed",
-    String(voice.checked)
-  );
-
+  localStorage.setItem("ares_voice_allowed", String(voice.checked));
   if (voice.checked) {
+    voiceUnlocked = false;
     unlockVoice();
-    state("ГОЛОС ВКЛЮЧЁН");
-  } else {
     if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
+      const test = new SpeechSynthesisUtterance("Голосовой режим включён. Теперь я буду озвучивать ответы.");
+      test.lang = "ru-RU";
+      test.rate = 0.95;
+      if (!russianVoices.length) loadVoices();
+      if (russianVoices[0]) test.voice = russianVoices[0];
+      test.onstart = () => state("ГОЛОС ПРОВЕРЯЕТСЯ", "speaking");
+      test.onend = () => state("ГОЛОС ВКЛЮЧЁН");
+      test.onerror = () => state("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ГОЛОС");
+      speechSynthesis.speak(test);
+    } else {
+      state("ГОЛОС НЕ ПОДДЕРЖИВАЕТСЯ");
     }
+  } else {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
     voiceUnlocked = false;
     state("ГОЛОС ВЫКЛЮЧЕН");
   }
@@ -308,48 +315,30 @@ function addMessage(t, type) {
   return el;
 }
 
-/* Голосовой ответ */
+/* Автоматическое озвучивание каждого ответа ARES */
 function speak(t) {
   if (!voice.checked) {
     state("ГОТОВ К ОБЩЕНИЮ");
     return;
   }
-
-  if (!("speechSynthesis" in window)) {
-    state("ТЕКСТОВЫЙ РЕЖИМ");
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    state("ОЗВУЧИВАНИЕ НЕ ПОДДЕРЖИВАЕТСЯ");
     return;
   }
-
   try {
     speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(t);
+    loadVoices();
+    const utterance = new SpeechSynthesisUtterance(String(t || ""));
     utterance.lang = "ru-RU";
     utterance.rate = 0.95;
     utterance.pitch = 1;
-
-    const voices = speechSynthesis.getVoices();
-    const russianVoice = voices.find(v =>
-      /^ru([_-]|$)/i.test(v.lang)
-    );
-
-    if (russianVoice) {
-      utterance.voice = russianVoice;
-    }
-
-    utterance.onstart = () => {
-      state("ОТВЕЧАЮ ГОЛОСОМ", "speaking");
-    };
-
-    utterance.onend = () => {
-      state("ГОТОВ К ОБЩЕНИЮ");
-    };
-
-    utterance.onerror = () => {
-      state("ГОЛОС НЕ ЗАПУСТИЛСЯ — НАЖМИ «ГОЛОС»");
-    };
-
+    utterance.volume = 1;
+    if (russianVoices[0]) utterance.voice = russianVoices[0];
+    utterance.onstart = () => state("ОТВЕЧАЮ ГОЛОСОМ", "speaking");
+    utterance.onend = () => state("ГОТОВ К ОБЩЕНИЮ");
+    utterance.onerror = () => state("ГОЛОС НЕ ЗАПУСТИЛСЯ — ПРОВЕРЬ ЗВУК И НАЖМИ «ГОЛОС»");
     speechSynthesis.speak(utterance);
+    if (speechSynthesis.paused) speechSynthesis.resume();
   } catch (e) {
     state("ГОЛОС НЕДОСТУПЕН");
   }
