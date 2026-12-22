@@ -12,7 +12,7 @@ function calculate(expression) {
     re.lastIndex=pos;
     const m=re.exec(source);
     if(!m) throw new Error("Недопустимый символ или оператор в выражении.");
-    tokens.push(m[1]!==undefined?Number(m[1]+(m[2]||"")):m[3]);
+    tokens.push(m[1]!==undefined?Number(m[1]+(m[2]!==undefined?"e"+m[2]:"")):m[3]);
     pos=re.lastIndex;
   }
   let i=0;
