@@ -1,3 +1,4 @@
+
 export default {
   async fetch(request, env) {
     const headers = {
@@ -6,27 +7,25 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type"
     };
 
+    const json = (data, status = 200) =>
+      new Response(JSON.stringify(data), {
+        status,
+        headers: {
+          ...headers,
+          "Content-Type": "application/json"
+        }
+      });
+
     if (request.method === "OPTIONS") {
       return new Response(null, { headers });
     }
 
     if (request.method === "GET") {
-      return new Response(
-        JSON.stringify({ status: "ARES AI online" }),
-        {
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          }
-        }
-      );
+      return json({ status: "ARES AI online" });
     }
 
     if (request.method !== "POST") {
-      return new Response("Method not allowed", {
-        status: 405,
-        headers
-      });
+      return json({ error: "Method not allowed" }, 405);
     }
 
     try {
@@ -35,17 +34,8 @@ export default {
       const memoryEnabled = body.memoryEnabled === true;
       const clientId = body.clientId;
 
-      if (!message) {
-        return new Response(
-          JSON.stringify({ error: "Нет сообщения" }),
-          {
-            status: 400,
-            headers: {
-              ...headers,
-              "Content-Type": "application/json"
-            }
-          }
-        );
+      if (typeof message !== "string" || !message.trim()) {
+        return json({ error: "Нет сообщения" }, 400);
       }
 
       if (
@@ -55,40 +45,40 @@ export default {
           !/^[a-zA-Z0-9_-]{1,100}$/.test(clientId)
         )
       ) {
-        return new Response(
-          JSON.stringify({ error: "Некорректный ID памяти" }),
-          {
-            status: 400,
-            headers: {
-              ...headers,
-              "Content-Type": "application/json"
-            }
-          }
-        );
+        return json({ error: "Некорректный ID памяти" }, 400);
       }
 
       let history = [];
 
       if (memoryEnabled) {
-        history = await env.ARES_MEMORY.get(
+        const saved = await env.ARES_MEMORY.get(
           `chat:${clientId}`,
           "json"
-        ) || [];
+        );
 
-        if (!Array.isArray(history)) {
-          history = [];
+        if (Array.isArray(saved)) {
+          history = saved.filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          );
         }
       }
 
       const messages = [
         {
           role: "system",
-          content: "Ты ARES AI — персональный интеллектуальный помощник. Отвечай ясно, полезно и преимущественно на русском языке. Учитывай контекст предыдущих сообщений."
+          content:
+            "Ты ARES AI — персональный интеллектуальный помощник Агвана. " +
+            "Отвечай преимущественно на русском языке. " +
+            "Используй переданную историю сообщений для понимания контекста. " +
+            "Не утверждай, что помнишь факты, которых нет в истории. " +
+            "Если пользователь сообщает важную информацию, учитывай её в дальнейших ответах."
         },
         ...history,
         {
           role: "user",
-          content: message
+          content: message.trim()
         }
       ];
 
@@ -100,15 +90,18 @@ export default {
       const reply =
         result.response ||
         result.choices?.[0]?.message?.content ||
-        result.choices?.[0]?.text ||
-        "Модель вернула ответ в неизвестном формате.";
+        result.choices?.[0]?.text;
+
+      if (typeof reply !== "string" || !reply.trim()) {
+        throw new Error("Модель не вернула текстовый ответ");
+      }
 
       if (memoryEnabled) {
         const updatedHistory = [
           ...history,
-          { role: "user", content: message },
+          { role: "user", content: message.trim() },
           { role: "assistant", content: reply }
-        ].slice(-12);
+        ].slice(-30);
 
         await env.ARES_MEMORY.put(
           `chat:${clientId}`,
@@ -117,29 +110,12 @@ export default {
         );
       }
 
-      return new Response(
-        JSON.stringify({ reply }),
-        {
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          }
-        }
-      );
+      return json({ reply });
 
     } catch (error) {
-      return new Response(
-        JSON.stringify({
-          error: error.message || "Ошибка сервера"
-        }),
-        {
-          status: 500,
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          }
-        }
-      );
+      return json({
+        error: error.message || "Ошибка сервера"
+      }, 500);
     }
   }
 };
