@@ -467,7 +467,7 @@ async function sendMessage() {
 
   if ((!message && !file) || send.disabled) return;
 
-  addMessage(message, "user");
+  addMessage(message || "📎 Файл: " + file.name, "user");
   input.value = "";
   send.disabled = true;
 
