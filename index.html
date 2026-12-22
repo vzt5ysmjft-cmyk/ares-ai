@@ -148,11 +148,11 @@ footer{letter-spacing:2px}
   <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
  </div>
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
- <div class="filehint" id="memoryHint">Память пока привязана к этому браузеру. Вход и синхронизация между устройствами появятся после подключения личного профиля.</div>
+ <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
  <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
  <div class="options">
   <label class="option">
-   <span>☁</span>Память этого браузера
+   <span>☁</span>Автопамять всех диалогов
    <input id="memoryOn" type="checkbox">
   </label>
   <label class="option">
@@ -250,10 +250,10 @@ if (!clientId) {
 const localChatKey = "ares_chat_ui_v1:" + clientId;
 
 /* Настройки */
-// Память включена по умолчанию для нового профиля настроек.
-// Пользователь может в любой момент отключить её переключателем.
-memory.checked =
-  localStorage.getItem("ares_memory_allowed_v2") !== "false";
+// Автоматическое сохранение переписки включено по умолчанию.
+// Сохраняем согласие локально; пользователь может отключить память переключателем.
+memory.checked = true;
+localStorage.setItem("ares_memory_allowed_v2", "true");
 
 voice.checked =
   localStorage.getItem("ares_voice_allowed") !== "false";
