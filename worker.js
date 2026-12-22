@@ -237,7 +237,7 @@ export default {
         ...recentHistory,
         {role:"user",content:userPrompt+toolContext}
       ];
-      const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages,max_tokens:1200,temperature:0.35});
+      const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages,max_tokens:1800,temperature:0.35,chat_template_kwargs:{enable_thinking:false}});
       const reply=result.response||result.choices?.[0]?.message?.content||result.choices?.[0]?.text;
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
       if(memoryEnabled){
