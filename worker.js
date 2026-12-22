@@ -64,9 +64,14 @@ async function searchWeb(query) {
 
 export default {
   async fetch(request, env) {
-    const headers = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
+    const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
+    const origin=request.headers.get("Origin");
+    const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
+    if(origin===allowedOrigin) headers["Access-Control-Allow-Origin"]=allowedOrigin;
     const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json"}});
-    if(request.method==="OPTIONS") return new Response(null,{headers});
+    // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
+    if(origin&&origin!==allowedOrigin) return json({error:"Origin not allowed"},403);
+    if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
     if(request.method==="GET") return json({status:"ARES AI online"});
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
