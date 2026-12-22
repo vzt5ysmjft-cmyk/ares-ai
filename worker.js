@@ -374,6 +374,37 @@ export default {
         const updatedHistory=untrimmedHistory.slice(-2000);
         // Полная история остаётся в KV; модель получает свежие сообщения и резюме старой части.
         await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:31536000});
+        // Извлекаем устойчивые факты только из слов пользователя, не из ответов ARES.
+        if(message.length>=20){
+          try{
+            const extraction=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+              messages:[
+                {role:"system",content:"Извлеки из сообщения пользователя только явно сообщённые устойчивые факты, предпочтения, цели, проекты, ограничения и важные договорённости, которые могут пригодиться в будущих разговорах. Не сохраняй разовые вопросы, случайные сведения о третьих лицах, предположения и содержание прикреплённых документов. Не включай пароли, коды, ключи, банковские и иные секретные данные. Верни строго JSON-массив строк на русском языке, максимум 5 элементов; если сохранять нечего — []. Не добавляй пояснений."},
+                {role:"user",content:message.slice(0,6000)}
+              ],
+              max_completion_tokens:350,
+              temperature:0.1
+            });
+            const extractionChoice=extraction?.choices?.[0]||{};
+            const extractionContent=extractionChoice.message?.content??extraction?.response??extractionChoice.text??"";
+            const extractionText=typeof extractionContent==="string"?extractionContent:(Array.isArray(extractionContent)?extractionContent.map(part=>part?.text||"").join(""):"");
+            const jsonMatch=extractionText.match(/\[[\s\S]*\]/);
+            if(jsonMatch){
+              const extracted=JSON.parse(jsonMatch[0]);
+              if(Array.isArray(extracted)){
+                for(const item of extracted.slice(0,5)){
+                  if(typeof item!=="string") continue;
+                  const fact=item.trim().slice(0,500);
+                  if(fact&&!facts.some(existing=>existing.toLowerCase()===fact.toLowerCase())) facts.push(fact);
+                }
+                facts=facts.slice(-100);
+                await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
+              }
+            }
+          }catch(extractionError){
+            console.error("ARES automatic fact extraction error:",extractionError);
+          }
+        }
         try{
           const cursorKey=`summary_cursor:${clientId}`;
           // Корректируем позицию резюме, если старые сообщения вытеснены из лимита истории.
