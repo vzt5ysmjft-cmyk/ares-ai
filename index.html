@@ -487,6 +487,7 @@ async function sendMessage() {
       requestBody.append("message",message);
       requestBody.append("clientId",clientId);
       requestBody.append("memoryEnabled",String(memory.checked));
+      requestBody.append("documentContext",activeDocumentContext);
     }else{
       headers["Content-Type"]="application/json";
       requestBody=JSON.stringify({message,clientId,memoryEnabled:memory.checked,documentContext:activeDocumentContext});
