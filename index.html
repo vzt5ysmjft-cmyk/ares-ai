@@ -198,6 +198,22 @@ async function checkApiStatus() {
 
 checkApiStatus();
 
+// Повторная проверка API: статус не остаётся устаревшим после открытия страницы.
+let apiCheckInProgress = false;
+async function refreshApiStatus() {
+  if (apiCheckInProgress || document.visibilityState === "hidden") return;
+  apiCheckInProgress = true;
+  try {
+    await checkApiStatus();
+  } finally {
+    apiCheckInProgress = false;
+  }
+}
+window.setInterval(refreshApiStatus, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshApiStatus();
+});
+
 const memory = document.getElementById("memoryOn");
 const voice = document.getElementById("voiceOn");
 const input = document.getElementById("message");
