@@ -108,7 +108,7 @@ export default {
       const suppliedContext=typeof body.documentContext==="string"?body.documentContext.slice(0,45000):"";
       const context=documentContext
         ? (suppliedContext
-          ? "ПРЕДЫДУЩИЙ ДОКУМЕНТ (контекст предыдущего файла):\\n"+suppliedContext.slice(0,20000)+"\\n\\nНОВЫЙ ДОКУМЕНТ (текущий файл):\\n"+documentContext.slice(0,25000)
+          ? "ПРЕДЫДУЩИЙ ДОКУМЕНТ (контекст предыдущего файла):\n"+suppliedContext.slice(0,20000)+"\n\nНОВЫЙ ДОКУМЕНТ (текущий файл):\n"+documentContext.slice(0,25000)
           : documentContext)
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
