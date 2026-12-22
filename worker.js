@@ -252,7 +252,7 @@ export default {
 - Не называй себя «экспертного уровня» и не обещай точность, которую нельзя подтвердить. Показывай качество конкретной работы, а не саморекламу.`},
         {role:"system",content:"СОХРАНЁННАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ (факты, явно сохранённые им):\n"+(facts.length?facts.map((x,i)=>(i+1)+". "+x).join("\n"):"Нет сохранённых фактов")},
         ...recentHistory,
-        {role:"user",content:userPrompt+toolContext}
+        {role:"user",content:userPrompt}
       ];
       let result;
       let reply="";
