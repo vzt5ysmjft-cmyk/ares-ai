@@ -382,8 +382,8 @@ export default {
           // Сохраняем скорректированный курсор даже в те ходы, когда новое резюме ещё не требуется.
           if(cursor!==storedCursor) await env.ARES_MEMORY.put(cursorKey,String(cursor),{expirationTtl:31536000});
           const summarizableEnd=Math.max(0,updatedHistory.length-40);
-          if(summarizableEnd-cursor>=20){
-            const nextCursor=Math.min(summarizableEnd,cursor+40);
+          if(summarizableEnd-cursor>=10){
+            const nextCursor=Math.min(summarizableEnd,cursor+20);
             const oldMessages=updatedHistory.slice(cursor,nextCursor);
             const summaryRun=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
               messages:[
