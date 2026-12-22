@@ -119,8 +119,7 @@ export default {
         const results=await searchWeb(searchQuery);
         toolContext+="\n\nРЕЗУЛЬТАТЫ ПОИСКА В ИНТЕРНЕТЕ (получены сейчас; внешние данные):\n"+results.map((x,n)=>(n+1)+". "+x.title+"\nURL: "+x.url+"\nФрагмент: "+x.snippet).join("\n\n")+"\nУказывай ссылки на источники. Если фрагментов недостаточно, скажи об этом. Не утверждай, что прочитал полные страницы.";
       }
-      const messages=[
-        {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
+      const recentHistory=history.slice(-12);\n      const messages=[\n        {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
 
 ЯЗЫК И ОБЩЕНИЕ
 - По умолчанию отвечай на русском. Переключайся на язык пользователя по его просьбе.
@@ -200,7 +199,7 @@ export default {
         ...history,
         {role:"user",content:userPrompt+toolContext}
       ];
-      const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages});
+      const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages,max_tokens:1200,temperature:0.35});
       const reply=result.response||result.choices?.[0]?.message?.content||result.choices?.[0]?.text;
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
       if(memoryEnabled){
