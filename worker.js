@@ -337,12 +337,16 @@ export default {
       }
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
       if(memoryEnabled){
-        const updatedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}].slice(-2000);
+        const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
+        const removedMessages=Math.max(0,untrimmedHistory.length-2000);
+        const updatedHistory=untrimmedHistory.slice(-2000);
         // Полная история остаётся в KV; модель получает свежие сообщения и резюме старой части.
         await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory));
         try{
           const cursorKey=`summary_cursor:${clientId}`;
-          const cursor=Number(await env.ARES_MEMORY.get(cursorKey)||0);
+          // Корректируем позицию резюме, если старые сообщения вытеснены из лимита истории.
+          const storedCursor=Number(await env.ARES_MEMORY.get(cursorKey)||0);
+          const cursor=Math.max(0,storedCursor-removedMessages);
           const summarizableEnd=Math.max(0,updatedHistory.length-40);
           if(summarizableEnd-cursor>=20){
             const nextCursor=Math.min(summarizableEnd,cursor+40);
