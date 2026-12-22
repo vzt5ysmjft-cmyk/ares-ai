@@ -228,7 +228,6 @@ let voiceUnlocked = false;
 let piperEngine = null;
 let piperLoading = null;
 let piperAudioContext = null;
-let activePiperSource = null;
 
 function unlockVoice() {
   if (!voice.checked) return;
@@ -274,22 +273,13 @@ async function initPiper() {
   return piperLoading;
 }
 
-function stopSpeaking() {
-  if (activePiperSource) {
-    try { activePiperSource.onended = null; activePiperSource.stop(); } catch (e) {}
-    activePiperSource = null;
-  }
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-  state("ГОТОВ К ОБЩЕНИЮ");
-}
-
 voice.addEventListener("change", () => {
   localStorage.setItem("ares_voice_allowed", String(voice.checked));
   if (voice.checked) {
     unlockVoice();
     speak("Голосовой режим включён. Это мой русский голос.");
   } else {
-    stopSpeaking();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
     if (piperAudioContext) {
       try { piperAudioContext.suspend(); } catch (e) {}
     }
@@ -342,7 +332,6 @@ function addMessage(t, type) {
 
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
 async function speak(t) {
-  stopSpeaking();
   if (!voice.checked) {
     state("ГОТОВ К ОБЩЕНИЮ");
     return;
@@ -358,17 +347,15 @@ async function speak(t) {
     }
     if (piperAudioContext.state === "suspended") await piperAudioContext.resume();
     state("ОТВЕЧАЮ ГОЛОСОМ ARES", "speaking");
-    const speechText = String(t || "").replace(/https?:\/\/\S+/g, "ссылка").replace(/[*_#~]/g, "").replace(/\s+/g, " ").trim();
-    const pcm = await engine.speak(speechText, { lengthScale: 0.96, noiseScale: 0.667, noiseW: 0.8 });
+    const pcm = await engine.speak(String(t || ""), { lengthScale: 1.0 });
     if (!pcm || !pcm.length) throw new Error("Piper не создал аудиоданные");
     if (piperAudioContext.state !== "running") await piperAudioContext.resume();
     const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
     buffer.getChannelData(0).set(pcm);
     const source = piperAudioContext.createBufferSource();
-    activePiperSource = source;
     source.buffer = buffer;
     source.connect(piperAudioContext.destination);
-    source.onended = () => { if (activePiperSource === source) activePiperSource = null; state("ГОТОВ К ОБЩЕНИЮ"); };
+    source.onended = () => state("ГОТОВ К ОБЩЕНИЮ");
     source.start();
   } catch (err) {
     console.error("Piper TTS error:", err);
@@ -474,14 +461,8 @@ input.addEventListener("keydown", e => {
 
 /* Голосовой ввод */
 let recognition = null;
-let recognitionActive = false;
 
 function listen() {
-  if (recognition && recognitionActive) {
-    try { recognition.stop(); } catch (e) {}
-    return;
-  }
-  stopSpeaking();
   const Recognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -507,25 +488,17 @@ function listen() {
   recognition.maxAlternatives = 1;
 
   let spokenText = "";
-  let hasFinalResult = false;
 
-  recognition.interimResults = true;
   recognition.onstart = () => {
-    recognitionActive = true;
     state("СЛУШАЮ ТЕБЯ...", "listening");
     mic.classList.add("active");
   };
 
   recognition.onresult = e => {
-    let finalText = "";
-    let interimText = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const part = (e.results[i][0].transcript || "").trim();
-      if (e.results[i].isFinal) { finalText += part + " "; hasFinalResult = true; }
-      else interimText += part + " ";
-    }
-    spokenText = (finalText || interimText).trim();
-    if (spokenText) input.value = spokenText;
+    spokenText =
+      (e.results[0][0].transcript || "").trim();
+
+    input.value = spokenText;
   };
 
   recognition.onerror = () => {
@@ -539,14 +512,12 @@ function listen() {
   };
 
   recognition.onend = () => {
-    recognitionActive = false;
     mic.classList.remove("active");
 
-    if (spokenText && hasFinalResult) {
+    if (spokenText) {
       state("ОТПРАВЛЯЮ СООБЩЕНИЕ...");
       setTimeout(() => sendMessage(), 300);
     } else {
-      if (spokenText) input.value = spokenText;
       state("ГОТОВ К ОБЩЕНИЮ");
     }
 
@@ -556,10 +527,9 @@ function listen() {
   try {
     recognition.start();
   } catch (e) {
-    recognitionActive = false;
     mic.classList.remove("active");
     state("ГОТОВ К ОБЩЕНИЮ");
-    addMessage("Не удалось запустить микрофон. Проверь разрешение Safari на микрофон и попробуй ещё раз.", "bot");
+    addMessage("Не удалось запустить микрофон. Попробуй ещё раз.", "bot");
   }
 }
 
