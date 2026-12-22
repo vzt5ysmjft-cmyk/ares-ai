@@ -48,7 +48,7 @@ h1{font-size:32px;letter-spacing:8px;margin:0;text-shadow:0 0 24px #31baff}
 .msg.user{margin-left:auto;background:#07356add}
 .avatar{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#087bff,#020b24);border:1px solid #50dfff;color:#d9ffff;font-size:10px;font-weight:800;box-shadow:0 0 13px #078bff}
 .content{min-width:0}
-.panel{padding:14px;border:1px solid #42bfff99;border-radius:25px;background:linear-gradient(120deg,#061a32ed,#06152beF);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16;backdrop-filter:blur(18px)}
+.panel{padding:14px;border:1px solid #42bfff99;border-radius:25px;background:linear-gradient(120deg,#061a32ed,#06152bef);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16;backdrop-filter:blur(18px)}
 .inputrow{display:flex;align-items:center;gap:10px}
 .inputbox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;height:62px;border:1px solid #299fff;border-radius:40px;background:#020d21;box-shadow:inset 0 0 15px #087bff22}
 .inputbox span{font-size:21px;color:#54dfff}
@@ -88,7 +88,6 @@ footer{letter-spacing:2px}
 }
 </style>
 </head>
-
 <body>
 <div class="scene">
  <div class="galaxy"></div>
@@ -137,10 +136,9 @@ footer{letter-spacing:2px}
    <span>✧</span>
    <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
   </div>
-  <button class="mic" id="mic" type="button">🎙</button>
-  <button class="send" id="send" type="button">➤</button>
+  <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙</button>
+  <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
  </div>
-
  <div class="options">
   <label class="option">
    <span>☁</span>Память
@@ -155,11 +153,12 @@ footer{letter-spacing:2px}
   </button>
  </div>
 </section>
-
 <footer>ARES AI · БОЛЬШЕ, ЧЕМ ИИ</footer>
 </main>
 
 <script>
+"use strict";
+
 const API_URL = "https://ares-ai-brain.tnwtp88jcz.workers.dev";
 
 const memory = document.getElementById("memoryOn");
@@ -168,6 +167,7 @@ const input = document.getElementById("message");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const chat = document.getElementById("chat");
+const memoryStatus = document.getElementById("memoryStatus");
 
 const key = "ares_client_id";
 let clientId = localStorage.getItem(key);
@@ -193,13 +193,41 @@ function memoryUpdate() {
     String(memory.checked)
   );
 
-  document.getElementById("memoryStatus").textContent =
-    memory.checked
-      ? "☁ ПАМЯТЬ: ВКЛ."
-      : "☁ ПАМЯТЬ: ВЫКЛ.";
+  memoryStatus.textContent = memory.checked
+    ? "☁ ПАМЯТЬ: ВКЛ."
+    : "☁ ПАМЯТЬ: ВЫКЛ.";
 }
 
 memory.addEventListener("change", memoryUpdate);
+memoryUpdate();
+
+/* Голос: предварительное включение для iPhone Safari */
+let voiceUnlocked = false;
+
+function unlockVoice() {
+  if (!("speechSynthesis" in window) || !voice.checked) return;
+
+  try {
+    speechSynthesis.cancel();
+
+    const warmup = new SpeechSynthesisUtterance(" ");
+    warmup.lang = "ru-RU";
+    warmup.volume = 0;
+
+    warmup.onend = () => {
+      voiceUnlocked = true;
+    };
+
+    warmup.onerror = () => {
+      voiceUnlocked = false;
+    };
+
+    speechSynthesis.speak(warmup);
+    voiceUnlocked = true;
+  } catch (e) {
+    voiceUnlocked = false;
+  }
+}
 
 voice.addEventListener("change", () => {
   localStorage.setItem(
@@ -207,12 +235,17 @@ voice.addEventListener("change", () => {
     String(voice.checked)
   );
 
-  if (!voice.checked && "speechSynthesis" in window) {
-    speechSynthesis.cancel();
+  if (voice.checked) {
+    unlockVoice();
+    state("ГОЛОС ВКЛЮЧЁН");
+  } else {
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+    voiceUnlocked = false;
+    state("ГОЛОС ВЫКЛЮЧЕН");
   }
 });
-
-memoryUpdate();
 
 /* Статус */
 function state(t, mode = "") {
@@ -253,7 +286,6 @@ function addMessage(t, type) {
 
   chat.append(el);
   chat.scrollTop = chat.scrollHeight;
-
   return el;
 }
 
@@ -265,30 +297,43 @@ function speak(t) {
   }
 
   if (!("speechSynthesis" in window)) {
-    state("ГОТОВ К ОБЩЕНИЮ");
+    state("ТЕКСТОВЫЙ РЕЖИМ");
     return;
   }
 
-  speechSynthesis.cancel();
+  try {
+    speechSynthesis.cancel();
 
-  const utterance = new SpeechSynthesisUtterance(t);
-  utterance.lang = "ru-RU";
-  utterance.rate = 1;
-  utterance.pitch = 1;
+    const utterance = new SpeechSynthesisUtterance(t);
+    utterance.lang = "ru-RU";
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
 
-  utterance.onstart = () => {
-    state("ОТВЕЧАЮ ГОЛОСОМ", "speaking");
-  };
+    const voices = speechSynthesis.getVoices();
+    const russianVoice = voices.find(v =>
+      /^ru([_-]|$)/i.test(v.lang)
+    );
 
-  utterance.onend = () => {
-    state("ГОТОВ К ОБЩЕНИЮ");
-  };
+    if (russianVoice) {
+      utterance.voice = russianVoice;
+    }
 
-  utterance.onerror = () => {
-    state("ГОТОВ К ОБЩЕНИЮ");
-  };
+    utterance.onstart = () => {
+      state("ОТВЕЧАЮ ГОЛОСОМ", "speaking");
+    };
 
-  speechSynthesis.speak(utterance);
+    utterance.onend = () => {
+      state("ГОТОВ К ОБЩЕНИЮ");
+    };
+
+    utterance.onerror = () => {
+      state("ГОЛОС НЕ ЗАПУСТИЛСЯ — НАЖМИ «ГОЛОС»");
+    };
+
+    speechSynthesis.speak(utterance);
+  } catch (e) {
+    state("ГОЛОС НЕДОСТУПЕН");
+  }
 }
 
 /* Отправка сообщения */
@@ -322,18 +367,13 @@ async function sendMessage() {
     });
 
     const data = await res.json();
-
     wait.remove();
 
     if (!res.ok) {
-      throw new Error(
-        data.error || "Ошибка сервера"
-      );
+      throw new Error(data.error || "Ошибка сервера");
     }
 
-    const reply =
-      data.reply || "Не удалось получить ответ.";
-
+    const reply = data.reply || "Не удалось получить ответ.";
     addMessage(reply, "bot");
 
     if (voice.checked) {
@@ -357,15 +397,21 @@ async function sendMessage() {
   }
 }
 
-send.addEventListener("click", sendMessage);
+/* Кнопка отправки */
+send.addEventListener("click", () => {
+  unlockVoice();
+  sendMessage();
+});
 
+/* Отправка по Enter */
 input.addEventListener("keydown", e => {
   if (e.key === "Enter") {
+    unlockVoice();
     sendMessage();
   }
 });
 
-/* Голосовой ввод с автоматической отправкой */
+/* Голосовой ввод */
 let recognition = null;
 
 function listen() {
@@ -375,9 +421,10 @@ function listen() {
 
   if (!Recognition) {
     addMessage(
-      "Автораспознавание речи не поддерживается этим браузером. Попробуй диктовку клавиатуры iPhone.",
+      "Автораспознавание речи не поддерживается этим браузером. Используй диктовку клавиатуры iPhone: нажми на микрофон клавиатуры, произнеси сообщение, затем нажми кнопку отправки.",
       "bot"
     );
+    input.focus();
     return;
   }
 
@@ -411,7 +458,7 @@ function listen() {
     state("ГОТОВ К ОБЩЕНИЮ");
 
     addMessage(
-      "Не удалось распознать речь. Проверь доступ к микрофону.",
+      "Не удалось распознать речь. Проверь доступ к микрофону или воспользуйся диктовкой клавиатуры.",
       "bot"
     );
   };
@@ -421,11 +468,7 @@ function listen() {
 
     if (spokenText) {
       state("ОТПРАВЛЯЮ СООБЩЕНИЕ...");
-
-      setTimeout(() => {
-        sendMessage();
-      }, 300);
-
+      setTimeout(() => sendMessage(), 300);
     } else {
       state("ГОТОВ К ОБЩЕНИЮ");
     }
@@ -438,29 +481,30 @@ function listen() {
   } catch (e) {
     mic.classList.remove("active");
     state("ГОТОВ К ОБЩЕНИЮ");
+    addMessage("Не удалось запустить микрофон. Попробуй ещё раз.", "bot");
   }
 }
 
-mic.addEventListener("click", listen);
+mic.addEventListener("click", () => {
+  unlockVoice();
+  listen();
+});
 
 /* Новый чат */
-document.getElementById("newChat").addEventListener(
-  "click",
-  () => {
-    chat.innerHTML = "";
+document.getElementById("newChat").addEventListener("click", () => {
+  chat.innerHTML = "";
 
-    addMessage(
-      "Новый разговор начат. Я готов!",
-      "bot"
-    );
+  addMessage(
+    "Новый разговор начат. Я готов!",
+    "bot"
+  );
 
-    if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
-    }
-
-    state("ГОТОВ К ОБЩЕНИЮ");
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
   }
-);
+
+  state("ГОТОВ К ОБЩЕНИЮ");
+});
 
 /* Звёздный фон */
 (function () {
@@ -483,10 +527,7 @@ document.getElementById("newChat").addEventListener(
     ctx.setTransform(d, 0, 0, d, 0, 0);
 
     dots = Array.from({
-      length: Math.min(
-        170,
-        Math.floor(w * h / 3800)
-      )
+      length: Math.min(170, Math.floor(w * h / 3800))
     }, () => ({
       x: Math.random() * w,
       y: Math.random() * h,
@@ -512,10 +553,7 @@ document.getElementById("newChat").addEventListener(
 
       ctx.fillStyle =
         "rgba(170,225,255," +
-        (
-          s.a *
-          (0.65 + 0.35 * Math.sin(t * 0.001 + s.x))
-        ) +
+        (s.a * (0.65 + 0.35 * Math.sin(t * 0.001 + s.x))) +
         ")";
 
       ctx.shadowBlur = 7;
@@ -528,7 +566,6 @@ document.getElementById("newChat").addEventListener(
   }
 
   addEventListener("resize", resize);
-
   resize();
   requestAnimationFrame(draw);
 })();
