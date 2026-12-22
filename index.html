@@ -237,6 +237,13 @@ function unlockVoice() {
     if (piperAudioContext && piperAudioContext.state === "suspended") {
       piperAudioContext.resume().catch(() => {});
     }
+    // iOS Safari: unlock Web Audio immediately inside the user's tap.
+    if (piperAudioContext) {
+      const silent = piperAudioContext.createBufferSource();
+      silent.buffer = piperAudioContext.createBuffer(1, 1, piperAudioContext.sampleRate);
+      silent.connect(piperAudioContext.destination);
+      silent.start(0);
+    }
     voiceUnlocked = true;
   } catch (e) {}
 }
@@ -341,6 +348,8 @@ async function speak(t) {
     if (piperAudioContext.state === "suspended") await piperAudioContext.resume();
     state("ОТВЕЧАЮ ГОЛОСОМ ARES", "speaking");
     const pcm = await engine.speak(String(t || ""), { lengthScale: 1.0 });
+    if (!pcm || !pcm.length) throw new Error("Piper не создал аудиоданные");
+    if (piperAudioContext.state !== "running") await piperAudioContext.resume();
     const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
     buffer.getChannelData(0).set(pcm);
     const source = piperAudioContext.createBufferSource();
@@ -349,7 +358,8 @@ async function speak(t) {
     source.onended = () => state("ГОТОВ К ОБЩЕНИЮ");
     source.start();
   } catch (err) {
-    console.warn("Piper TTS fallback:", err);
+    console.error("Piper TTS error:", err);
+    state("ОШИБКА ГОЛОСА: " + (err && err.message ? err.message : String(err)));
     if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
       const fallback = new SpeechSynthesisUtterance(String(t || ""));
       fallback.lang = "ru-RU";
