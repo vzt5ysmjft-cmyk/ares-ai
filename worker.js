@@ -301,14 +301,16 @@ export default {
           content:typeof assistantMessage.content==="string"?assistantMessage.content:null,
           tool_calls:assistantToolCalls
         });
-        for(let index=0;index<calls.length&&index<2;index++){
+        for(let index=0;index<calls.length;index++){
           const call=calls[index];
           const fn=call.function||call;
           const name=fn.name||call.name;
           let args=fn.arguments??call.arguments??{};
           if(typeof args==="string"){try{args=JSON.parse(args);}catch{args={};}}
           let toolResult;
-          try{
+          if(index>=4){
+            toolResult={error:"За один цикл разрешено не более четырёх вызовов инструментов. Продолжи с оставшимися запросами в следующем цикле."};
+          } else try{
             if(name==="web_search"){
               const query=String(args.query||"").trim().slice(0,300);
               if(!query) throw new Error("Не задан поисковый запрос.");
