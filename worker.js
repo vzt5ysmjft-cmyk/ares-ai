@@ -263,8 +263,8 @@ export default {
           tool_choice:"auto",
           max_completion_tokens:2048,
           temperature:0.45,
-          reasoning_effort:"low",
-          chat_template_kwargs:{enable_thinking:false}
+          reasoning_effort:"medium",
+          chat_template_kwargs:{enable_thinking:true}
         });
         const choice=result?.choices?.[0]||{};
         const assistantMessage=choice.message||{};
