@@ -663,60 +663,82 @@ footer{padding:12px 0 2px}
 }
 
 
-/* ARES Living Core — мягкая, органичная «живая» энергия */
+/* ARES Real Space Sphere — объёмная плазменная сфера */
 .orb{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  border-radius:50%;
   background:
-    radial-gradient(ellipse at 34% 27%,#ffffff 0%,#e8ffff 2.5%,#aafaff 7%,transparent 18%),
-    radial-gradient(ellipse at 66% 70%,#36d9ff22 0%,transparent 34%),
-    radial-gradient(circle at 38% 38%,#b4ffff 0%,#51dfff 13%,#168dff 34%,#0750bd 57%,#03163e 78%);
-  box-shadow:0 0 22px #9bf4ff,0 0 55px #20baff,0 0 105px #087bff99,0 0 155px #087bff44,inset -22px -24px 42px #010817,inset 8px 8px 25px #c5ffff55;
-  animation:coreBreath 5.4s ease-in-out infinite;
-  transform-origin:50% 50%;
+    radial-gradient(ellipse at 29% 24%,#f4ffff 0%,#c9fbff 1.8%,#73eaff 5%,#2bbcff 12%,transparent 29%),
+    radial-gradient(ellipse at 34% 38%,#39dfff 0%,#087ee9 26%,#06418e 48%,transparent 68%),
+    radial-gradient(ellipse at 72% 72%,#020b22 0%,#061a3b 27%,#0a3470 48%,transparent 70%),
+    radial-gradient(circle at 43% 42%,#168bdc 0%,#0752a8 42%,#03132f 73%,#010817 100%);
+  box-shadow:
+    0 0 12px #b8f8ff,
+    0 0 30px #43d5ffcc,
+    0 0 68px #078dff88,
+    0 0 118px #006dff55,
+    inset -24px -20px 34px #000b1d,
+    inset 10px 8px 24px #b9faff66,
+    inset 0 0 18px #65eaff88;
+  animation:spaceSpherePulse 7s ease-in-out infinite;
+  transform-origin:center;
   will-change:transform,filter;
 }
 .orb:before{
-  inset:5px;
-  border:1px solid #d9ffff88;
+  content:"";
+  position:absolute;
+  inset:1.5%;
+  border-radius:50%;
+  border:1px solid #c5faff66;
   background:
-    radial-gradient(ellipse at 28% 32%,#eaffff55,transparent 28%),
-    conic-gradient(from 25deg,transparent 0deg,#8ff5ff33 65deg,transparent 125deg,#42baff22 205deg,transparent 285deg);
-  box-shadow:inset 0 0 24px #62eaff55,inset 0 0 55px #087bff44,0 0 15px #8df4ff44;
-  animation:coreFlow 11s linear infinite;
+    repeating-conic-gradient(from 18deg at 44% 48%,transparent 0deg 17deg,#70eaff16 19deg 22deg,transparent 25deg 48deg),
+    radial-gradient(ellipse at 30% 28%,#eaffff55 0%,#5deaff22 13%,transparent 34%),
+    radial-gradient(ellipse at 70% 66%,transparent 20%,#00122d88 70%,#000817dd 100%);
+  box-shadow:inset -12px -8px 24px #000c25aa,inset 4px 3px 15px #b9faff55,0 0 16px #59dcff55;
+  animation:plasmaSurface 24s linear infinite;
 }
 .orb:after{
-  inset:15px;
-  border:1px solid #bdfaff66;
-  background:radial-gradient(ellipse at 38% 32%,#ffffff22,transparent 48%),radial-gradient(ellipse at 70% 76%,#19baff22,transparent 42%);
-  box-shadow:inset 0 0 28px #5beaff44,0 0 18px #25baff22;
-  animation:innerPulse 3.8s ease-in-out infinite;
+  content:"";
+  position:absolute;
+  inset:-2%;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 26% 22%,#ffffffaa 0%,#d9ffff55 2%,transparent 13%),
+    radial-gradient(ellipse at 19% 46%,#72eaff22 0%,transparent 24%),
+    linear-gradient(112deg,transparent 34%,#b5f7ff08 48%,#e4ffff28 51%,transparent 64%);
+  box-shadow:inset -18px -8px 28px #000b24aa,inset 3px 2px 12px #e6ffff44;
+  mix-blend-mode:screen;
+  animation:stellarGlint 9s ease-in-out infinite;
 }
 .orb-light{
-  width:12px;height:12px;top:17%;left:20%;
-  background:#f5ffff;
-  box-shadow:0 0 9px 4px #fff,0 0 22px 10px #55eaff,0 0 42px 16px #168fff88;
-  animation:livingGlint 7s ease-in-out infinite;
+  width:9px;height:9px;top:17%;left:21%;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 7px 3px #fff,0 0 18px 8px #8df3ff,0 0 34px 14px #28baff99;
+  animation:stellarHighlight 8s ease-in-out infinite;
 }
-@keyframes coreBreath{
-  0%,100%{transform:scale(.975);filter:brightness(.96) saturate(1.05)}
-  45%{transform:scale(1.035);filter:brightness(1.18) saturate(1.2)}
-  58%{transform:scale(1.045);filter:brightness(1.23) saturate(1.25)}
-  72%{transform:scale(1.015);filter:brightness(1.08)}
+@keyframes spaceSpherePulse{
+  0%,100%{transform:scale(.99);filter:brightness(.96) saturate(1.08)}
+  50%{transform:scale(1.012);filter:brightness(1.12) saturate(1.2)}
 }
-@keyframes coreFlow{to{transform:rotate(360deg)}}
-@keyframes innerPulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.035)}}
-@keyframes livingGlint{
-  0%,100%{transform:translate(0,0) scale(.8);opacity:.75}
-  25%{transform:translate(12px,5px) scale(1.15);opacity:1}
-  55%{transform:translate(25px,17px) scale(.9);opacity:.8}
-  78%{transform:translate(8px,23px) scale(1.1);opacity:1}
+@keyframes plasmaSurface{to{transform:rotate(360deg)}}
+@keyframes stellarGlint{
+  0%,100%{opacity:.55;transform:translateX(-2%) rotate(-5deg)}
+  50%{opacity:1;transform:translateX(3%) rotate(5deg)}
 }
-body.thinking .orb{animation:coreBreath 1.7s ease-in-out infinite;filter:brightness(1.2)}
-body.listening .orb{animation:coreBreath 2.5s ease-in-out infinite;filter:brightness(1.3) hue-rotate(8deg)}
-body.speaking .orb{animation:coreBreath 1.15s ease-in-out infinite;filter:brightness(1.35) hue-rotate(-8deg)}
+@keyframes stellarHighlight{
+  0%,100%{transform:translate(0,0);opacity:.78}
+  40%{transform:translate(7px,4px);opacity:1}
+  75%{transform:translate(2px,10px);opacity:.86}
+}
+body.thinking .orb{animation:spaceSpherePulse 2.2s ease-in-out infinite;filter:brightness(1.18) saturate(1.25)}
+body.listening .orb{animation:spaceSpherePulse 3.2s ease-in-out infinite;filter:brightness(1.22) hue-rotate(7deg)}
+body.speaking .orb{animation:spaceSpherePulse 1.6s ease-in-out infinite;filter:brightness(1.28) saturate(1.3)}
 @media(prefers-reduced-motion:reduce){
   .orb,.orb:before,.orb:after,.orb-light{animation:none!important}
 }
-
 </style>
 </head>
 <body>
