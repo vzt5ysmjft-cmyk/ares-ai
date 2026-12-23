@@ -695,16 +695,28 @@ export default {
       // затем возвращает исправленную версию без раскрытия внутренних рассуждений.
       if(needsDeepReasoning&&typeof reply==="string"&&reply.trim()){
         try{
-          const review=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
-            messages:[
-              {role:"system",content:"Ты независимый редактор-верификатор ответов ARES. Проверь черновик на соответствие вопросу, логические противоречия, арифметические ошибки, неверные единицы, неподтверждённые факты, устаревшие сведения, пропущенные ограничения и невыполнимые обещания. Сверяй утверждения только с предоставленным контекстом и результатами инструментов; не выдумывай источники и не заявляй о проверке того, чего не проверял. Если ответ содержит поиск, различай найденные сведения и выводы. Исправь обнаруженные проблемы, сохрани полезные детали и естественный русский язык. Если черновик уже корректен, верни его без лишних изменений. Не добавляй описание проверки и не показывай внутренние рассуждения — верни только окончательный ответ пользователю."},
-              {role:"user",content:"ВОПРОС ПОЛЬЗОВАТЕЛЯ:\n"+message.slice(0,12000)+"\n\nКОНТЕКСТ ДОКУМЕНТА:\n"+context.slice(0,18000)+"\n\nРЕЗУЛЬТАТЫ ИСТРУМЕНТОВ И ИСТОРИЯ:\n"+JSON.stringify(messages.slice(-12)).slice(0,24000)+"\n\nЧЕРНОВИК ОТВЕТА:\n"+reply.slice(0,18000)}
-            ],
-            max_completion_tokens:4096,
-            temperature:0.15,
-            reasoning_effort:"high",
-            chat_template_kwargs:{enable_thinking:true}
-          });
+          const reviewMessages=[
+            {role:"system",content:"Ты независимый редактор-верификатор ответов ARES. Проверь черновик на соответствие вопросу, логические противоречия, арифметические ошибки, неверные единицы, неподтверждённые факты, устаревшие сведения, пропущенные ограничения и невыполнимые обещания. Сверяй утверждения только с предоставленным контекстом и результатами инструментов; не выдумывай источники и не заявляй о проверке того, чего не проверял. Если ответ содержит поиск, различай найденные сведения и выводы. Не меняй подтверждённые факты и цифры без основания. Исправь обнаруженные проблемы, сохрани полезные детали и естественный русский язык. Если черновик уже корректен, верни его без лишних изменений. Не добавляй описание проверки и не показывай внутренние рассуждения — верни только окончательный ответ пользователю."},
+            {role:"user",content:"ВОПРОС ПОЛЬЗОВАТЕЛЯ:\n"+message.slice(0,12000)+"\n\nКОНТЕКСТ ДОКУМЕНТА:\n"+context.slice(0,18000)+"\n\nРЕЗУЛЬТАТЫ ИНСТРУМЕНТОВ И ИСТОРИЯ:\n"+JSON.stringify(messages.slice(-12)).slice(0,24000)+"\n\nЧЕРНОВИК ОТВЕТА:\n"+reply.slice(0,18000)}
+          ];
+          let review;
+          try{
+            review=await env.AI.run("@cf/openai/gpt-oss-120b",{
+              messages:reviewMessages,
+              max_tokens:4096,
+              temperature:0.1,
+              reasoning_effort:"high"
+            });
+          }catch(primaryReviewError){
+            console.error("ARES GPT-OSS review unavailable; falling back to GLM-4.7-Flash:",primaryReviewError);
+            review=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+              messages:reviewMessages,
+              max_tokens:4096,
+              temperature:0.1,
+              reasoning_effort:"high",
+              chat_template_kwargs:{enable_thinking:true}
+            });
+          }
           const reviewChoice=review?.choices?.[0]||{};
           const reviewed=reviewChoice.message?.content??review?.response??reviewChoice.text??"";
           const reviewedText=typeof reviewed==="string"?reviewed:(Array.isArray(reviewed)?reviewed.map(part=>part?.text||"").join(""):"");
