@@ -49,6 +49,54 @@ function selectRelevantKnowledge(query,items,limit=8) {
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,limit).map(x=>x.item);
 }
 
+function decodeFeedText(value) {
+  return String(value||"").replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g,"$1").replace(/<[^>]+>/g," ")
+    .replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
+    .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
+    .replace(/&nbsp;/gi," ").replace(/\\s+/g," ").trim();
+}
+function parseKnowledgeFeed(xml,sourceName) {
+  const entries=[...String(xml||"").matchAll(/<(entry|item)\\b[\\s\\S]*?<\\/\\1>/gi)].slice(0,30);
+  const output=[];
+  for(const match of entries){
+    const block=match[0];
+    const readTag=(name)=>{
+      const found=block.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)<\\/"+name+">","i"));
+      return found?decodeFeedText(found[1]):"";
+    };
+    const title=readTag("title").slice(0,300);
+    const abstract=(readTag("summary")||readTag("description")||readTag("content")).slice(0,1400);
+    const href=(block.match(/<link\\b[^>]*href=["']([^"']+)["']/i)||[])[1];
+    const url=String(href||readTag("link")).trim();
+    const published=readTag("published")||readTag("updated")||readTag("pubDate");
+    if(title&&/^https:\\/\\//i.test(url)) output.push({query:sourceName,title,url,snippet:abstract,savedAt:new Date().toISOString(),published});
+  }
+  return output;
+}
+async function refreshGlobalKnowledge(env) {
+  const feeds=[
+    {name:"arXiv: исследования по искусственному интеллекту и машинному обучению",url:"https://export.arxiv.org/api/query?search_query=cat:cs.AI+OR+cat:cs.CL+OR+cat:cs.LG&start=0&max_results=25&sortBy=submittedDate&sortOrder=descending"},
+    {name:"Cloudflare Engineering Blog",url:"https://blog.cloudflare.com/rss/"}
+  ];
+  const existing=await env.ARES_MEMORY.get("knowledge:global","json");
+  const archive=Array.isArray(existing)?existing:[];
+  const settled=await Promise.allSettled(feeds.map(async feed=>{
+    const response=await fetch(feed.url,{headers:{"Accept":"application/atom+xml, application/rss+xml, application/xml, text/xml","User-Agent":"ARES-AI-KnowledgeBot/1.0"},signal:AbortSignal.timeout(12000)});
+    if(!response.ok) throw new Error(feed.name+" returned "+response.status);
+    return parseKnowledgeFeed(await response.text(),feed.name);
+  }));
+  let added=0;
+  for(const result of settled) if(result.status==="fulfilled") for(const entry of result.value){
+    const index=archive.findIndex(item=>item.url===entry.url);
+    if(index>=0) archive.splice(index,1);
+    archive.push(entry);added++;
+  }
+  if(added){
+    archive.sort((a,b)=>String(a.published||a.savedAt).localeCompare(String(b.published||b.savedAt)));
+    await env.ARES_MEMORY.put("knowledge:global",JSON.stringify(archive.slice(-200)),{expirationTtl:31536000});
+  }
+  console.log("ARES scheduled knowledge refresh:",{added,total:archive.length,failed:settled.filter(x=>x.status==="rejected").length});
+}
 function calculate(expression) {
   if(typeof expression!=="string"||!expression.trim()||expression.length>200) throw new Error("Укажи математическое выражение длиной до 200 символов.");
   const source=expression.replace(/,/g,".");
@@ -110,7 +158,7 @@ async function searchWeb(query) {
 }
 
 export default {
-  async fetch(request, env) {
+  async scheduled(controller,env,ctx) {\n    ctx.waitUntil(refreshGlobalKnowledge(env));\n  },\n  async fetch(request, env) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
     const origin=request.headers.get("Origin");
     const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
@@ -159,7 +207,7 @@ export default {
           : documentContext)
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
-      let history=[],facts=[],conversationSummary="",knowledge=[];
+      let history=[],facts=[],conversationSummary="",knowledge=[];\n      const globalKnowledge=await env.ARES_MEMORY.get("knowledge:global","json");
       if(memoryEnabled){
         const saved=await env.ARES_MEMORY.get(`chat:${clientId}`,"json");
         if(Array.isArray(saved)) history=saved.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string");
@@ -259,7 +307,7 @@ export default {
       // В архиве храним до 2000 сообщений без автоматического срока удаления.
       // В контекст модели передаём последние 30 сообщений, чтобы не переполнять окно контекста.
       const recentHistory=history.slice(-40);
-      const relevantKnowledge=selectRelevantKnowledge(message+" "+context,knowledge);
+      const relevantKnowledge=selectRelevantKnowledge(message+" "+context,[...(Array.isArray(globalKnowledge)?globalKnowledge:[]),...knowledge]);
       const messages=[
         {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
 
