@@ -4,193 +4,1628 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#020817">
 <title>ARES AI</title>
 <style>
-:root{
- --bg:#05070d;--panel:rgba(12,17,29,.78);--panel-strong:rgba(13,20,34,.94);
- --line:rgba(148,190,210,.16);--line-bright:rgba(111,235,220,.38);
- --text:#edf7f6;--muted:#91a5b1;--teal:#78ead9;--cyan:#83d9ef;
- --violet:#a99af4;--gold:#e8c89b;--shadow:0 24px 80px rgba(0,0,0,.42);
-}
 *{box-sizing:border-box}
-html{min-height:100%;background:var(--bg);color-scheme:dark}
-body{
- margin:0;min-height:100vh;overflow-x:hidden;color:var(--text);
- background:radial-gradient(ellipse at 18% 8%,#18313b 0,transparent 34%),
- radial-gradient(ellipse at 86% 78%,#24203d 0,transparent 32%),#05070d;
- font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- -webkit-font-smoothing:antialiased;
-}
-button,input{font:inherit}
-button{color:inherit;cursor:pointer}
-.scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
- background:radial-gradient(ellipse at 50% 42%,rgba(28,66,77,.2),transparent 46%),
- linear-gradient(135deg,#070b12 0%,#080d17 48%,#100d1c 100%)}
-.scene:before,.scene:after{content:"";position:absolute;border-radius:50%;filter:blur(75px);opacity:.28}
-.scene:before{width:42vw;height:42vw;left:-18vw;top:15vh;background:#1a777c}
-.scene:after{width:38vw;height:38vw;right:-16vw;bottom:2vh;background:#5b438c}
-.galaxy{position:absolute;inset:0;opacity:.42;
- background:radial-gradient(ellipse at 23% 38%,rgba(72,152,160,.13),transparent 42%),
- radial-gradient(ellipse at 76% 26%,rgba(126,91,173,.14),transparent 40%),
- linear-gradient(115deg,transparent 35%,rgba(112,164,174,.035) 50%,transparent 65%)}
-.earth{display:none}
-#stars{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.65}
-.app{
- position:relative;z-index:2;width:min(1320px,100%);min-height:100vh;margin:0 auto;
- padding:26px 34px 20px;display:grid;gap:18px 34px;
- grid-template-columns:minmax(390px,.92fr) minmax(440px,1.08fr);
- grid-template-rows:auto minmax(400px,1fr) auto auto;
-}
-header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;
- padding:0 2px 18px;border-bottom:1px solid var(--line)}
-.brand{font-size:25px;line-height:1;font-weight:750;letter-spacing:.28em;color:#f0f7f5}
-.brand small{display:block;margin-top:8px;font-size:9px;font-weight:500;letter-spacing:.28em;color:#8da6b1}
-.header-right{display:flex;align-items:center;gap:10px}
-.chip{display:flex;align-items:center;min-height:34px;padding:8px 13px;border:1px solid var(--line);
- border-radius:30px;background:rgba(13,23,34,.65);backdrop-filter:blur(16px);
- color:#b6c8ce;font-size:10px;letter-spacing:.12em;white-space:nowrap}
-.online{color:#8ce5c5}.online:before{content:"";width:6px;height:6px;margin-right:8px;border-radius:50%;background:#76e7b6;box-shadow:0 0 12px #76e7b6}
-.offline{color:#f29c9c}.offline:before{content:"";width:6px;height:6px;margin-right:8px;border-radius:50%;background:#f06b77}
-.checking{color:var(--gold)}
-.hero{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
- min-height:420px;padding:4px 0 0;text-align:center;position:relative}
-.orb-area{width:min(100%,520px);height:clamp(350px,43vw,510px);position:relative;display:grid;place-items:center;isolation:isolate}
-.orb-area:before{content:"";position:absolute;width:74%;aspect-ratio:1;border-radius:50%;
- background:radial-gradient(circle,rgba(86,203,195,.13),rgba(83,115,171,.06) 42%,transparent 70%);
- filter:blur(20px);animation:halo 7s ease-in-out infinite}
-#aresEntityCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-.orb-label{position:relative;z-index:2;font-size:clamp(26px,4vw,42px);font-weight:650;letter-spacing:.32em;
- padding-left:.32em;color:#f2ffff;text-shadow:0 0 16px rgba(142,244,232,.8),0 0 50px rgba(89,200,224,.55);
- pointer-events:none}
-.orb-label small{display:block;margin-top:8px;font-size:10px;letter-spacing:.75em;color:#b5e7e5}
-h1{display:none}
-.tagline{margin-top:-2px;color:#a8bec3;font-size:10px;letter-spacing:.42em}
-.state{display:flex;align-items:center;justify-content:center;gap:13px;min-width:230px;margin:22px auto 0;
- padding:11px 18px;border:1px solid rgba(120,234,217,.24);border-radius:40px;
- background:rgba(12,25,32,.58);box-shadow:0 0 32px rgba(76,197,184,.08);
- color:var(--teal);font-size:10px;font-weight:600;letter-spacing:.18em;backdrop-filter:blur(14px)}
-.bars{height:18px;display:flex;align-items:center;gap:3px}
-.bars i{display:block;width:2px;height:5px;border-radius:3px;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:wave .8s ease-in-out infinite alternate}
-.bars i:nth-child(2){animation-delay:.12s}.bars i:nth-child(3){animation-delay:.24s}
-.bars i:nth-child(4){animation-delay:.36s}.bars i:nth-child(5){animation-delay:.18s}
-.chat{grid-column:2;grid-row:2;align-self:stretch;min-height:300px;max-height:calc(100vh - 260px);
- overflow:auto;padding:20px 4px 18px;scrollbar-width:thin;scrollbar-color:rgba(120,234,217,.25) transparent}
-.msg{display:flex;align-items:flex-start;gap:13px;max-width:94%;margin:0 0 14px;padding:15px 17px;
- border:1px solid rgba(143,184,194,.15);border-radius:7px 20px 20px 20px;
- background:linear-gradient(135deg,rgba(18,31,43,.9),rgba(13,21,34,.8));
- box-shadow:0 12px 36px rgba(0,0,0,.16);font-size:14px;line-height:1.65;
- white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .24s ease}
-.msg.user{margin-left:auto;border-color:rgba(120,234,217,.2);border-radius:20px 7px 20px 20px;
- background:linear-gradient(135deg,rgba(24,62,65,.82),rgba(18,34,48,.9))}
-.avatar{flex:0 0 36px;height:36px;display:grid;place-items:center;border:1px solid rgba(120,234,217,.3);
- border-radius:12px;background:linear-gradient(145deg,#244c50,#182536);color:#c6fff1;
- font-size:8px;font-weight:800;letter-spacing:.06em;box-shadow:0 0 18px rgba(95,221,199,.12)}
+body{margin:0;background:#020817;color:#eaf8ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;overflow-x:hidden}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 34%,#123b70 0%,#071a36 35%,#020817 75%)}
+.galaxy{position:absolute;width:100%;height:100%;background:radial-gradient(ellipse at 50% 15%,#1d4b8144,transparent 55%),radial-gradient(ellipse at 15% 50%,#12529b22,transparent 45%)}
+.earth{position:absolute;bottom:-37vh;left:-35%;width:170%;height:65vh;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 0%,#0b5795 0%,#082d58 15%,#061a37 40%,#020817 75%);border-top:2px solid #46bfff;box-shadow:0 -8px 40px #168cff,0 -35px 100px #087bff55}
+.earth:before{content:"";position:absolute;top:0;left:0;right:0;height:50px;border-radius:50%;background:linear-gradient(180deg,#7ceaff66,transparent);filter:blur(15px)}
+.app{position:relative;z-index:2;max-width:950px;min-height:100vh;margin:auto;padding:20px 22px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:25px;font-weight:900;letter-spacing:5px;text-shadow:0 0 22px #25baff}
+.brand small{display:block;font-size:9px;letter-spacing:3px;color:#8ebee8;font-weight:400;margin-top:4px}
+.header-right{display:flex;gap:9px;align-items:center}
+.chip{padding:10px 14px;border:1px solid #4bbfff77;border-radius:30px;background:#06172bc9;box-shadow:0 0 18px #078bff22;font-size:11px;white-space:nowrap}
+.online{color:#65ffad}
+.online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#56ff9c;box-shadow:0 0 10px #56ff9c;margin-right:8px}
+.offline{color:#ff9b9b}
+.offline:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6262;box-shadow:0 0 10px #ff6262;margin-right:8px}
+.checking{color:#ffd27a}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:390px;padding:12px 0}
+.orb-area{width:min(78vw,440px);height:min(78vw,440px);max-height:46vh;min-height:280px;position:relative;display:grid;place-items:center}
+.orb{width:48%;height:48%;border-radius:50%;position:relative;z-index:2;background:radial-gradient(circle at 30% 23%,#fff 0%,#d4ffff 3%,transparent 14%),radial-gradient(circle at 38% 38%,#8dfaff 0%,#20aaff 17%,#0861d9 43%,#03163e 73%);box-shadow:0 0 25px #67eaff,0 0 65px #078bff,0 0 130px #087bff88,inset -20px -20px 40px #010817;animation:breathe 4s ease-in-out infinite}
+.orb:before{content:"";position:absolute;inset:10px;border:1px solid #d2ffffaa;border-radius:50%;box-shadow:inset 0 0 25px #28caff66}
+.orb:after{content:"";position:absolute;inset:25px;border:1px solid #b6faff77;border-radius:50%}
+.ring{position:absolute;width:98%;height:33%;border:2px solid #42caff;border-radius:50%;transform:rotate(-25deg);box-shadow:0 0 12px #25baff,0 0 25px #087bff88;animation:spin 12s linear infinite}
+.ring.r2{width:105%;height:48%;transform:rotate(48deg);border-color:#9beeff;animation:spin2 16s linear infinite}
+.ring.r3{width:115%;height:70%;border-width:1px;border-color:#299eff77;transform:rotate(80deg);animation:spin 22s linear infinite reverse}
+.ring.r4{width:85%;height:90%;border-width:1px;border-color:#a2eaff44;transform:rotate(-55deg);animation:spin2 28s linear infinite}
+.orb-light{position:absolute;width:8px;height:8px;background:#fff;border-radius:50%;box-shadow:0 0 15px 6px #29caff;top:16%;left:17%}
+.orb-label{position:absolute;z-index:4;font-size:clamp(23px,6vw,36px);font-weight:900;letter-spacing:5px;text-shadow:0 0 15px #fff,0 0 35px #20baff}
+.orb-label small{display:block;font-size:12px;letter-spacing:8px}
+h1{font-size:32px;letter-spacing:8px;margin:0;text-shadow:0 0 24px #31baff}
+.tagline{font-size:10px;letter-spacing:5px;color:#a6d9ff;margin-top:8px}
+.state{display:flex;align-items:center;justify-content:center;gap:12px;margin:17px auto 0;padding:12px 25px;border:1px solid #39baff99;border-radius:40px;background:#03172dcc;box-shadow:0 0 24px #087bff55;color:#6cecff;font-size:12px;letter-spacing:2px}
+.bars{display:flex;align-items:center;gap:3px;height:20px}
+.bars i{width:3px;height:6px;border-radius:5px;background:#63edff;box-shadow:0 0 8px #29caff;animation:wave .7s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-delay:.15s}
+.bars i:nth-child(3){animation-delay:.3s}
+.bars i:nth-child(4){animation-delay:.45s}
+.bars i:nth-child(5){animation-delay:.2s}
+.chat{max-height:23vh;min-height:85px;overflow:auto;padding:5px 0;scrollbar-width:thin;scrollbar-color:#168fff transparent}
+.msg{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:9px 0;max-width:94%;border:1px solid #39baff88;border-radius:18px;background:linear-gradient(110deg,#061a39ee,#062b50dd);box-shadow:0 0 18px #087bff33;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .25s ease}
+.msg.user{margin-left:auto;background:#07356add}
+.avatar{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#087bff,#020b24);border:1px solid #50dfff;color:#d9ffff;font-size:10px;font-weight:800;box-shadow:0 0 13px #078bff}
 .content{min-width:0}
-.voice-dock{grid-column:1;grid-row:3;display:flex;align-items:center;gap:15px;position:relative;
- min-height:76px;padding:13px 18px;border:1px solid var(--line);border-radius:18px;
- background:rgba(11,19,30,.66);backdrop-filter:blur(18px);overflow:hidden}
-.voice-dock:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,var(--teal),var(--violet))}
-.mic{position:relative;z-index:1;flex:0 0 48px;height:48px;border:1px solid rgba(120,234,217,.38);
- border-radius:15px;background:linear-gradient(145deg,#244d50,#172839);color:#baffef;font-size:20px;
- box-shadow:0 0 24px rgba(91,220,199,.12);transition:transform .2s,box-shadow .2s}
-.mic:active,.send:active,.filebtn:active{transform:scale(.96)}
-.mic.active{background:linear-gradient(145deg,#713c64,#38233f);border-color:#e48ab8;box-shadow:0 0 26px rgba(226,95,165,.35)}
-.voice-caption{display:flex;flex-direction:column;gap:5px;min-width:0}
-.voice-caption strong{font-size:10px;letter-spacing:.18em;color:#d9e8e5}
-.voice-caption span{font-size:11px;color:var(--muted)}
-.voice-pulse{width:7px;height:7px;margin-left:auto;border-radius:50%;background:#7de3c3;box-shadow:0 0 13px #7de3c3;opacity:.7}
-.panel{grid-column:2;grid-row:3;min-width:0;padding:13px;border:1px solid rgba(143,184,194,.19);
- border-radius:18px;background:var(--panel-strong);box-shadow:var(--shadow);backdrop-filter:blur(22px)}
-.inputrow{display:flex;align-items:center;gap:9px}
-.filebtn{flex:0 0 46px;height:46px;border:1px solid var(--line);border-radius:14px;background:#111e2a;color:#a8d8d1;font-size:25px;transition:.2s}
-.filebtn:hover{border-color:var(--line-bright);color:#e1fff6}
+.panel{padding:14px;border:1px solid #42bfff99;border-radius:25px;background:linear-gradient(120deg,#061a32ed,#06152bef);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16;backdrop-filter:blur(18px)}
+.inputrow{display:flex;align-items:center;gap:10px}
+.filebtn{flex:0 0 48px;height:48px;border-radius:50%;border:1px solid #35bfff;background:#061b35;color:#72eaff;font-size:25px;box-shadow:0 0 16px #078bff44}
 #fileInput{display:none}
-.filehint{margin:8px 5px 0;color:#778d98;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
-#memoryHint{display:none}\n#privacyHint{display:block;margin:7px 5px 0;font-size:9px;color:#758995;line-height:1.45}
-.inputbox{flex:1;min-width:0;height:54px;display:flex;align-items:center;gap:10px;padding:0 15px;
- border:1px solid rgba(141,183,192,.2);border-radius:14px;background:rgba(4,10,17,.8);
- transition:border-color .2s,box-shadow .2s}
-.inputbox:focus-within{border-color:rgba(120,234,217,.55);box-shadow:0 0 0 3px rgba(120,234,217,.07)}
-.inputbox span{color:var(--teal);font-size:17px}
-input[type=text]{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:15px}
-input::placeholder{color:#71838f}
-.send{flex:0 0 52px;height:52px;border:1px solid rgba(120,234,217,.28);border-radius:14px;
- background:linear-gradient(145deg,#8de8d7,#459d9c);color:#071715;font-size:23px;
- box-shadow:0 8px 25px rgba(77,202,183,.16);transition:transform .2s,filter .2s}
-.send:disabled{opacity:.45}
-.options{display:flex;gap:9px;margin-top:10px}
-.option{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;gap:9px;
- padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(18,29,41,.8);
- color:#b8cbd0;font-size:10px;letter-spacing:.04em;transition:border-color .2s,background .2s}
-.option:hover{border-color:var(--line-bright);background:rgba(27,52,59,.8)}
-.option span{color:var(--teal);font-size:16px}
-.option input{accent-color:#7ce4d0;width:14px;height:14px}
-footer{grid-column:1/-1;grid-row:4;padding:4px 0 0;text-align:center;color:#667b87;
- font-size:9px;letter-spacing:.32em}
-body.thinking .orb-area:before{animation-duration:1.2s;opacity:.9}
-body.listening .orb-area:before,body.speaking .orb-area:before{animation-duration:.7s;opacity:1}
-body.thinking .state,body.listening .state,body.speaking .state{border-color:rgba(120,234,217,.55)}
-@keyframes wave{to{height:17px}}
-@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-@keyframes halo{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:.95}}
-@media(min-width:1000px){
- .app{padding-top:30px;padding-bottom:24px}
- .hero{grid-column:1;grid-row:2}
- .voice-dock{grid-column:1;grid-row:3;align-self:end;width:100%}
- .chat{padding-top:28px}
-}
-@media(max-width:850px){
- .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(110px,1fr) auto auto auto;
-  gap:12px;padding:17px 18px calc(18px + env(safe-area-inset-bottom))}
- header{grid-column:1;grid-row:1;padding-bottom:13px}
- .hero{grid-column:1;grid-row:2;min-height:0;padding:0}
- .orb-area{height:clamp(280px,47vw,390px);width:min(100%,440px)}
- .chat{grid-column:1;grid-row:3;min-height:110px;max-height:24vh;padding:8px 2px}
- .voice-dock{grid-column:1;grid-row:4}
- .panel{grid-column:1;grid-row:5}
- footer{grid-column:1;grid-row:6}
-}
+.filehint{font-size:11px;color:#9ac9ef;margin:8px 8px 0;overflow-wrap:anywhere}
+.inputbox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;height:62px;border:1px solid #299fff;border-radius:40px;background:#020d21;box-shadow:inset 0 0 15px #087bff22}
+.inputbox span{font-size:21px;color:#54dfff}
+input[type=text]{min-width:0;width:100%;border:0;outline:0;background:transparent;color:white;font-size:16px}
+input::placeholder{color:#8eabc9}
+button{color:white;border:0;cursor:pointer}
+.send,.mic{flex:0 0 60px;height:60px;border-radius:50%;font-size:25px;background:radial-gradient(circle at 30% 25%,#42dfff,#0752c7 70%);box-shadow:0 0 20px #168fff77,inset 0 0 10px #c5ffff66}
+.send:disabled{opacity:.5}
+.mic{background:radial-gradient(circle,#0752a7,#020d25);border:1px solid #2cbcff}
+.mic.active{background:#96204e;box-shadow:0 0 25px #ff3990}
+.options{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.option{min-height:53px;display:flex;justify-content:center;align-items:center;gap:7px;border:1px solid #318fce88;border-radius:16px;background:#061b35;color:#cbeaff;font-size:11px;padding:7px}
+.option input{accent-color:#26baff;width:16px;height:16px}
+.option span{font-size:18px;color:#5eeaff}
+footer{text-align:center;padding:17px 0 2px;color:#9ac9ef;font-size:10px;letter-spacing:4px}
+body.thinking .orb{animation:breathe .7s infinite;filter:brightness(1.5)}
+body.listening .orb{animation:breathe .4s infinite;filter:brightness(1.7) hue-rotate(15deg)}
+body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rotate(-15deg)}
+@keyframes breathe{50%{transform:scale(1.09);filter:brightness(1.45)}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes spin2{to{rotate:-360deg}}
+@keyframes wave{to{height:20px}}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){
- .app{padding:12px 13px calc(14px + env(safe-area-inset-bottom));gap:10px}
- header{align-items:center;padding:2px 1px 11px}
- .brand{font-size:20px;letter-spacing:.22em}
- .brand small{font-size:8px;letter-spacing:.2em;margin-top:6px}
- .header-right{gap:5px}
- .chip{min-height:28px;padding:6px 8px;font-size:8px;letter-spacing:.04em}
- #memoryStatus{font-size:0}
- #memoryStatus:after{content:"ПАМЯТЬ АКТИВНА";font-size:8px}
- .orb-area{width:100%;height:clamp(260px,76vw,350px)}
- .orb-label{font-size:29px}
- .tagline{font-size:9px;letter-spacing:.32em}
- .state{min-width:205px;margin-top:13px;padding:9px 14px;font-size:9px}
- .chat{max-height:22vh;min-height:92px;padding:2px 0}
- .msg{max-width:97%;padding:12px 13px;font-size:13px;gap:10px}
- .avatar{flex-basis:32px;height:32px;border-radius:10px}
- .voice-dock{min-height:66px;padding:9px 12px;border-radius:15px}
- .mic{flex-basis:44px;height:44px;border-radius:13px}
- .voice-caption strong{font-size:9px}.voice-caption span{font-size:10px}
- .panel{padding:9px;border-radius:15px}
- .inputrow{gap:7px}
- .filebtn{flex-basis:39px;height:46px;border-radius:12px}
- .inputbox{height:48px;padding:0 11px;border-radius:12px}
- .inputbox span{display:none}
- input[type=text]{font-size:14px}
- .send{flex-basis:46px;height:46px;border-radius:12px;font-size:20px}
- .options{gap:7px}
- .option{min-height:39px;padding:7px 8px;font-size:9px;border-radius:10px}\n .option input{margin:0 0 0 2px}
- .option span{font-size:14px}
- footer{font-size:8px;letter-spacing:.23em;padding-top:2px}
+.app{padding-left:13px;padding-right:13px}
+.brand{font-size:20px}
+.chip{padding:8px;font-size:9px}
+.hero{min-height:350px}
+.orb-area{min-height:270px}
+.options{gap:5px}
+.option{font-size:9px;flex-direction:column;gap:3px;padding:6px 2px}
+.option span{font-size:17px}
+.send,.mic{flex-basis:49px;height:49px;font-size:21px}
+.inputbox{height:54px;padding:0 12px}
+.panel{padding:10px}
+footer{letter-spacing:2px}
 }
-@media(max-width:370px){
- .brand{font-size:18px}
- .chip{padding:5px 6px}
- .orb-area{height:250px}
- .options{gap:5px}
+
+/* Целевой визуальный стиль ARES AI по утверждённому референсу */
+body{background:#010817}
+.scene{background:radial-gradient(ellipse at 50% 34%,#123b70 0%,#071a36 38%,#010817 78%)}
+.galaxy{background:radial-gradient(ellipse at 50% 15%,#1d4b8144,transparent 55%),radial-gradient(ellipse at 15% 50%,#12529b33,transparent 45%),radial-gradient(ellipse at 85% 55%,#0759ad22,transparent 42%)}
+.earth{bottom:-34vh;left:-32%;width:164%;height:62vh;border-top:3px solid #63d8ff;box-shadow:0 -8px 45px #168cff,0 -35px 110px #087bff77}
+.app{max-width:1050px;padding:24px 24px calc(24px + env(safe-area-inset-bottom))}
+.brand{font-size:clamp(25px,4vw,40px);letter-spacing:7px;text-shadow:0 0 25px #25baff,0 0 55px #087bff66}
+.brand small{font-size:clamp(9px,1.3vw,13px);letter-spacing:3.5px}
+.chip{padding:12px 18px;border-color:#42bfff99;background:#03152bd9;box-shadow:0 0 22px #078bff33;font-size:12px}
+.hero{flex:0 0 auto;min-height:0;padding:12px 0 4px;justify-content:flex-start}
+.orb-area{width:min(82vw,560px);height:min(82vw,560px);max-height:48vh;min-height:300px}
+.orb{box-shadow:0 0 32px #67eaff,0 0 85px #078bff,0 0 155px #087bff99,inset -20px -20px 40px #010817}
+.ring{box-shadow:0 0 16px #25baff,0 0 34px #087bff99}
+h1{display:none}
+.tagline{font-size:clamp(12px,2vw,17px);letter-spacing:8px;margin-top:-3px;color:#c2e8ff;text-shadow:0 0 12px #168fff}
+.state{min-width:min(420px,80vw);min-height:66px;margin:22px auto 16px;padding:14px 28px;border-radius:48px;background:linear-gradient(110deg,#03152beF,#05264bdc);box-shadow:0 0 28px #078bff66,inset 0 0 18px #078bff22;font-size:clamp(14px,2vw,19px);letter-spacing:0;color:#50eaff}
+.bars{height:30px;gap:4px}.bars i{width:4px;height:9px}.chat{flex:1;max-height:24vh;min-height:100px;padding:3px 4px;overflow-y:auto}
+.msg{max-width:94%;gap:16px;padding:17px 19px;margin:8px 0;border-radius:25px;border-color:#36baffaa;background:linear-gradient(110deg,#061a39f2,#062b50e8);box-shadow:0 0 22px #087bff44;font-size:clamp(16px,2.4vw,21px);line-height:1.45}
+.avatar{flex-basis:58px;height:58px;font-size:11px;box-shadow:0 0 20px #078bff}
+.panel{padding:14px 16px 13px;border-radius:32px;border-color:#3dbaffbb;background:linear-gradient(120deg,#061a32eF,#06152beF);box-shadow:0 0 36px #087bff55,inset 0 0 24px #078bff22}
+.inputrow{gap:12px}
+.filebtn{flex-basis:56px;height:56px;font-size:0;background:transparent;border:0;box-shadow:none;color:#63eaff}
+.filebtn:before{content:"➤";font-size:34px;display:block;transform:rotate(-25deg);text-shadow:0 0 14px #168fff}
+.inputbox{height:72px;padding:0 20px;border:2px solid #299fff;border-radius:48px;background:#020d21eF;box-shadow:inset 0 0 18px #087bff33,0 0 14px #087bff33}
+.inputbox span{font-size:0}.inputbox span:before{content:""}
+input[type=text]{font-size:clamp(17px,2.5vw,23px)}
+.send,.mic{flex-basis:78px;height:78px;font-size:34px;box-shadow:0 0 26px #168fff99,inset 0 0 12px #c5ffff77}
+.mic{background:radial-gradient(circle,#0752a7,#020d25);border:2px solid #2cbcff;box-shadow:0 0 22px #168fff88,inset 0 0 12px #c5ffff44}
+.filehint{display:none}
+.options{gap:14px;margin-top:14px}
+.option{min-height:72px;justify-content:space-between;gap:12px;padding:10px 18px;border-radius:42px;border-color:#318fceaa;background:linear-gradient(110deg,#061b35f2,#04142af2);box-shadow:0 0 18px #087bff33;font-size:clamp(13px,1.8vw,17px)}
+.option span{font-size:26px}.option input{appearance:none;position:relative;flex:0 0 58px;width:58px;height:30px;border-radius:20px;background:#193653;border:1px solid #398cc5;margin:0;cursor:pointer}
+.option input:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#c9e8ff;box-shadow:0 0 8px #fff;transition:transform .2s}
+.option input:checked{background:#087be8;box-shadow:0 0 12px #078bff88}
+.option input:checked:after{transform:translateX(28px)}
+footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;color:#a9d8ff;text-shadow:0 0 12px #078bff}
+@media(max-width:600px){
+ .app{min-height:100svh;padding:8px 15px calc(15px + env(safe-area-inset-bottom))}
+ header{gap:8px;align-items:flex-start}
+ .brand{font-size:0;letter-spacing:0;line-height:1}
+ .brand small{display:block;margin-top:0;font-size:10px;letter-spacing:3px}
+ .header-right{display:none}
+ .options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{padding-top:0}.orb-area{width:min(112vw,620px);height:58svh;min-height:440px;max-height:680px;margin-left:50%;transform:translateX(-50%)}
+ .orb{width:68%;height:48%;border-radius:50%;}.ring{width:118%;height:43%}.ring.r2{width:110%;height:66%}.ring.r3{width:78%;height:132%}.ring.r4{width:68%;height:148%}.tagline{font-size:13px;letter-spacing:6px;margin-top:-4px}
+ .state{width:min(82vw,470px);min-width:0;min-height:68px;margin:18px auto 16px;padding:12px 22px;font-size:16px;border-radius:48px}
+ .chat{max-height:22svh;min-height:100px}.msg{padding:14px 15px;border-radius:22px;font-size:clamp(15px,4vw,19px);gap:12px}.avatar{flex-basis:48px;height:48px}
+ .panel{padding:13px 13px 14px;border-radius:34px}.inputrow{gap:7px}.filebtn{flex-basis:38px;height:48px}.filebtn:before{font-size:27px}
+ .inputbox{height:58px;padding:0 13px}.inputbox span{display:none}.inputbox input{font-size:17px}
+ .send,.mic{flex-basis:58px;height:58px;font-size:26px}.options{gap:10px;margin-top:12px;align-items:stretch}.option{min-height:142px;padding:16px 10px 12px;border-radius:34px;font-size:13px;gap:12px;flex-direction:column;justify-content:space-between;text-align:center}.option span{font-size:30px}.option input{flex:0 0 46px;width:58px;height:30px}.option input:after{width:22px;height:22px}.option input:checked:after{transform:translateX(28px)}
+ footer{padding-top:16px;letter-spacing:5px;font-size:11px}
+}
+/* Точная мобильная композиция ARES: крупная сфера, статус и две нижние карточки */
+@media(max-width:600px){
+ .app{min-height:100svh;height:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));gap:0}
+ header{align-items:center;min-height:34px}
+ .brand{font-size:23px;letter-spacing:5px}
+ .brand small{font-size:8px;letter-spacing:2px;margin-top:3px}
+ .header-right{display:flex;gap:5px}
+ .chip{display:block;padding:6px 8px;font-size:8px;letter-spacing:0;border-radius:20px}
+ #memoryStatus{font-size:0}
+ #memoryStatus:after{content:"ПАМЯТЬ: АКТИВНА";font-size:8px}
+ .hero{padding:0;min-height:0}
+ .orb-area{width:min(100vw,520px);height:clamp(300px,43svh,440px);min-height:300px;max-height:none;margin:0 auto;transform:none}
+ .orb{width:48%;height:48%}
+ .ring{width:110%;height:36%}
+ .ring.r2{width:112%;height:53%}
+ .ring.r3{width:92%;height:84%}
+ .ring.r4{width:80%;height:96%}
+ .tagline{margin:0;font-size:12px;letter-spacing:6px}
+ .state{width:min(88vw,430px);min-width:0;min-height:58px;margin:14px auto 10px;padding:10px 18px;font-size:14px}
+ .chat{flex:1;min-height:80px;max-height:18svh}
+ .msg{font-size:15px;padding:12px 14px;gap:10px}
+ .avatar{flex-basis:42px;height:42px}
+ .panel{padding:10px;border-radius:26px}
+ .inputrow{gap:7px}
+ .filebtn{flex-basis:34px;height:48px}
+ .filebtn:before{font-size:25px}
+ .inputbox{height:54px;padding:0 12px}
+ .inputbox input{font-size:16px}
+ .send,.mic{flex-basis:52px;height:52px;font-size:23px}
+ .options{grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+ .option{min-height:88px;padding:9px 7px;border-radius:20px;flex-direction:column;justify-content:center;gap:7px;font-size:11px}
+ .option span{font-size:23px}
+ .option input{flex:0 0 25px;width:46px;height:25px}
+ .option input:after{width:17px;height:17px}
+ .option input:checked:after{transform:translateX(20px)}
+ footer{padding:10px 0 0;font-size:9px;letter-spacing:3px}
+}
+@media(max-width:380px){
+ .brand{font-size:20px}
+ .chip{padding:5px 6px;font-size:7px}
+ #memoryStatus:after{font-size:7px}
+ .orb-area{height:38svh;min-height:270px}
+ .state{min-height:52px;font-size:12px}
+ .send,.mic{flex-basis:46px;height:46px}
+ .option{min-height:78px;font-size:10px}
+}
+@media(max-width:380px){.chip{padding:7px;font-size:8px}.brand{font-size:21px}.options{gap:5px}.option{padding:7px 6px;font-size:10px}.option input{flex-basis:42px;width:42px}.option input:checked:after{transform:translateX(16px)}.send,.mic{flex-basis:52px;height:52px}}
+
+
+/* Референс IMG_1257: повторяем именно композицию экрана */
+@media(max-width:600px){
+ html,body{min-height:100%;background:#010817}
+ body{overflow-x:hidden}
+ .scene{background:radial-gradient(ellipse at 50% 28%,#1262a8 0%,#082b56 38%,#020817 78%)}
+ .galaxy{background:radial-gradient(ellipse at 50% 20%,#2c8ce055,transparent 58%),radial-gradient(ellipse at 12% 54%,#087bff33,transparent 48%)}
+ .earth{bottom:-34vh;left:-36%;width:172%;height:62vh;border-top:3px solid #65dfff;box-shadow:0 -8px 45px #168cff,0 -35px 110px #087bff88}
+ .app{width:100%;max-width:none;min-height:100svh;padding:2px 3.5vw calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+ header{height:28px;min-height:28px;justify-content:flex-start;align-items:center;padding:0;margin:0}
+ .brand{font-size:0;line-height:1;letter-spacing:0;text-shadow:none}
+ .brand small{display:block;margin:0;color:#9bcfff;font-size:clamp(9px,1.9vw,13px);font-weight:400;letter-spacing:3.2px;white-space:nowrap}
+ .header-right{display:none!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start;overflow:visible}
+ .orb-area{width:100%;height:clamp(480px,41svh,690px);min-height:480px;max-height:none;margin:0 auto;overflow:visible}
+ .orb{width:52%;height:43%;border-radius:50%;background:radial-gradient(circle at 30% 23%,#fff 0%,#d4ffff 3%,transparent 15%),radial-gradient(ellipse at 42% 38%,#8dfaff 0%,#20aaff 18%,#0861d9 48%,#03163e 78%);box-shadow:0 0 30px #67eaff,0 0 75px #078bff,0 0 145px #087bffbb,inset -20px -20px 40px #010817}
+ .orb:before{inset:7%;border:2px solid #d2ffffcc;box-shadow:inset 0 0 25px #28caff66}
+ .orb:after{inset:17%;border:2px solid #b6faff99}
+ .orb-light{width:17px;height:17px;top:17%;left:18%;box-shadow:0 0 22px 9px #29caff}
+ .ring{width:112%;height:39%;border-width:3px;border-color:#42caff;transform:rotate(18deg);box-shadow:0 0 14px #25baff,0 0 30px #087bff99}
+ .ring.r2{width:106%;height:62%;border-width:3px;border-color:#9beeff;transform:rotate(-25deg)}
+ .ring.r3{width:72%;height:133%;border-width:2px;border-color:#39bfff;transform:rotate(-12deg)}
+ .ring.r4{width:64%;height:145%;border-width:2px;border-color:#a2eaff77;transform:rotate(19deg)}
+ .orb-label{font-size:clamp(28px,6vw,43px);letter-spacing:6px}
+ .orb-label small{font-size:15px;letter-spacing:9px}
+ h1{display:none}
+ .tagline{margin:-1px 0 0;font-size:clamp(12px,2.2vw,17px);letter-spacing:clamp(5px,1.1vw,9px);color:#c4e7ff;text-shadow:0 0 12px #168fff}
+ .state{width:min(82%,670px);min-width:0;min-height:clamp(64px,7vw,86px);margin:clamp(28px,4vw,42px) auto 24px;padding:12px 24px;border:2px solid #168bc5;border-radius:60px;background:#03172dcc;box-shadow:0 0 25px #087bff44;color:#50eaff;font-size:clamp(14px,2.8vw,22px);letter-spacing:0;gap:18px}
+ .bars{height:38px;gap:7px}.bars i{width:7px;height:12px;border-radius:5px}.bars i:nth-child(2){height:30px}.bars i:nth-child(3){height:24px}.bars i:nth-child(4){height:34px}.bars i:nth-child(5){height:21px}
+ .chat{flex:0 0 auto;width:100%;min-height:0;max-height:none;overflow:visible;padding:0;margin:0 0 22px}
+ .msg{width:100%;max-width:100%;min-height:clamp(150px,22vw,210px);margin:0;padding:20px 24px;gap:24px;border:2px solid #168bc5;border-radius:42px;background:linear-gradient(110deg,#061a39ee,#062b50dd);box-shadow:0 0 22px #087bff33;font-size:clamp(18px,3.8vw,29px);line-height:1.55}
+ .avatar{flex:0 0 clamp(66px,11vw,94px);height:clamp(66px,11vw,94px);font-size:clamp(12px,2vw,17px);border:2px solid #50dfff}
+ .panel{width:100%;padding:20px 18px 22px;border:2px solid #168bc5;border-radius:46px;background:linear-gradient(120deg,#061a32ed,#06152bef);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16}
+ .inputrow{gap:clamp(8px,1.5vw,16px)}
+ .filebtn{flex:0 0 clamp(48px,10vw,86px);height:clamp(64px,11vw,94px);font-size:0;border:0;background:transparent;box-shadow:none}
+ .filebtn:before{content:"➤";display:block;font-size:clamp(28px,5vw,42px);color:#61eaff;text-shadow:0 0 16px #168fff;transform:rotate(-25deg)}
+ .inputbox{height:clamp(78px,13vw,112px);padding:0 24px;border:4px solid #168fff;border-radius:70px;background:#020d21;box-shadow:inset 0 0 18px #087bff22}
+ .inputbox span{display:none}
+ input[type=text]{font-size:clamp(19px,3.8vw,29px)}
+ .send,.mic{flex:0 0 clamp(66px,13.5vw,112px);height:clamp(66px,13.5vw,112px);font-size:clamp(29px,5vw,43px)}
+ .mic{border:3px solid #2cbcff;background:radial-gradient(circle,#0752a7,#020d25);box-shadow:0 0 20px #168fff66}
+ .filehint{display:none}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,18px);margin-top:20px;align-items:stretch}
+ .option{min-width:0;min-height:clamp(190px,29vw,260px);padding:18px 8px 12px;border:2px solid #176a9d;border-radius:38px;background:linear-gradient(145deg,#061b35f2,#04142af2);box-shadow:inset 0 0 20px #087bff12;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px;text-align:center;font-size:clamp(12px,2.4vw,18px);line-height:1.4}
+ .option span{font-size:clamp(27px,5vw,42px);color:#53eaff}
+ .option input{appearance:none;position:relative;flex:0 0 clamp(58px,10vw,88px);width:clamp(58px,10vw,88px);height:clamp(40px,7vw,58px);border-radius:30px;background:#087be8;border:0;margin:0;box-shadow:0 0 15px #078bff88}
+ .option input:after{content:"";position:absolute;top:5px;left:5px;width:calc(100% - 10px);height:calc(100% - 10px);max-width:34px;max-height:34px;border-radius:50%;background:#c9e8ff;box-shadow:0 0 12px #fff;transition:transform .2s}
+ .option input:checked:after{transform:translateX(clamp(18px,4vw,30px))}
+ .option#newChat{justify-content:space-between}
+ footer{padding:28px 0 4px;font-size:clamp(10px,2vw,16px);letter-spacing:clamp(3px,.9vw,8px);color:#a9d8ff;text-shadow:0 0 12px #078bff}
+}
+@media(max-width:390px){
+ .orb-area{height:clamp(430px,39svh,560px);min-height:430px}
+ .state{width:88%;margin-top:22px;margin-bottom:18px}
+ .msg{min-height:140px;padding:16px;border-radius:30px;gap:14px}
+ .panel{padding:14px 12px 16px;border-radius:34px}
+ .inputrow{gap:5px}
+ .filebtn{flex-basis:34px}
+ .inputbox{padding:0 12px;border-width:3px}
+ .send,.mic{flex-basis:52px;height:52px}
+ .options{gap:8px;margin-top:14px}
+ .option{min-height:150px;border-radius:28px;padding:12px 5px 9px}
+ .option input{flex-basis:48px;width:58px;height:34px}
+ .option input:after{max-width:24px;max-height:24px}
+ .option input:checked:after{transform:translateX(24px)}
+ footer{padding-top:20px}
+}
+
+
+/* Mobile: фиксируем экран приложения, прокручивается только область сообщений */
+@media(max-width:600px){
+ html,body{
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden!important;
+  overscroll-behavior:none;
+ }
+ body{position:fixed;inset:0}
+ .app{
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  min-height:0!important;
+  max-height:100dvh;
+  overflow:hidden;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+ }
+ .hero{flex:0 0 auto;min-height:0;overflow:visible}
+ .orb-area{
+  width:min(100%,520px);
+  height:clamp(230px,36dvh,390px);
+  min-height:0!important;
+  max-height:390px;
+  margin:0 auto;
+ }
+ .tagline{flex:0 0 auto}
+ .state{flex:0 0 auto;margin-top:8px;margin-bottom:8px;min-height:48px}
+ .chat{
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:auto;
+  margin-bottom:8px!important;
+ }
+ .panel{flex:0 0 auto;max-height:none}
+ footer{flex:0 0 auto;padding-top:8px;padding-bottom:4px}
+}
+
+
+/* ARES mobile layout: compact full-screen composition based on IMG_1257 */
+@media(max-width:600px){
+ .app{
+  box-sizing:border-box;
+  height:100dvh;
+  min-height:0!important;
+  padding:calc(env(safe-area-inset-top) + 2px) 14px calc(env(safe-area-inset-bottom) + 7px);
+  gap:0;
+ }
+ header{height:25px;min-height:25px;flex:0 0 25px;padding:0;margin:0}
+ .brand{font-size:0!important;line-height:1}
+ .brand small{display:block;font-size:10px;letter-spacing:3px}
+ .header-right{display:none!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start;overflow:visible}
+ .orb-area{
+  width:min(100%,470px);
+  height:clamp(285px,39dvh,365px);
+  min-height:0!important;
+  max-height:365px;
+  margin:0 auto;
+  transform:none;
+ }
+ .orb{width:66%;height:48%;border-radius:50%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
+ .orb-label{font-size:clamp(26px,7vw,39px);letter-spacing:6px}
+ .orb-label small{font-size:13px;letter-spacing:8px}
+ .ring{width:132%;height:46%;border-width:2px}
+ .ring.r2{width:110%;height:64%}
+ .ring.r3{width:82%;height:126%}
+ .ring.r4{width:70%;height:142%}
+ .tagline{margin:0;font-size:12px;letter-spacing:6px}
+ .state{width:min(88%,420px);min-height:48px;height:48px;margin:10px auto 10px;padding:8px 16px;font-size:13px;letter-spacing:1px;gap:12px}
+ .bars{height:25px;gap:4px}.bars i{width:4px;height:8px}.bars i:nth-child(2){height:19px}.bars i:nth-child(3){height:15px}.bars i:nth-child(4){height:22px}.bars i:nth-child(5){height:13px}
+ .chat{flex:1 1 0!important;width:100%;min-height:65px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;padding:0;margin:0 0 9px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .msg{width:100%;max-width:100%;min-height:100px;padding:13px 15px;gap:12px;border-radius:25px;font-size:clamp(15px,4vw,18px);line-height:1.4}
+ .avatar{flex:0 0 46px;height:46px;font-size:10px}
+ .panel{flex:0 0 auto;width:100%;padding:11px 11px 12px;border-radius:27px;max-height:none}
+ .inputrow{gap:7px}
+ .filebtn{flex:0 0 32px;width:32px;height:48px}
+ .inputbox{height:51px;min-width:0;padding:0 10px}
+ .inputbox input{font-size:15px}
+ .send,.mic{flex:0 0 48px;width:48px;height:48px;font-size:21px}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+ .option{min-height:92px;padding:10px 5px;border-radius:21px;font-size:11px;gap:8px}
+ .option span{font-size:23px}
+ .option input{flex:0 0 40px;width:48px;height:28px}
+ .option input:checked:after{transform:translateX(19px)}
+ footer{flex:0 0 auto;padding:9px 0 0;font-size:9px;letter-spacing:3px}
+}
+
+
+/* Финальная композиция мобильного экрана по референсу IMG_1257 */
+@media(max-width:600px){
+ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior:none}
+ body{position:fixed;inset:0}
+ .app{height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden;padding:calc(env(safe-area-inset-top) + 2px) 13px calc(env(safe-area-inset-bottom) + 5px)}
+ header{height:24px;min-height:24px;flex:0 0 24px}
+ .brand{font-size:0!important}.brand small{font-size:10px;letter-spacing:3.2px}
+ .header-right{display:none!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start}
+ .orb-area{width:min(100%,560px);height:clamp(360px,48dvh,430px);min-height:0!important;max-height:430px;margin:0 auto}
+ .orb{width:66%;height:48%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
+ .orb-label{font-size:clamp(29px,7vw,42px);letter-spacing:7px}
+ .orb-label small{font-size:14px;letter-spacing:9px}
+ .ring{width:132%;height:46%;border-width:2px}
+ .ring.r2{width:112%;height:65%}
+ .ring.r3{width:80%;height:132%}
+ .ring.r4{width:69%;height:145%}
+ .tagline{margin:0;font-size:12px;letter-spacing:6px}
+ .state{height:52px;min-height:52px;width:min(88%,440px);margin:10px auto 10px;padding:8px 18px;font-size:13px;letter-spacing:1.5px;gap:12px}
+ .bars{height:26px;gap:4px}.bars i{width:4px;height:9px}.bars i:nth-child(2){height:20px}.bars i:nth-child(3){height:16px}.bars i:nth-child(4){height:23px}.bars i:nth-child(5){height:14px}
+ .chat{flex:1 1 0!important;min-height:112px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;margin:0 0 9px!important;padding:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .msg{width:100%;max-width:100%;min-height:118px;margin:0;padding:15px 17px;gap:14px;border:1.5px solid #168bc5;border-radius:28px;background:linear-gradient(110deg,#061a39ee,#062b50dd);font-size:clamp(16px,4vw,19px);line-height:1.45}
+ .avatar{flex:0 0 54px;height:54px;font-size:10px}
+ .panel{flex:0 0 auto;width:100%;padding:12px 12px 13px;border:1.5px solid #168bc5;border-radius:30px}
+ .inputrow{gap:7px}
+ .filebtn{flex:0 0 36px;width:36px;height:52px}
+ .filebtn:before{font-size:27px}
+ .inputbox{height:56px;padding:0 12px;border:2px solid #299fff}
+ .inputbox input{font-size:16px}
+ .send,.mic{flex:0 0 53px;width:53px;height:53px;font-size:23px}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+ .option{min-width:0;min-height:126px;padding:13px 6px 11px;border:1.5px solid #176a9d;border-radius:25px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:9px;text-align:center;font-size:11px;line-height:1.35}
+ .option span{font-size:25px}
+ .option input{flex:0 0 34px;width:50px;height:30px;border-radius:20px}
+ .option input:after{top:3px;left:3px;width:24px;height:24px;max-width:24px;max-height:24px}
+ .option input:checked:after{transform:translateX(20px)}
+ footer{flex:0 0 auto;padding:10px 0 0;font-size:9px;letter-spacing:3.2px}
+}
+@media(max-width:390px){
+ .orb-area{height:clamp(340px,45dvh,400px)}
+ .state{height:47px;min-height:47px;margin-top:8px;margin-bottom:8px}
+ .msg{min-height:116px;padding:13px 14px;font-size:15px}
+ .avatar{flex-basis:46px;height:46px}
+ .panel{padding:10px;border-radius:25px}
+ .inputbox{height:51px}
+ .send,.mic{flex-basis:48px;width:48px;height:48px}
+ .option{min-height:126px;padding:12px 5px;font-size:10px}
+}
+
+
+/* ARES Cosmic Core — финальная мобильная композиция */
+@media(max-width:600px){
+ header{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:6px!important;height:auto!important;min-height:44px!important;flex:0 0 44px!important;padding:2px 0!important;
+ }
+ .brand{
+  display:block!important;flex:0 0 auto!important;font-size:clamp(18px,5.1vw,23px)!important;
+  line-height:1!important;letter-spacing:4px!important;white-space:nowrap!important;
+  text-shadow:0 0 18px #25baff,0 0 36px #087bff88!important;
+ }
+ .brand small{display:block!important;margin-top:3px!important;font-size:7px!important;letter-spacing:2px!important}
+ .header-right{display:flex!important;flex:0 1 auto!important;min-width:0!important;gap:5px!important;align-items:center!important;justify-content:flex-end!important}
+ .chip{display:block!important;min-width:0!important;padding:6px 8px!important;border:1px solid #42bfff99!important;border-radius:22px!important;background:#03152bd9!important;box-shadow:0 0 14px #078bff33!important;font-size:7px!important;line-height:1.2!important;letter-spacing:.2px!important;white-space:nowrap!important}
+ #memoryStatus{font-size:7px!important}
+ .app{min-height:100svh!important;padding:8px 14px calc(14px + env(safe-area-inset-bottom))!important}
+ .hero{flex:0 0 auto!important;min-height:0!important;padding:4px 0 0!important;justify-content:flex-start!important}
+ .orb-area{width:min(88vw,390px)!important;height:min(88vw,390px)!important;min-height:0!important;max-height:none!important;margin:0 auto!important;overflow:visible!important}
+ .orb{width:48%!important;height:48%!important;filter:none!important;animation:breathe 4s ease-in-out infinite!important;box-shadow:0 0 34px #67eaff,0 0 88px #078bff,0 0 150px #087bff99,inset -20px -20px 40px #010817!important}
+ .ring{width:112%!important;height:38%!important;border-width:2px!important}
+ .ring.r2{width:110%!important;height:56%!important}
+ .ring.r3{width:84%!important;height:112%!important}
+ .ring.r4{width:72%!important;height:126%!important}
+ .orb-label{font-size:clamp(27px,7vw,39px)!important;letter-spacing:6px!important}
+ .orb-label small{font-size:13px!important;letter-spacing:8px!important}
+ .tagline{margin-top:0!important;font-size:11px!important;letter-spacing:6px!important}
+ .state{min-width:0!important;width:min(88%,360px)!important;min-height:48px!important;margin:12px auto 10px!important;padding:9px 16px!important;font-size:11px!important;letter-spacing:1px!important}
+ .chat{flex:1 1 auto!important;min-height:90px!important;max-height:22svh!important;padding:3px 0 8px!important}
+ .msg{width:100%!important;max-width:100%!important;min-height:82px!important;margin:6px 0!important;padding:13px 14px!important;gap:11px!important;border-radius:23px!important;font-size:15px!important;line-height:1.4!important}
+ .avatar{flex-basis:44px!important;height:44px!important}
+ .panel{flex:0 0 auto!important;padding:11px!important;border-radius:25px!important}
+ .inputrow{gap:7px!important}
+ .filebtn{flex-basis:34px!important;height:46px!important}
+ .inputbox{height:51px!important;padding:0 11px!important;border-width:1.5px!important}
+ input[type=text]{font-size:15px!important}
+ .send,.mic{flex:0 0 46px!important;width:46px!important;height:46px!important;font-size:21px!important}
+ .options{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:9px!important}
+ .option{min-height:54px!important;flex-direction:row!important;justify-content:center!important;gap:8px!important;padding:8px!important;border-radius:18px!important;font-size:11px!important}
+ .option span{font-size:19px!important}
+ footer{padding:10px 0 2px!important;font-size:8px!important;letter-spacing:3px!important}
+}
+@media(max-width:380px){
+ .brand{font-size:17px!important;letter-spacing:3px!important}
+ .brand small{font-size:6px!important;letter-spacing:1.5px!important}
+ .chip{padding:5px 6px!important;font-size:6px!important}
+ .orb-area{width:min(86vw,340px)!important;height:min(86vw,340px)!important}
+ .state{font-size:10px!important}
+ .msg{font-size:14px!important}
+ .send,.mic{flex-basis:43px!important;width:43px!important;height:43px!important}
+}
+
+/* ARES Cosmic Core — отдельный голосовой элемент интерфейса */
+.voice-dock{
+ display:flex;align-items:center;justify-content:center;gap:15px;
+ min-height:82px;margin:0 auto 14px;padding:10px 24px;
+ width:min(100%,430px);position:relative;overflow:hidden;
+ border:1px solid #3dbaff88;border-radius:48px;
+ background:linear-gradient(110deg,#03152bd9,#062b50cc);
+ box-shadow:0 0 28px #087bff33,inset 0 0 18px #078bff18;
+}
+.voice-dock .mic{
+ flex:0 0 58px;width:58px;height:58px;font-size:26px;
+ border:1px solid #55dfff;background:radial-gradient(circle at 35% 25%,#168bdc,#03132d 75%);
+ box-shadow:0 0 22px #168fff88,inset 0 0 12px #c5ffff44;
+}
+.voice-caption{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:left}
+.voice-caption strong{font-size:12px;letter-spacing:2px;color:#8cecff}
+.voice-caption span{font-size:11px;color:#9bbbd8}
+.voice-pulse{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#56eaff;box-shadow:0 0 12px #56eaff;animation:voicePulse 1.8s ease-in-out infinite}
+@keyframes voicePulse{50%{opacity:.35;transform:scale(.7)}}
+@media(max-width:600px){
+ .voice-dock{width:min(100%,360px);min-height:64px;margin:0 auto 9px;padding:7px 17px;gap:12px;border-radius:40px}
+ .voice-dock .mic{flex-basis:48px;width:48px;height:48px;font-size:22px}
+ .voice-caption strong{font-size:10px;letter-spacing:1.5px}
+ .voice-caption span{font-size:9px}
+}
+@media(max-width:380px){
+ .voice-dock{min-height:58px;padding:6px 14px;margin-bottom:7px}
+ .voice-dock .mic{flex-basis:43px;width:43px;height:43px;font-size:20px}
+}
+
+
+/* ARES Cosmic Core — цельная композиция интерфейса */
+.app{width:min(100%,980px);min-height:100svh;padding:18px 24px calc(18px + env(safe-area-inset-bottom));gap:0}
+header{min-height:54px;padding:4px 2px 12px;border-bottom:1px solid #45bfff33}
+.hero{padding:10px 0 0;min-height:0;flex:0 0 auto}
+.orb-area{width:min( min(76vw,480px), 480px);height:clamp(280px,44vh,430px);min-height:0;max-height:none}
+.tagline{margin-top:-2px}
+.state{margin:12px auto 16px}
+.chat{flex:1 1 auto;min-height:105px;max-height:28vh;margin:0 0 14px;padding:0 4px}
+.msg{max-width:min(92%,760px);font-size:clamp(15px,1.8vw,19px);border-radius:24px}
+.voice-dock{width:min(100%,500px);min-height:76px;margin:0 auto 12px;border-radius:24px;justify-content:flex-start;padding:9px 18px}
+.voice-dock .mic{flex-basis:56px;width:56px;height:56px}
+.voice-caption strong{font-size:12px}
+.voice-caption span{font-size:11px}
+.panel{width:100%;border-radius:26px;padding:12px 14px}
+.inputbox{height:58px}
+.send{flex-basis:56px;height:56px}
+.options{grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.option{min-height:48px;border-radius:16px;padding:8px 12px}
+footer{padding:12px 0 2px}
+@media(max-width:600px){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden!important;overscroll-behavior:none}
+ body{position:fixed;inset:0}
+ .app{width:100%;height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden;padding:calc(env(safe-area-inset-top) + 5px) 13px calc(env(safe-area-inset-bottom) + 7px);display:flex;flex-direction:column}
+ header{height:42px;min-height:42px;flex:0 0 42px;align-items:center;padding:0 2px 7px;gap:6px}
+ .brand{font-size:clamp(17px,5vw,22px)!important;letter-spacing:3px!important}
+ .brand small{font-size:7px!important;letter-spacing:1.8px!important}
+ .header-right{display:flex!important;gap:4px;min-width:0}
+ .chip{padding:5px 6px!important;font-size:6.5px!important;letter-spacing:0!important}
+ #memoryStatus{font-size:6.5px!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;overflow:visible}
+ .orb-area{width:min(78vw,310px)!important;height:clamp(190px,29dvh,270px)!important;min-height:0!important;max-height:none!important;margin:0 auto}
+ .orb{width:49%!important;height:49%!important}
+ .ring{width:115%!important;height:39%!important;border-width:1.5px!important}
+ .ring.r2{width:112%!important;height:58%!important}
+ .ring.r3{width:84%!important;height:116%!important}
+ .ring.r4{width:72%!important;height:130%!important}
+ .orb-label{font-size:clamp(25px,7vw,34px)!important;letter-spacing:5px!important}
+ .orb-label small{font-size:11px!important;letter-spacing:7px!important}
+ .tagline{font-size:9px!important;letter-spacing:4px!important;margin:0}
+ .state{height:43px;min-height:43px;width:min(88%,340px);margin:8px auto 9px;padding:6px 12px;font-size:10px;letter-spacing:.7px;gap:9px}
+ .bars{height:22px;gap:3px}.bars i{width:3px;height:7px}.bars i:nth-child(2){height:16px}.bars i:nth-child(3){height:13px}.bars i:nth-child(4){height:19px}.bars i:nth-child(5){height:11px}
+ .chat{flex:1 1 0!important;min-height:76px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;margin:0 0 8px!important;padding:0 1px 3px}
+ .msg{width:100%;max-width:100%;min-height:70px;margin:5px 0;padding:11px 12px;gap:10px;border-radius:19px;font-size:14px;line-height:1.4}
+ .avatar{flex:0 0 38px;height:38px;font-size:9px}
+ .voice-dock{flex:0 0 58px;width:min(100%,390px);min-height:58px;height:58px;margin:0 auto 8px;padding:5px 12px;gap:10px;border-radius:20px}
+ .voice-dock .mic{flex:0 0 46px;width:46px;height:46px;font-size:21px}
+ .voice-caption{gap:3px}
+ .voice-caption strong{font-size:9px;letter-spacing:1.2px}
+ .voice-caption span{font-size:8px}
+ .voice-pulse{width:6px;height:6px;flex-basis:6px}
+ .panel{flex:0 0 auto;width:100%;padding:9px;border-radius:22px}
+ .inputrow{gap:6px}
+ .filebtn{flex:0 0 28px;width:28px;height:44px}
+ .filebtn:before{font-size:23px}
+ .inputbox{height:46px;padding:0 10px;border-width:1px}
+ input[type=text]{font-size:14px}
+ .send{flex:0 0 43px;width:43px;height:43px;font-size:19px}
+ .options{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+ .option{min-height:38px;padding:6px 7px;border-radius:14px;font-size:9px;gap:6px;flex-direction:row;justify-content:center}
+ .option span{font-size:16px}
+ .option input{flex:0 0 34px;width:34px;height:20px}
+ .option input:after{top:2px;left:2px;width:14px;height:14px;max-width:14px;max-height:14px}
+ .option input:checked:after{transform:translateX(14px)}
+ footer{flex:0 0 auto;padding:7px 0 0;font-size:7px;letter-spacing:2px}
+}
+@media(max-width:380px){
+ .app{padding-left:10px;padding-right:10px}
+ .orb-area{height:clamp(175px,27dvh,230px)!important}
+ .state{margin-top:6px;margin-bottom:7px}
+ .voice-dock{height:54px;min-height:54px;flex-basis:54px}
+ .voice-dock .mic{flex-basis:42px;width:42px;height:42px}
+ .panel{padding:8px}
+ .inputbox{height:43px}
+ .send{flex-basis:40px;width:40px;height:40px}
  .option{font-size:8px}
 }
+
+
+
+
+
+/* ARES Cosmic Space — объёмная космическая сцена */
+.scene{
+ background:
+  radial-gradient(ellipse at 50% 32%,#174b7d 0%,#0a2548 30%,#030d20 66%,#01040d 100%);
+}
+.scene:before{
+ content:"";position:absolute;inset:-12%;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 18% 28%,#1677c52b 0%,transparent 34%),
+  radial-gradient(ellipse at 78% 22%,#2456a52b 0%,transparent 30%),
+  radial-gradient(ellipse at 52% 62%,#087db52b 0%,transparent 42%),
+  radial-gradient(ellipse at 50% 5%,#8ddfff12 0%,transparent 48%);
+ filter:blur(24px);
+}
+.scene:after{
+ content:"";position:absolute;left:-30%;right:-30%;bottom:-22%;height:62%;
+ pointer-events:none;transform:perspective(420px) rotateX(66deg);
+ transform-origin:center top;
+ background-image:
+  linear-gradient(#42baff18 1px,transparent 1px),
+  linear-gradient(90deg,#42baff18 1px,transparent 1px);
+ background-size:54px 42px;
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 72%,transparent 100%);
+ opacity:.52;
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 50% 15%,#4a8fcb28,transparent 55%),
+  radial-gradient(ellipse at 15% 50%,#12529b22,transparent 45%),
+  radial-gradient(ellipse at 88% 60%,#2367a51b,transparent 38%);
+}
+.earth{
+ background:
+  radial-gradient(ellipse at 50% 0%,#69d9ff44 0%,transparent 8%),
+  radial-gradient(ellipse at 24% 28%,#1675b955 0%,transparent 22%),
+  radial-gradient(ellipse at 70% 35%,#0b477e 0%,transparent 30%),
+  radial-gradient(ellipse at 50% 0%,#0b5795 0%,#082d58 15%,#061a37 40%,#020817 75%);
+ border-top:2px solid #65d8ff;
+ box-shadow:0 -8px 40px #168cff,0 -35px 100px #087bff66,0 -75px 150px #087bff22;
+}
+.earth:after{
+ content:"";position:absolute;inset:8px 4% auto;height:38%;
+ border-radius:50%;
+ background:linear-gradient(180deg,#b8f5ff16,transparent 72%);
+ filter:blur(18px);
+}
+.orb-area{
+ perspective:1000px;
+ transform-style:preserve-3d;
+}
+.orb-area:before{
+ content:"";position:absolute;z-index:0;left:13%;right:13%;bottom:3%;
+ height:18%;border-radius:50%;
+ background:radial-gradient(ellipse,#32caff48 0%,#087bff20 42%,transparent 74%);
+ filter:blur(12px);
+ transform:rotateX(68deg) translateZ(-24px);
+}
+.orb-area:after{
+ content:"";position:absolute;z-index:0;left:25%;right:25%;bottom:7%;
+ height:8%;border-radius:50%;
+ border:1px solid #53d8ff55;
+ box-shadow:0 0 18px #138fff55,inset 0 0 15px #138fff22;
+ transform:rotateX(72deg) translateZ(-35px);
+}
+.panel,.voice-dock,.state,.msg{
+ backdrop-filter:blur(18px) saturate(135%);
+ -webkit-backdrop-filter:blur(18px) saturate(135%);
+}
+.panel{
+ background:linear-gradient(145deg,#0b2a49e8 0%,#06172feF 52%,#020d20f2 100%);
+ border-top-color:#9beaffbb;
+ box-shadow:0 18px 48px #0009,0 0 28px #087bff44,inset 0 1px 0 #d5f8ff30,inset 0 -12px 28px #01081788;
+}
+.voice-dock{
+ background:linear-gradient(145deg,#0b3154e8,#04162ff0 72%);
+ box-shadow:0 14px 36px #0008,0 0 28px #087bff44,inset 0 1px 0 #d5f8ff30,inset 0 -8px 20px #01081788;
+}
+.msg{
+ background:linear-gradient(135deg,#0b2c4beF,#06172feF);
+ box-shadow:0 10px 24px #0006,0 0 16px #087bff2b,inset 0 1px 0 #d5f8ff20;
+}
+@media(max-width:600px){
+ .scene:after{background-size:38px 32px;opacity:.38;bottom:-26%;height:55%}
+ .orb-area{perspective:800px}
+ .panel,.voice-dock,.state,.msg{-webkit-backdrop-filter:blur(14px) saturate(125%);backdrop-filter:blur(14px) saturate(125%)}
+}
 @media(prefers-reduced-motion:reduce){
- *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+ .scene:before,.scene:after{animation:none!important}
+}
+
+
+/* ARES Real Space Sphere — объёмная плазменная сфера */
+.orb{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 29% 24%,#f4ffff 0%,#c9fbff 1.8%,#73eaff 5%,#2bbcff 12%,transparent 29%),
+    radial-gradient(ellipse at 34% 38%,#39dfff 0%,#087ee9 26%,#06418e 48%,transparent 68%),
+    radial-gradient(ellipse at 72% 72%,#020b22 0%,#061a3b 27%,#0a3470 48%,transparent 70%),
+    radial-gradient(circle at 43% 42%,#168bdc 0%,#0752a8 42%,#03132f 73%,#010817 100%);
+  box-shadow:
+    0 0 12px #b8f8ff,
+    0 0 30px #43d5ffcc,
+    0 0 68px #078dff88,
+    0 0 118px #006dff55,
+    inset -24px -20px 34px #000b1d,
+    inset 10px 8px 24px #b9faff66,
+    inset 0 0 18px #65eaff88;
+  animation:spaceSpherePulse 7s ease-in-out infinite;
+  transform-origin:center;
+  will-change:transform,filter;
+}
+.orb:before{
+  content:"";
+  position:absolute;
+  inset:1.5%;
+  border-radius:50%;
+  border:1px solid #c5faff66;
+  background:
+    repeating-conic-gradient(from 18deg at 44% 48%,transparent 0deg 17deg,#70eaff16 19deg 22deg,transparent 25deg 48deg),
+    radial-gradient(ellipse at 30% 28%,#eaffff55 0%,#5deaff22 13%,transparent 34%),
+    radial-gradient(ellipse at 70% 66%,transparent 20%,#00122d88 70%,#000817dd 100%);
+  box-shadow:inset -12px -8px 24px #000c25aa,inset 4px 3px 15px #b9faff55,0 0 16px #59dcff55;
+  animation:plasmaSurface 24s linear infinite;
+}
+.orb:after{
+  content:"";
+  position:absolute;
+  inset:-2%;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 26% 22%,#ffffffaa 0%,#d9ffff55 2%,transparent 13%),
+    radial-gradient(ellipse at 19% 46%,#72eaff22 0%,transparent 24%),
+    linear-gradient(112deg,transparent 34%,#b5f7ff08 48%,#e4ffff28 51%,transparent 64%);
+  box-shadow:inset -18px -8px 28px #000b24aa,inset 3px 2px 12px #e6ffff44;
+  mix-blend-mode:screen;
+  animation:stellarGlint 9s ease-in-out infinite;
+}
+.orb-light{
+  width:9px;height:9px;top:17%;left:21%;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 7px 3px #fff,0 0 18px 8px #8df3ff,0 0 34px 14px #28baff99;
+  animation:stellarHighlight 8s ease-in-out infinite;
+}
+@keyframes spaceSpherePulse{
+  0%,100%{transform:scale(.99);filter:brightness(.96) saturate(1.08)}
+  50%{transform:scale(1.012);filter:brightness(1.12) saturate(1.2)}
+}
+@keyframes plasmaSurface{to{transform:rotate(360deg)}}
+@keyframes stellarGlint{
+  0%,100%{opacity:.55;transform:translateX(-2%) rotate(-5deg)}
+  50%{opacity:1;transform:translateX(3%) rotate(5deg)}
+}
+@keyframes stellarHighlight{
+  0%,100%{transform:translate(0,0);opacity:.78}
+  40%{transform:translate(7px,4px);opacity:1}
+  75%{transform:translate(2px,10px);opacity:.86}
+}
+body.thinking .orb{animation:spaceSpherePulse 2.2s ease-in-out infinite;filter:brightness(1.18) saturate(1.25)}
+body.listening .orb{animation:spaceSpherePulse 3.2s ease-in-out infinite;filter:brightness(1.22) hue-rotate(7deg)}
+body.speaking .orb{animation:spaceSpherePulse 1.6s ease-in-out infinite;filter:brightness(1.28) saturate(1.3)}
+@media(prefers-reduced-motion:reduce){
+  .orb,.orb:before,.orb:after,.orb-light{animation:none!important}
+}
+
+/* ARES Deep Space — галактический звёздный фон */
+.scene{
+ background:
+  radial-gradient(ellipse at 50% 42%,#071a36 0%,#020817 48%,#01030a 100%);
+}
+.scene:before{
+ content:"";position:absolute;inset:-18%;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 18% 24%,#285d9b35 0%,#123b7020 17%,transparent 38%),
+  radial-gradient(ellipse at 76% 18%,#653d9c26 0%,transparent 30%),
+  radial-gradient(ellipse at 68% 63%,#126b9d26 0%,transparent 34%),
+  radial-gradient(ellipse at 35% 78%,#244e9b22 0%,transparent 32%);
+ filter:blur(30px);
+ animation:nebulaDrift 48s ease-in-out infinite alternate;
+}
+.galaxy{
+ overflow:hidden;
+ background:
+  radial-gradient(ellipse at 50% 40%,#0b2142 0%,transparent 54%),
+  radial-gradient(ellipse at 14% 25%,#163d6822 0%,transparent 30%),
+  radial-gradient(ellipse at 88% 40%,#32205b22 0%,transparent 27%);
+}
+.galaxy:before{
+ content:"";position:absolute;
+ width:min(125vw,1100px);height:min(78vw,690px);
+ left:50%;top:34%;
+ transform:translate(-50%,-50%) rotate(-19deg);
+ border-radius:50%;
+ background:
+  radial-gradient(ellipse at 50% 50%,#e6faff 0%,#b5e9ff 1.1%,#5aa9dc 2.4%,#234d83 5%,transparent 11%),
+  repeating-conic-gradient(from 12deg at 50% 50%,
+   transparent 0deg 13deg,
+   #78b9e51a 18deg,
+   #b1d9ff30 24deg,
+   #377fbd18 31deg,
+   transparent 42deg 68deg),
+  radial-gradient(ellipse at 50% 50%,transparent 0%,#1d4e822c 28%,#14396724 44%,transparent 69%);
+ filter:blur(8px) saturate(1.35);
+ opacity:.72;
+ mask-image:radial-gradient(ellipse at center,#000 0%,#000 38%,#0009 58%,transparent 75%);
+ animation:galaxyTurn 180s linear infinite;
+}
+.galaxy:after{
+ content:"";position:absolute;
+ width:38vw;height:24vw;min-width:220px;min-height:140px;
+ right:-4%;top:13%;border-radius:50%;
+ transform:rotate(28deg);
+ background:
+  radial-gradient(ellipse at 50% 50%,#d7f5ff 0%,#76bce9 1.5%,#315f9c 5%,transparent 13%),
+  repeating-conic-gradient(from 30deg at 50% 50%,transparent 0deg 22deg,#8bcaff25 28deg,#a4caff18 35deg,transparent 48deg 75deg);
+ filter:blur(6px);
+ opacity:.42;
+ mask-image:radial-gradient(ellipse,#000 0%,#0008 53%,transparent 75%);
+}
+.scene:after{
+ opacity:.12;
+ background-image:
+  linear-gradient(#42baff 1px,transparent 1px),
+  linear-gradient(90deg,#42baff 1px,transparent 1px);
+}
+.earth{
+ background:
+  radial-gradient(ellipse at 50% 0%,#a7efff38 0%,transparent 5%),
+  radial-gradient(ellipse at 22% 26%,#246da0aa 0%,transparent 23%),
+  radial-gradient(ellipse at 72% 38%,#123f70 0%,transparent 34%),
+  radial-gradient(ellipse at 50% 0%,#0d4778 0%,#082749 22%,#04152d 58%,#010714 85%);
+ border-top:2px solid #a2edff;
+ box-shadow:0 -4px 24px #8bdfff,0 -18px 65px #168cff99,0 -48px 125px #087bff44;
+}
+@keyframes galaxyTurn{to{transform:translate(-50%,-50%) rotate(341deg)}}
+@keyframes nebulaDrift{
+ from{transform:translate3d(-1.5%,0,0) scale(1)}
+ to{transform:translate3d(1.5%,-1%,0) scale(1.06)}
+}
+@media(max-width:600px){
+ .galaxy:before{width:150vw;height:105vw;top:31%;opacity:.58}
+ .galaxy:after{width:48vw;height:32vw;right:-12%;top:16%;opacity:.32}
+ .scene:after{opacity:.07}
+}
+@media(prefers-reduced-motion:reduce){
+ .galaxy:before,.scene:before{animation:none!important}
+}
+
+
+/* ARES Cosmic Palette — вместо холодного синего: индиго, аметист и звёздная магента */
+:root{color-scheme:dark}
+body{background:#080515}
+.scene{
+ background:radial-gradient(ellipse at 50% 34%,#24133f 0%,#100b25 42%,#03030d 82%);
+}
+.scene:before{
+ background:
+  radial-gradient(ellipse at 18% 24%,#8d43b83b 0%,#52226b22 18%,transparent 39%),
+  radial-gradient(ellipse at 76% 18%,#d34b9b2b 0%,transparent 31%),
+  radial-gradient(ellipse at 68% 63%,#5a3bb52c 0%,transparent 35%),
+  radial-gradient(ellipse at 35% 78%,#a12c7924 0%,transparent 34%);
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 50% 40%,#24123f 0%,transparent 54%),
+  radial-gradient(ellipse at 14% 25%,#74399b2b 0%,transparent 30%),
+  radial-gradient(ellipse at 88% 40%,#81275d26 0%,transparent 27%);
+}
+.earth{
+ border-top-color:#d6a5ff;
+ box-shadow:0 -4px 24px #d6a5ff,0 -18px 65px #8e42e899,0 -48px 125px #5420a744;
+}
+.brand,h1,.orb-label,footer{text-shadow:0 0 16px #b77aff,0 0 38px #8b3de088}
+.brand small,.tagline,.filehint{color:#d5b9f4}
+.chip,.state,.panel,.voice-dock,.msg,.option,.inputbox{
+ border-color:#a66be088;
+}
+.chip,.state{
+ background:linear-gradient(110deg,#160d2deF,#29133fdc);
+ box-shadow:0 0 22px #9b4be044,inset 0 0 14px #b66cff12;
+}
+.state{color:#e0bdff}
+.panel{
+ background:linear-gradient(120deg,#1b1034f2,#100b25f2);
+ box-shadow:0 0 34px #8c42ce44,inset 0 0 22px #a95bff16;
+}
+.voice-dock{
+ background:linear-gradient(145deg,#28123feF,#10091ff2 72%);
+ box-shadow:0 14px 36px #08020d99,0 0 26px #a044df44,inset 0 1px 0 #f4d9ff30;
+}
+.msg{
+ background:linear-gradient(125deg,#211238f2,#160d2feF);
+ box-shadow:0 10px 24px #08020d88,0 0 16px #a044df2b,inset 0 1px 0 #f4d9ff20;
+}
+.msg.user{background:linear-gradient(120deg,#48205eeF,#28123feF)}
+.avatar{
+ background:radial-gradient(circle,#9b48db,#10071f);
+ border-color:#e0aaff;
+ box-shadow:0 0 16px #a94be8;
+}
+.inputbox{
+ background:#0b0719ef;
+ box-shadow:inset 0 0 18px #9b4be033,0 0 14px #9b4be033;
+}
+.inputbox span,.filebtn,.option span{color:#e0aaff}
+.filebtn{background:transparent}
+.send,.mic{
+ background:radial-gradient(circle at 30% 25%,#f0b5ff,#8b35c9 68%,#35105f);
+ box-shadow:0 0 24px #bd65ff88,inset 0 0 12px #fff0ff77;
+}
+.mic{background:radial-gradient(circle,#6426a0,#10071f);border-color:#c27aff}
+.mic.active{background:#a32367;box-shadow:0 0 25px #ff5ab2}
+.option{
+ background:linear-gradient(110deg,#211238f2,#100a22f2);
+ box-shadow:0 0 16px #8e42ce2b;
+}
+.option input{background:#38234d;border-color:#a66be0}
+.option input:checked{background:#923fd0;box-shadow:0 0 12px #c46aff88}
+.online:before{background:#8dffce;box-shadow:0 0 10px #8dffce}
+.ring{
+ border-color:#d8a4ff;
+ box-shadow:0 0 14px #d18aff,0 0 30px #9b4be088;
+}
+.ring.r2{border-color:#ff9bdc}
+.ring.r3{border-color:#bd8aff77}
+.ring.r4{border-color:#f0b2ff55}
+.orb{
+ filter:hue-rotate(48deg) saturate(1.12);
+ box-shadow:0 0 28px #e3b0ff,0 0 76px #b34dff,0 0 145px #7925d999,inset -20px -20px 40px #090315;
+}
+.orb:before{border-color:#f0d7ff99;box-shadow:inset 0 0 25px #d58aff66}
+.orb:after{border-color:#f2caff88}
+.orb-light{box-shadow:0 0 15px 6px #fff,0 0 28px 12px #e8a5ff}
+#stars{filter:hue-rotate(48deg) saturate(1.25)}
+.bars i{background:#e2b4ff;box-shadow:0 0 8px #c36cff}
+input[type=text]{caret-color:#e0aaff}
+input::placeholder{color:#b9a2d2}
+@media(max-width:600px){
+ .scene:before{opacity:.9}
+ .panel,.voice-dock,.state,.msg{-webkit-backdrop-filter:blur(15px) saturate(130%);backdrop-filter:blur(15px) saturate(130%)}
+}
+
+
+/* ARES Living Cosmos — живая сцена, плазма, пыль и орбитальные частицы */
+.scene{
+ animation:cosmosBreath 18s ease-in-out infinite alternate;
+}
+.scene:before{
+ animation:nebulaPulse 16s ease-in-out infinite alternate,nebulaDrift 70s ease-in-out infinite alternate;
+}
+.galaxy:before{
+ animation:galaxyTurn 110s linear infinite,galaxyGlow 12s ease-in-out infinite alternate;
+}
+.galaxy:after{
+ animation:galaxyTurn 150s linear infinite reverse,galaxyGlow 15s ease-in-out infinite alternate-reverse;
+}
+.earth{
+ animation:planetGlow 9s ease-in-out infinite alternate;
+}
+.orb-area{
+ transform-style:preserve-3d;
+}
+.orb-area:before,.orb-area:after{
+ content:"";position:absolute;pointer-events:none;border-radius:50%;
+}
+.orb-area:before{
+ inset:7%;opacity:.58;
+ background:
+  radial-gradient(circle at 18% 28%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 79% 22%,#e9baff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 86% 68%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 12% 73%,#d7a4ff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 50% 4%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 42% 91%,#f2b8ff 0 1px,transparent 2px);
+ filter:drop-shadow(0 0 5px #dca4ff);
+ animation:cosmicDust 22s linear infinite;
+}
+.orb-area:after{
+ width:72%;height:72%;left:14%;top:14%;
+ border:1px solid #e6baff18;
+ box-shadow:0 0 45px #a84cff18,inset 0 0 35px #a84cff12;
+ animation:fieldPulse 7s ease-in-out infinite;
+}
+.ring{transform-style:preserve-3d}
+.ring:before,.ring:after{
+ content:"";position:absolute;width:7px;height:7px;border-radius:50%;
+ background:#fff;
+ box-shadow:0 0 8px 3px #f0caff,0 0 20px 6px #b85aff;
+}
+.ring:before{top:12%;left:17%}
+.ring:after{right:12%;bottom:16%;width:4px;height:4px;background:#ffb5e9;box-shadow:0 0 8px 3px #ff8bdc,0 0 18px 5px #b64bff}
+.ring.r2:before{background:#fff0ff;box-shadow:0 0 10px 4px #ff9de7,0 0 22px 7px #c34aff}
+.ring.r3:after{width:3px;height:3px}
+.orb{
+ animation:spacePulse 5.2s ease-in-out infinite,orbLevitate 9s ease-in-out infinite;
+}
+.orb:before{
+ animation:plasmaTurn 24s linear infinite;
+}
+.orb:after{
+ animation:innerAura 6s ease-in-out infinite alternate;
+}
+.orb-light{
+ animation:stellarGlint 8s ease-in-out infinite,highlightSpark 3.8s ease-in-out infinite;
+}
+header,.state,.chat,.voice-dock,.panel{
+ animation:glassAlive 10s ease-in-out infinite;
+}
+.state{animation-delay:-2s}
+.voice-dock{animation-delay:-4s}
+.panel{animation-delay:-6s}
+.msg{animation:messageArrival .35s ease-out both}
+.send,.mic,.filebtn,.option{
+ transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;
+}
+.send:active,.mic:active,.filebtn:active,.option:active{transform:scale(.96)}
+@keyframes cosmosBreath{
+ 0%{filter:saturate(.92) brightness(.92)}
+ 100%{filter:saturate(1.18) brightness(1.08)}
+}
+@keyframes nebulaPulse{
+ 0%{opacity:.55;filter:blur(28px) saturate(.9)}
+ 100%{opacity:.95;filter:blur(38px) saturate(1.3)}
+}
+@keyframes galaxyGlow{
+ 0%{filter:brightness(.78) saturate(.9)}
+ 100%{filter:brightness(1.22) saturate(1.25)}
+}
+@keyframes planetGlow{
+ 0%{filter:brightness(.82);box-shadow:0 -4px 18px #d6a5ff,0 -18px 55px #8e42e866,0 -48px 100px #5420a733}
+ 100%{filter:brightness(1.2);box-shadow:0 -6px 32px #f0caff,0 -24px 80px #a34cffaa,0 -55px 140px #702caa55}
+}
+@keyframes cosmicDust{to{transform:rotate(360deg) scale(1.035)}}
+@keyframes fieldPulse{0%,100%{opacity:.25;transform:scale(.96)}50%{opacity:.72;transform:scale(1.04)}}
+@keyframes orbLevitate{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes spacePulse{
+ 0%,100%{transform:scale(.97);filter:brightness(.94) hue-rotate(48deg) saturate(1.05)}
+ 50%{transform:scale(1.045);filter:brightness(1.28) hue-rotate(48deg) saturate(1.3)}
+}
+@keyframes plasmaTurn{to{rotate:360deg}}
+@keyframes innerAura{0%{opacity:.28;transform:scale(.94)}100%{opacity:.82;transform:scale(1.06)}}
+@keyframes highlightSpark{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes glassAlive{0%,100%{box-shadow:0 0 20px #9b4be022}50%{box-shadow:0 0 28px #b65cff35}}
+@keyframes messageArrival{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){
+ .orb-area:before{inset:2%;opacity:.42}
+ .orb-area:after{width:78%;height:78%;left:11%;top:11%}
+ .ring:before,.ring:after{width:5px;height:5px}
+ .orb{animation:spacePulse 5.2s ease-in-out infinite,orbLevitate 9s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene,.scene:before,.galaxy:before,.galaxy:after,.earth,.orb-area:before,.orb-area:after,
+ .ring:before,.ring:after,.orb,.orb:before,.orb:after,.orb-light,
+ header,.state,.chat,.voice-dock,.panel,.msg{animation:none!important}
+}
+
+
+/* ARES — реалистичная космическая сфера: финальный визуальный слой */
+.orb{
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 29% 21%,#fff8ff 0%,#f1d9ff 1.8%,#bb8cff 5%,transparent 17%),
+    radial-gradient(ellipse at 35% 31%,#f0c4ff 0%,#a65cff 12%,#54228f 29%,transparent 52%),
+    radial-gradient(ellipse at 68% 68%,#160d37 0%,#09091f 34%,transparent 66%),
+    radial-gradient(circle at 50% 50%,#44206f 0%,#211044 47%,#08091c 76%,#020511 100%);
+  border:1px solid #e6c6ffb8;
+  box-shadow:
+    0 0 10px #f4d9ff,
+    0 0 30px #d08aff,
+    0 0 75px #9d43e8,
+    0 0 145px #6421b899,
+    inset 10px 8px 24px #fff2ff66,
+    inset -24px -28px 42px #02030dcc,
+    inset 0 0 35px #c26aff55;
+  animation:aresRealOrb 6.5s ease-in-out infinite;
+}
+.orb:before{
+  content:"";
+  position:absolute;
+  inset:-4%;
+  border:0;
+  border-radius:50%;
+  background:
+    repeating-conic-gradient(from 18deg at 48% 49%,
+      transparent 0deg 7deg,#f0caff12 8deg 9deg,transparent 11deg 19deg),
+    radial-gradient(ellipse at 23% 38%,#fff4ff55 0%,#d99cff22 13%,transparent 32%),
+    radial-gradient(ellipse at 70% 66%,#020316aa 0%,transparent 43%),
+    linear-gradient(128deg,transparent 26%,#f0caff20 43%,transparent 58%);
+  mix-blend-mode:screen;
+  opacity:.8;
+  filter:blur(1px);
+  animation:aresSurfaceFlow 28s linear infinite;
+}
+.orb:after{
+  content:"";
+  position:absolute;
+  inset:5%;
+  border:1px solid #f1d8ff55;
+  border-radius:50%;
+  box-shadow:inset 0 0 28px #d18aff44,0 0 22px #c17aff22;
+  background:radial-gradient(ellipse at 31% 23%,#fff8ff22,transparent 34%);
+  animation:aresInnerGlow 7s ease-in-out infinite alternate;
+}
+.orb-light{
+  z-index:3;
+  top:15%;
+  left:20%;
+  width:10px;
+  height:10px;
+  background:#fff;
+  box-shadow:0 0 7px 4px #fff,0 0 20px 10px #e7b5ff,0 0 42px 18px #a84cff99;
+}
+.ring{
+  border-color:#e4c2ff;
+  box-shadow:0 0 12px #f0caff,0 0 28px #a94cff99,0 0 48px #6b2ab855;
+}
+.ring.r2{border-color:#fff0ff}
+.ring.r3{border-color:#d6b1ff88}
+.ring.r4{border-color:#f5d6ff55}
+.ring:before,.ring:after{
+  background:#fff;
+  box-shadow:0 0 9px 4px #f5d9ff,0 0 22px 8px #b65cff;
+}
+@keyframes aresRealOrb{
+  0%,100%{transform:scale(.985);filter:brightness(.96) saturate(1.05)}
+  50%{transform:scale(1.025);filter:brightness(1.16) saturate(1.22)}
+}
+@keyframes aresSurfaceFlow{to{transform:rotate(360deg)}}
+@keyframes aresInnerGlow{from{opacity:.42;transform:scale(.98)}to{opacity:.9;transform:scale(1.02)}}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation:aresRealOrb 2.4s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .orb,.orb:before,.orb:after{animation:none!important}
+}
+
+
+/* Живая жидкая сфера ARES: текучая поверхность и мягкая органическая форма */
+.orb{
+  border-radius:42% 58% 55% 45% / 48% 43% 57% 52%;
+  background:
+    radial-gradient(ellipse at 29% 24%,#ffffff 0%,#eaffff 2%,#9dfaff 7%,transparent 19%),
+    radial-gradient(ellipse at 68% 72%,#07123d 0%,transparent 38%),
+    radial-gradient(ellipse at 38% 38%,#b4ffff 0%,#43dfff 17%,#1687f5 38%,#073d9c 62%,#020b2b 82%);
+  background-size:150% 150%;
+  animation:aresLiquidMorph 9s ease-in-out infinite,aresLiquidSurface 12s ease-in-out infinite;
+  transform-origin:50% 50%;
+  will-change:transform,border-radius,background-position;
+}
+.orb:before{
+  inset:5%;
+  border:1px solid #e1ffffbb;
+  border-radius:58% 42% 47% 53% / 42% 56% 44% 58%;
+  background:
+    radial-gradient(ellipse at 70% 28%,#ffffff66,transparent 24%),
+    radial-gradient(ellipse at 24% 76%,#43eaff55,transparent 36%);
+  box-shadow:inset 0 0 28px #8dfaff88,0 0 22px #38dfff55;
+  animation:aresLiquidSkin 7s ease-in-out infinite alternate;
+}
+.orb:after{
+  inset:16%;
+  border:1px solid #d5ffff99;
+  border-radius:45% 55% 60% 40% / 58% 42% 52% 48%;
+  box-shadow:inset 0 0 32px #6ceeff77,0 0 18px #25baff55;
+  animation:aresLiquidCore 8s ease-in-out infinite alternate;
+}
+@keyframes aresLiquidMorph{
+  0%,100%{border-radius:42% 58% 55% 45% / 48% 43% 57% 52%;transform:scale(1) rotate(0deg)}
+  25%{border-radius:56% 44% 42% 58% / 40% 58% 42% 60%;transform:scale(1.035,.98) rotate(2deg)}
+  50%{border-radius:48% 52% 60% 40% / 57% 45% 55% 43%;transform:scale(.985,1.035) rotate(-2deg)}
+  75%{border-radius:39% 61% 48% 52% / 52% 60% 40% 48%;transform:scale(1.025) rotate(1deg)}
+}
+@keyframes aresLiquidSurface{
+  0%,100%{background-position:0% 0%;filter:hue-rotate(0deg) brightness(1)}
+  50%{background-position:100% 100%;filter:hue-rotate(17deg) brightness(1.22)}
+}
+@keyframes aresLiquidSkin{
+  from{transform:rotate(-8deg) scale(.96);border-radius:58% 42% 47% 53% / 42% 56% 44% 58%}
+  to{transform:rotate(12deg) scale(1.04);border-radius:40% 60% 57% 43% / 55% 40% 60% 45%}
+}
+@keyframes aresLiquidCore{
+  from{transform:scale(.94) rotate(8deg);opacity:.55}
+  to{transform:scale(1.08) rotate(-10deg);opacity:1}
+}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation:aresLiquidMorph 2.4s ease-in-out infinite,aresLiquidSurface 4s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .orb,.orb:before,.orb:after{animation:none!important}
+}
+
+
+/* ARES_DEEP_SPACE_LIQUID_V1 — глубокий космос и органичная живая сфера */
+.scene{
+  background:
+    radial-gradient(ellipse at 50% 43%,#0b2854aa 0%,transparent 42%),
+    radial-gradient(ellipse at 18% 22%,#2450a955 0%,transparent 32%),
+    radial-gradient(ellipse at 82% 28%,#45218b55 0%,transparent 34%),
+    radial-gradient(ellipse at 70% 76%,#075a9366 0%,transparent 36%),
+    radial-gradient(ellipse at 30% 82%,#153d8055 0%,transparent 34%),
+    linear-gradient(145deg,#01030e 0%,#030b20 48%,#010611 100%);
+}
+.galaxy{
+  opacity:.95;
+  background:
+    radial-gradient(ellipse at 52% 43%,#8dcbff18 0%,transparent 16%),
+    radial-gradient(ellipse at 50% 46%,#3b70d344 0%,transparent 31%),
+    radial-gradient(ellipse at 51% 47%,#6b3ab733 0%,transparent 44%),
+    radial-gradient(ellipse at 16% 28%,#2466c744 0%,transparent 28%),
+    radial-gradient(ellipse at 84% 68%,#087fa944 0%,transparent 30%),
+    radial-gradient(ellipse at 72% 15%,#663bb733 0%,transparent 24%);
+  filter:saturate(1.25);
+  animation:aresNebulaDrift 34s ease-in-out infinite alternate;
+}
+.earth{
+  opacity:.42;
+  filter:blur(1px);
+  border-top-color:#6bcfff88;
+  box-shadow:0 -5px 35px #168cff88,0 -28px 95px #087bff44;
+}
+.orb-area{isolation:isolate;perspective:900px}
+.orb{
+  border-radius:42% 58% 54% 46% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(ellipse at 29% 24%,#ffffff 0%,#e4ffff 2%,#9efaff 5%,transparent 17%),
+    radial-gradient(ellipse at 36% 34%,#9fffff 0%,#39d8ff 12%,#168be9 34%,#1740a8 59%,#07163f 78%,#010817 100%);
+  box-shadow:0 0 25px #79edff,0 0 65px #168bff,0 0 130px #147bff99,0 0 190px #482bba55,inset -24px -24px 48px #010817,inset 12px 12px 30px #baffff55;
+  animation:aresLivingFloat 8s ease-in-out infinite,aresLiquidShape 13s ease-in-out infinite;
+  will-change:transform,border-radius,filter;
+}
+.orb:before{
+  inset:5%;
+  border:1px solid #c5ffff88;
+  border-radius:inherit;
+  background:conic-gradient(from 25deg,transparent 0 16%,#baffff33 22%,transparent 34% 56%,#7ceaff22 67%,transparent 82%);
+  box-shadow:inset 0 0 28px #4bdcff77,0 0 18px #65eaff55;
+  animation:aresLiquidSkin 11s linear infinite;
+}
+.orb:after{
+  inset:15%;
+  border:1px solid #a9faff55;
+  border-radius:46% 54% 61% 39% / 40% 58% 42% 60%;
+  background:radial-gradient(ellipse at 35% 35%,#d4ffff22,transparent 58%);
+  box-shadow:inset 0 0 30px #4eeaff55;
+  animation:aresLiquidCore 9s ease-in-out infinite alternate;
+}
+.ring{filter:drop-shadow(0 0 8px #52dfff99);transform-style:preserve-3d}
+.orb-light{animation:aresLightOrbit 7s linear infinite}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation-duration:2.2s,4s;
+  filter:brightness(1.35) saturate(1.3);
+}
+@keyframes aresNebulaDrift{
+  0%{transform:scale(1) translate3d(-1%,0,0)}
+  100%{transform:scale(1.12) translate3d(1.5%,1%,0)}
+}
+@keyframes aresLivingFloat{
+  0%,100%{translate:0 0;scale:1}
+  25%{translate:0 -9px;scale:1.025}
+  55%{translate:0 4px;scale:.99}
+  78%{translate:0 -5px;scale:1.015}
+}
+@keyframes aresLiquidShape{
+  0%,100%{border-radius:42% 58% 54% 46% / 48% 42% 58% 52%}
+  33%{border-radius:54% 46% 43% 57% / 39% 57% 43% 61%}
+  66%{border-radius:47% 53% 61% 39% / 56% 45% 55% 44%}
+}
+@keyframes aresLiquidSkin{to{transform:rotate(360deg) scale(1.04)}}
+@keyframes aresLiquidCore{0%{transform:rotate(-12deg) scale(.96)}100%{transform:rotate(13deg) scale(1.05)}}
+@keyframes aresLightOrbit{to{transform:rotate(360deg) translateX(12px)}}
+@media(prefers-reduced-motion:reduce){
+  .galaxy,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
+}
+
+
+/* ARES_QUANTUM_CORE_V1 — уникальное квантовое ядро вместо обычной сферы */
+.orb-area{
+  filter:drop-shadow(0 0 34px #20aaff44);
+}
+.orb-area:before{
+  content:"";
+  position:absolute;
+  width:78%;height:78%;
+  border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 9%,#3df7ff99 13%,transparent 20% 31%,#6b68ff99 37%,transparent 44% 58%,#27cfffaa 64%,transparent 72% 86%,#a65cff88 92%,transparent 100%);
+  filter:blur(13px);
+  opacity:.9;
+  animation:aresCoreHalo 18s linear infinite;
+}
+.orb-area:after{
+  content:"";
+  position:absolute;
+  width:67%;height:67%;
+  border:1px solid #7ceeff66;
+  border-radius:43% 57% 62% 38% / 52% 39% 61% 48%;
+  box-shadow:0 0 24px #21cfff55,inset 0 0 25px #21cfff22;
+  transform:rotate(25deg);
+  animation:aresCorePetal 9s ease-in-out infinite alternate;
+}
+.orb{
+  width:43%;height:43%;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%,#020817 0 17%,#061a3a 22%,transparent 34%),
+    radial-gradient(circle at 50% 50%,transparent 0 28%,#a4ffff 31%,#30eaff 35%,#287dff 43%,transparent 53%),
+    conic-gradient(from 20deg,#081333,#25dfff,#263baf,#b15dff,#07132e,#38eaff,#081333);
+  box-shadow:0 0 18px #65f6ff,0 0 48px #168fff,0 0 100px #315dff99,inset 0 0 28px #020817,inset 0 0 48px #66eaff66;
+  animation:aresQuantumPulse 5.5s ease-in-out infinite,aresQuantumTurn 24s linear infinite;
+  overflow:visible;
+}
+.orb:before{
+  content:"";
+  position:absolute;
+  inset:-15%;
+  border:2px solid transparent;
+  border-radius:42% 58% 49% 51% / 55% 43% 57% 45%;
+  background:conic-gradient(from 0deg,transparent 0 12%,#9effff 17%,transparent 23% 43%,#8d70ff 49%,transparent 56% 75%,#4deaff 82%,transparent 90%) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  filter:drop-shadow(0 0 9px #47eaff);
+  animation:aresPetalOrbit 12s linear infinite;
+}
+.orb:after{
+  content:"";
+  position:absolute;
+  inset:9%;
+  border-radius:50%;
+  border:1px solid #c8ffff99;
+  background:
+    radial-gradient(ellipse at 30% 25%,#eaffff99 0 2%,transparent 18%),
+    conic-gradient(from 180deg,transparent,#52f4ff66,transparent,#a66cff66,transparent);
+  box-shadow:inset 0 0 22px #4deaff77,0 0 18px #55eaff88;
+  animation:aresInnerVortex 8s ease-in-out infinite alternate;
+}
+.orb-light{
+  width:11px;height:11px;top:17%;left:18%;
+  background:#fff;
+  box-shadow:0 0 12px 5px #8fffff,0 0 32px 12px #22aaff;
+  animation:aresQuantumSpark 3.8s ease-in-out infinite;
+}
+.orb-label{
+  letter-spacing:6px;
+  text-shadow:0 0 12px #fff,0 0 28px #30eaff,0 0 55px #765dff;
+}
+.ring{
+  border-style:dashed;
+  border-width:1px;
+  border-color:#6cecffaa;
+  box-shadow:0 0 12px #25baff88,0 0 26px #087bff55;
+}
+.ring.r2{border-color:#b4a0ff99;border-style:solid;border-width:1px}
+.ring.r3{border-color:#45eaff66;border-style:dotted}
+.ring.r4{border-color:#a58bff66;border-style:dashed}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation-duration:1.6s,7s;
+  filter:brightness(1.5) saturate(1.45);
+}
+@keyframes aresCoreHalo{to{transform:rotate(360deg) scale(1.08)}}
+@keyframes aresCorePetal{0%{transform:rotate(15deg) scale(.92);border-radius:43% 57% 62% 38% / 52% 39% 61% 48%}100%{transform:rotate(195deg) scale(1.08);border-radius:58% 42% 39% 61% / 43% 60% 40% 57%}}
+@keyframes aresQuantumPulse{0%,100%{transform:scale(.94);filter:brightness(.9)}50%{transform:scale(1.08);filter:brightness(1.35)}}
+@keyframes aresQuantumTurn{to{rotate:360deg}}
+@keyframes aresPetalOrbit{to{rotate:-360deg;transform:scale(1.06)}}
+@keyframes aresInnerVortex{0%{transform:rotate(-25deg) scale(.9);opacity:.55}100%{transform:rotate(25deg) scale(1.08);opacity:1}}
+@keyframes aresQuantumSpark{0%,100%{transform:translate(0,0) scale(.8);opacity:.65}50%{transform:translate(14px,10px) scale(1.25);opacity:1}}
+@media(max-width:600px){
+ .orb{width:49%;height:43%}
+ .orb-area:before{width:84%;height:84%}
+ .orb-area:after{width:73%;height:73%}
+}
+@media(prefers-reduced-motion:reduce){
+ .orb-area:before,.orb-area:after,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
+}
+
+
+/* ARES_LIVING_ENERGY_V2 — динамические плазменные частицы и энергетические потоки */
+.orb-area{
+  isolation:isolate;
+}
+.orb-area .ring{
+  transform-origin:50% 50%;
+  will-change:transform,opacity;
+}
+.orb-area .ring:before,
+.orb-area .ring:after{
+  content:"";
+  position:absolute;
+  width:7px;height:7px;
+  border-radius:50%;
+  background:#eaffff;
+  box-shadow:0 0 8px 3px #8dfaff,0 0 22px 8px #21baff,0 0 42px 12px #397cff88;
+  top:50%;left:8%;
+  transform:translate(-50%,-50%);
+  animation:aresOrbitSpark 7s linear infinite;
+}
+.orb-area .ring:after{
+  width:4px;height:4px;
+  left:78%;background:#c9b8ff;
+  box-shadow:0 0 8px 3px #b5a2ff,0 0 24px 8px #8d68ff;
+  animation-duration:11s;
+  animation-direction:reverse;
+}
+.orb-area .ring.r2:before{animation-duration:9s;left:25%}
+.orb-area .ring.r2:after{animation-duration:13s;left:65%}
+.orb-area .ring.r3:before{animation-duration:15s;width:4px;height:4px}
+.orb-area .ring.r4:after{animation-duration:17s}
+.orb{
+  will-change:transform,filter;
+}
+.orb-area:before{
+  mix-blend-mode:screen;
+  filter:blur(10px) saturate(1.5);
+}
+.orb-area:after{
+  box-shadow:0 0 28px #21cfff66,inset 0 0 30px #21cfff33,0 0 70px #765dff22;
+}
+body.thinking .orb-area:before,
+body.listening .orb-area:before,
+body.speaking .orb-area:before{
+  opacity:1;
+  filter:blur(8px) saturate(1.9) brightness(1.35);
+  animation-duration:5s;
+}
+body.listening .orb-area:after{border-color:#9bfff2aa;box-shadow:0 0 38px #43ffe088,inset 0 0 36px #43ffe044}
+body.speaking .orb-area:after{border-color:#c3a5ffaa;box-shadow:0 0 38px #9b75ff99,inset 0 0 36px #9b75ff44}
+@keyframes aresOrbitSpark{
+  0%{transform:translate(-50%,-50%) rotate(0deg) scale(.7);opacity:.45}
+  25%{opacity:1}
+  50%{transform:translate(-50%,-50%) rotate(180deg) scale(1.25);opacity:.8}
+  100%{transform:translate(-50%,-50%) rotate(360deg) scale(.7);opacity:.45}
+}
+@media(prefers-reduced-motion:reduce){
+  .orb-area .ring:before,.orb-area .ring:after{animation:none!important}
+}
+
+
+/* ARES_LIVING_ENTITY_V3 — ядро как самостоятельная живая энергетическая форма */
+.orb-area{
+  perspective:900px;
+}
+.orb-area .ring{
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 0 7px #36dfff88);
+}
+.orb{
+  border-radius:46% 54% 51% 49% / 49% 43% 57% 51%;
+  background:
+    radial-gradient(ellipse at 34% 27%,#f4ffff 0 1.5%,#a9ffff 3%,transparent 13%),
+    radial-gradient(ellipse at 65% 72%,#b86dff66 0 3%,transparent 25%),
+    radial-gradient(ellipse at 38% 40%,#5affff 0 5%,#147eea 25%,#09245d 51%,#020817 75%);
+  box-shadow:0 0 20px #8affff,0 0 48px #22cfff,0 0 105px #315dff99,0 0 155px #7c42ff44,inset -17px -20px 34px #010613,inset 8px 7px 25px #a4ffff55;
+  animation:aresQuantumPulse 5.5s ease-in-out infinite,aresEntityBreath 8s ease-in-out infinite,aresQuantumTurn 36s linear infinite;
+}
+.orb:before{
+  inset:-11%;
+  border-width:1px;
+  border-radius:39% 61% 56% 44% / 57% 42% 58% 43%;
+  background:conic-gradient(from 25deg,transparent 0 8%,#c9ffff 12%,#37dfff66 18%,transparent 27% 39%,#b18aff 45%,transparent 54% 70%,#57faff 77%,transparent 88%);
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  filter:drop-shadow(0 0 12px #63f4ff);
+  animation:aresEntityMembrane 11s ease-in-out infinite alternate,aresPetalOrbit 19s linear infinite;
+}
+.orb:after{
+  inset:5%;
+  border:0;
+  border-radius:inherit;
+  background:
+    radial-gradient(ellipse at 27% 33%,#efffffaa 0 1%,transparent 17%),
+    radial-gradient(ellipse at 72% 61%,#d18bff77 0 2%,transparent 22%),
+    conic-gradient(from 40deg,transparent,#5ffaff55,transparent 38%,#a16aff66,transparent 75%,#5ffaff44);
+  box-shadow:inset 0 0 25px #65f8ff88,inset 0 0 48px #5b7dff55,0 0 22px #55eaff77;
+  mix-blend-mode:screen;
+  animation:aresEntitySurface 7s ease-in-out infinite alternate;
+}
+.orb-light{
+  width:13px;height:13px;
+  box-shadow:0 0 13px 6px #baffff,0 0 34px 15px #25cfff,0 0 65px 20px #6c64ff88;
+}
+.orb-label{
+  pointer-events:none;
+  text-shadow:0 0 10px #fff,0 0 25px #55efff,0 0 52px #8b67ff;
+  animation:aresEntityLabel 4.5s ease-in-out infinite;
+}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  filter:brightness(1.55) saturate(1.55);
+}
+body.thinking .orb:before{filter:drop-shadow(0 0 18px #75faff);animation-duration:3.5s,7s}
+body.listening .orb:after{filter:hue-rotate(35deg) brightness(1.3)}
+body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
+@keyframes aresEntityBreath{
+  0%,100%{border-radius:46% 54% 51% 49% / 49% 43% 57% 51%;transform:scale(.97) rotate(-3deg)}
+  33%{border-radius:55% 45% 43% 57% / 42% 57% 43% 58%;transform:scale(1.035) rotate(2deg)}
+  68%{border-radius:42% 58% 58% 42% / 56% 44% 56% 44%;transform:scale(1.01) rotate(-1deg)}
+}
+@keyframes aresEntityMembrane{
+  0%{border-radius:39% 61% 56% 44% / 57% 42% 58% 43%;transform:rotate(-18deg) scale(.96)}
+  100%{border-radius:61% 39% 43% 57% / 42% 59% 41% 58%;transform:rotate(22deg) scale(1.1)}
+}
+@keyframes aresEntitySurface{
+  0%{transform:rotate(-22deg) scale(.91);opacity:.55}
+  100%{transform:rotate(28deg) scale(1.08);opacity:1}
+}
+@keyframes aresEntityLabel{0%,100%{opacity:.9;filter:brightness(1)}50%{opacity:1;filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){
+ .orb,.orb:before,.orb:after,.orb-label{animation:none!important}
+}
+
+
+/* ARES_ENTITY_RENDER_FIX_V4 — явная DOM-сущность, без CSS mask */
+.orb-area{isolation:isolate;perspective:1000px;min-height:320px}
+.orb-area .orb{
+  position:relative!important;z-index:3!important;
+  width:clamp(176px,42vw,250px)!important;height:clamp(176px,42vw,250px)!important;
+  aspect-ratio:1/1;border-radius:50%;
+  overflow:visible!important;
+  background:
+    radial-gradient(circle at 34% 27%,#fff 0 1.4%,#d9ffff 2.8%,#7df8ff 6%,transparent 17%),
+    radial-gradient(ellipse at 38% 40%,#4dfaff 0%,#13b8ed 17%,#1458bd 38%,#101b59 61%,#030817 78%);
+  box-shadow:0 0 14px #c5ffff,0 0 34px #36eaff,0 0 78px #168cff,0 0 145px #644bff88,inset -24px -24px 42px #010615,inset 10px 8px 26px #d4ffff88;
+  animation:aresEntityCoreV4 6s ease-in-out infinite;
+}
+.orb-area .orb:before,.orb-area .orb:after{content:"";position:absolute;inset:-13%;border-radius:48% 52% 43% 57%/55% 42% 58% 45%;pointer-events:none}
+.orb-area .orb:before{
+  z-index:1;border:2px solid transparent;
+  background:conic-gradient(from 0deg,transparent 0 12%,#baffff 17%,#39dfff 21%,transparent 29% 42%,#b28aff 49%,transparent 57% 72%,#65faff 81%,transparent 90%) border-box;
+  -webkit-mask:none;mask:none;
+  filter:drop-shadow(0 0 9px #5ef4ff);
+  animation:aresEntityShellV4 10s linear infinite;
+}
+.orb-area .orb:after{
+  z-index:0;inset:8%;border:1px solid #b8ffff99;
+  background:radial-gradient(ellipse at 30% 26%,#fff9 0 1%,transparent 20%),conic-gradient(from 35deg,transparent,#42eaff77,transparent 34%,#9c69ff88,transparent 72%,#48eaff66);
+  box-shadow:inset 0 0 26px #67faffaa,0 0 25px #49dfff99;
+  animation:aresEntityVortexV4 7s ease-in-out infinite alternate;
+}
+.entity-filament{position:absolute;z-index:2;left:8%;top:22%;width:84%;height:56%;border:2px solid transparent;border-radius:50%;pointer-events:none;filter:drop-shadow(0 0 7px #65f6ff)}
+.filament-one{border-top-color:#caffff;border-bottom-color:#55dcff99;transform:rotate(34deg);animation:aresFilamentOneV4 8s linear infinite}
+.filament-two{border-left-color:#a9a0ff;border-right-color:#6bfaff;transform:rotate(-48deg) scale(.86);animation:aresFilamentTwoV4 11s linear infinite}
+.filament-three{left:18%;top:10%;width:64%;height:80%;border-left-color:#9afaff;border-right-color:#b78aff;animation:aresFilamentThreeV4 13s linear infinite}
+.orb-area .orb-light{z-index:5;top:18%;left:23%;width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 0 12px 6px #fff,0 0 32px 15px #65f4ff,0 0 60px 20px #916aff}
+.orb-area .orb-label{z-index:7;text-shadow:0 0 12px #fff,0 0 28px #4deaff,0 0 52px #9a6cff}
+@keyframes aresEntityCoreV4{0%,100%{transform:scale(.96) rotate(-3deg);border-radius:48% 52% 49% 51%/50% 44% 56% 50%}50%{transform:scale(1.045) rotate(3deg);border-radius:55% 45% 43% 57%/42% 58% 42% 58%}}
+@keyframes aresEntityShellV4{to{transform:rotate(360deg) scale(1.05)}}
+@keyframes aresEntityVortexV4{from{transform:rotate(-28deg) scale(.9);opacity:.55}to{transform:rotate(32deg) scale(1.08);opacity:1}}
+@keyframes aresFilamentOneV4{to{transform:rotate(394deg)}}
+@keyframes aresFilamentTwoV4{to{transform:rotate(-408deg) scale(.86)}}
+@keyframes aresFilamentThreeV4{to{transform:rotate(360deg)}}
+@media(max-width:600px){
+ .orb-area{width:100vw!important;height:320px!important;min-height:320px!important;max-height:none!important;margin-left:50%!important;transform:translateX(-50%)!important}
+ .orb-area .orb{width:176px!important;height:176px!important}
+}
+@media(prefers-reduced-motion:reduce){.orb-area .orb,.orb-area .orb:before,.orb-area .orb:after,.entity-filament{animation:none!important}}
+/* END ARES_ENTITY_RENDER_FIX_V4 */
+
+
+/* ARES_LIVING_CANVAS_V5 — самостоятельная процедурная космическая сущность */
+.scene{
+ background:
+  radial-gradient(ellipse at 50% 44%,#142c65 0%,#091632 36%,#030817 72%),
+  #020612!important;
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 20% 28%,#4c2b9b44 0%,transparent 34%),
+  radial-gradient(ellipse at 78% 35%,#087eaa33 0%,transparent 36%),
+  radial-gradient(ellipse at 52% 72%,#2746a044 0%,transparent 42%),
+  radial-gradient(ellipse at 50% 15%,#3767a733 0%,transparent 48%)!important;
+}
+.galaxy:before,.galaxy:after{
+ content:"";position:absolute;width:75vw;height:34vw;left:12%;top:24%;
+ border-radius:50%;filter:blur(42px);opacity:.28;transform:rotate(-28deg);
+ background:linear-gradient(90deg,transparent,#513b9d88,#1abbd477,transparent);
+ animation:aresNebulaDrift 24s ease-in-out infinite alternate;
+}
+.galaxy:after{left:28%;top:48%;opacity:.18;transform:rotate(32deg);animation-duration:31s;animation-direction:alternate-reverse}
+@keyframes aresNebulaDrift{from{translate:-4% -3%;scale:.92}to{translate:5% 4%;scale:1.12}}
+.orb-area.ares-living-stage{
+ width:min(94vw,620px)!important;height:min(70vw,510px)!important;
+ min-height:340px!important;max-height:54vh!important;
+ position:relative!important;display:grid;place-items:center;isolation:isolate;
+}
+#aresEntityCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.orb-area.ares-living-stage>.orb-label{position:relative;z-index:5;pointer-events:none;
+ font-size:clamp(17px,3vw,24px);letter-spacing:5px;color:#efffff;
+ text-shadow:0 0 12px #fff,0 0 28px #53eaff,0 0 55px #9a6cff;
+}
+.orb-area.ares-living-stage>.orb-label small{display:block;font-size:10px;letter-spacing:6px;margin-top:3px}
+.orb-area.ares-living-stage>.orb,.orb-area.ares-living-stage>.ring{display:none!important}
+@media(max-width:600px){
+ .orb-area.ares-living-stage{width:112vw!important;height:390px!important;min-height:390px!important;max-height:48vh!important;margin-left:50%!important;transform:translateX(-50%)!important}
+}
+@media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after{animation:none!important}}
+/* END ARES_LIVING_CANVAS_V5 */
+
+
+/* ARES TRUE DEEP SPACE BACKDROP V7 */
+.scene{z-index:-2;background:radial-gradient(ellipse at 50% 45%,#080d27 0%,#030611 54%,#010208 100%)!important}
+.scene:before{background:radial-gradient(ellipse at 18% 22%,#254f9638 0%,transparent 42%),radial-gradient(ellipse at 78% 24%,#63378b30 0%,transparent 38%),radial-gradient(ellipse at 56% 78%,#174b7430 0%,transparent 44%)!important;filter:blur(42px)!important}
+.scene:after{opacity:.035!important}
+.galaxy{background:radial-gradient(ellipse at 48% 42%,#18274a30 0%,transparent 66%)!important}
+.galaxy:before{opacity:.16!important;filter:blur(18px)!important}
+.galaxy:after{opacity:.12!important;filter:blur(14px)!important}
+#stars{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none!important}
+main.app{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after,.scene:before{animation:none!important}}
+
+/* ARES REAL NASA SPACE PHOTOGRAPHY BACKDROP V8 */
+.scene{
+ z-index:-2!important;
+ background-color:#02040b!important;
+ background-image:
+  linear-gradient(180deg,rgba(1,3,10,.48),rgba(2,5,16,.30) 48%,rgba(1,3,10,.62)),
+  url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/M81andM82_Wallpaper_desktop.png")!important;
+ background-position:center center!important;
+ background-size:cover!important;
+ background-repeat:no-repeat!important;
+}
+.scene:before{
+ content:""!important;position:absolute!important;inset:0!important;
+ background-image:url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/CepheusC_CepheusB_Spitzer_desktop.png")!important;
+ background-position:center 42%!important;background-size:cover!important;background-repeat:no-repeat!important;
+ opacity:.24!important;mix-blend-mode:screen!important;filter:saturate(.82) contrast(1.08)!important;
+}
+.scene:after{
+ content:""!important;position:absolute!important;inset:0!important;
+ background:radial-gradient(ellipse at 50% 46%,transparent 0%,rgba(1,3,10,.12) 48%,rgba(1,2,8,.72) 100%)!important;
+ opacity:1!important;pointer-events:none!important;
+}
+#stars{display:none!important}
+@media(max-width:700px){
+ .scene{background-image:linear-gradient(180deg,rgba(1,3,10,.40),rgba(2,5,16,.24) 48%,rgba(1,3,10,.62)),url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/M81andM82_Wallpaper_mobile.png")!important}
+ .scene:before{background-image:url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/CepheusC_CepheusB_Spitzer_mobile.png")!important;background-position:center center!important;opacity:.22!important}
+}
+
+/* ARES IRIDESCENT CORE WORDMARK — rare aurora-metal finish */
+.orb-label{
+  color:#fff!important;
+  background:linear-gradient(112deg,#fff4c2 0%,#ffd477 17%,#fff 31%,#b7fff5 47%,#83cfff 62%,#d6a6ff 79%,#fff0c9 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  text-shadow:0 0 7px #fff8,0 0 18px #8cecffcc,0 0 34px #a77bff99,0 0 52px #ffc86a66!important;
+  filter:drop-shadow(0 0 9px #8cecff88);
+}
+.orb-label small{
+  background:linear-gradient(90deg,#ffe6a1,#a9fff5 48%,#d5a5ff)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  text-shadow:0 0 12px #9ceeffaa!important;
 }
 </style>
 </head>
@@ -251,6 +1686,7 @@ body.thinking .state,body.listening .state,body.speaking .state{border-color:rgb
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
  <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
  <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
+ <div class="filehint" id="privacyHint" style="display:block">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация ещё не подключена.</div>
  <div class="options">
   <label class="option">
    <span>◈</span>Память ARES
