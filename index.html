@@ -1994,6 +1994,45 @@ footer{flex:0 0 auto;padding:7px 0 0;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.chat{scroll-behavior:auto}}
 
+
+ 
+/* ARES NEON SPECTRUM V2 — adaptive technicolor energy interface */
+:root{color-scheme:dark}
+body{background:#030511;color:#effcff}
+.scene{background:radial-gradient(ellipse at 18% 22%,rgba(0,245,255,.16),transparent 38%),radial-gradient(ellipse at 82% 28%,rgba(174,49,255,.19),transparent 40%),radial-gradient(ellipse at 52% 82%,rgba(255,43,151,.12),transparent 43%),#02040e}
+.galaxy{background:radial-gradient(ellipse at 22% 35%,rgba(0,238,255,.13),transparent 44%),radial-gradient(ellipse at 78% 42%,rgba(179,55,255,.16),transparent 46%),radial-gradient(ellipse at 50% 88%,rgba(255,55,163,.10),transparent 42%)}
+.earth{border-top-color:#8afcff;box-shadow:0 -8px 45px rgba(0,246,255,.75),0 -35px 110px rgba(139,57,255,.35)}
+.brand{background:linear-gradient(100deg,#fff 0%,#8bffff 22%,#8a9dff 48%,#ed8cff 72%,#fff0a8 100%);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 25px rgba(75,224,255,.34),0 0 48px rgba(188,82,255,.22)}
+.brand small{color:#a7eaff;text-shadow:0 0 12px rgba(0,230,255,.55)}
+.chip{border-color:rgba(95,236,255,.55);background:linear-gradient(120deg,rgba(5,25,43,.9),rgba(25,11,48,.84));box-shadow:0 0 18px rgba(0,230,255,.15),inset 0 0 14px rgba(165,85,255,.08)}
+.hero .ares-living-stage{isolation:isolate;filter:drop-shadow(0 0 20px rgba(0,231,255,.2))}
+#aresEntityCanvas{filter:hue-rotate(43deg) saturate(1.7) contrast(1.08);animation:aresSpectrum 14s linear infinite}
+.orb-area:before{content:"";position:absolute;inset:5%;border-radius:50%;border:1px solid rgba(89,255,239,.5);box-shadow:0 0 22px rgba(0,255,238,.3),inset 0 0 25px rgba(141,77,255,.16);pointer-events:none;animation:aresOrbitGlow 5s ease-in-out infinite alternate}
+.orb-area:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,rgba(0,255,236,.16) 23%,transparent 29% 48%,rgba(206,77,255,.2) 54%,transparent 61% 78%,rgba(255,82,173,.14) 84%,transparent 91%);mask:radial-gradient(circle,transparent 54%,#000 55%,#000 57%,transparent 59%);-webkit-mask:radial-gradient(circle,transparent 54%,#000 55%,#000 57%,transparent 59%);pointer-events:none;animation:aresRingSpin 18s linear infinite}
+.orb-label{text-shadow:0 0 12px #fff,0 0 28px #00f5ff,0 0 48px #bd54ff}
+.tagline{color:#b6faff;text-shadow:0 0 14px rgba(0,245,255,.7),0 0 24px rgba(186,78,255,.35)}
+.state{border-color:rgba(0,247,232,.62);background:linear-gradient(105deg,rgba(0,37,48,.88),rgba(31,12,55,.86),rgba(45,10,40,.75));box-shadow:0 0 24px rgba(0,238,255,.2),0 0 38px rgba(183,64,255,.12),inset 0 0 18px rgba(0,255,224,.08);color:#9dfff6}
+.bars i{background:linear-gradient(180deg,#fff,#00f5d4 45%,#9a70ff);box-shadow:0 0 10px #00f5e1}
+.chat{border-color:rgba(94,219,255,.28);background:linear-gradient(145deg,rgba(3,18,37,.82),rgba(23,9,43,.78));box-shadow:inset 0 0 34px rgba(0,230,255,.055),0 0 26px rgba(145,62,255,.09)}
+.msg{border-color:rgba(77,226,255,.4);background:linear-gradient(112deg,rgba(3,35,53,.94),rgba(26,17,62,.93));box-shadow:0 0 20px rgba(0,219,255,.09),inset 0 0 18px rgba(174,78,255,.06)}
+.msg.user{border-color:rgba(255,105,203,.45);background:linear-gradient(110deg,rgba(48,22,70,.95),rgba(14,47,70,.95));box-shadow:0 0 18px rgba(255,74,186,.1)}
+.avatar{border-color:#79fff0;background:radial-gradient(circle at 30% 25%,#8afff4,#6045c9 55%,#10152d);box-shadow:0 0 16px rgba(0,255,226,.4)}
+.panel{border-color:rgba(98,222,255,.48);background:linear-gradient(120deg,rgba(4,24,43,.94),rgba(28,11,49,.94));box-shadow:0 0 28px rgba(0,218,255,.13),0 0 42px rgba(183,63,255,.09),inset 0 0 25px rgba(0,255,222,.055)}
+.inputbox{border-color:rgba(0,240,229,.72);background:rgba(2,12,28,.94);box-shadow:inset 0 0 18px rgba(0,231,255,.12),0 0 14px rgba(0,229,255,.13)}
+.inputbox span,.filebtn{color:#8ffff3;text-shadow:0 0 13px #00eddb}
+.send,.mic{background:radial-gradient(circle at 30% 22%,#fff,#55fff0 16%,#8c55ff 56%,#18245d 100%);box-shadow:0 0 20px rgba(0,241,255,.42),0 0 34px rgba(181,74,255,.23),inset 0 0 12px rgba(255,255,255,.72)}
+.mic{background:radial-gradient(circle at 30% 22%,#dfffff,#00bfc8 24%,#5429a8 72%,#10142d);border-color:#78fff2}
+.mic.active{background:radial-gradient(circle,#fff,#ff75cf 24%,#9d2cff 75%);box-shadow:0 0 28px #ff58ca}
+.option{border-color:rgba(102,218,255,.4);background:linear-gradient(110deg,rgba(5,30,48,.94),rgba(31,14,55,.92));box-shadow:0 0 14px rgba(0,223,255,.08)}
+.option span{color:#7dfff1;text-shadow:0 0 12px rgba(0,255,231,.7)}
+.option input{accent-color:#00eadc}
+.option input:checked{background:#08dcca;box-shadow:0 0 15px rgba(0,255,224,.55)}
+footer{color:#b5caff;text-shadow:0 0 12px rgba(0,240,255,.45)}
+@keyframes aresSpectrum{0%,100%{filter:hue-rotate(20deg) saturate(1.65) contrast(1.08)}50%{filter:hue-rotate(72deg) saturate(1.9) contrast(1.12)}}
+@keyframes aresOrbitGlow{from{opacity:.42;transform:scale(.985) rotate(-8deg)}to{opacity:.95;transform:scale(1.015) rotate(8deg)}}
+@keyframes aresRingSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#aresEntityCanvas,.orb-area:before,.orb-area:after{animation:none}}
+
 </style>
 </head>
 <body>
