@@ -2440,17 +2440,26 @@ const identityReady = (async()=>{
 })();
 
 /* Настройки */
-// По умолчанию память включена, но сохраняем выбор пользователя между посещениями.
-memory.checked = localStorage.getItem("ares_memory_allowed_v2") !== "false";
+// По умолчанию память включена. Если хранилище браузера недоступно
+// (например, в ограниченном приватном режиме), интерфейс продолжает работать.
+try {
+  memory.checked = localStorage.getItem("ares_memory_allowed_v2") !== "false";
+} catch (e) {
+  memory.checked = true;
+}
 
-voice.checked =
-  localStorage.getItem("ares_voice_allowed") !== "false";
+try {
+  voice.checked = localStorage.getItem("ares_voice_allowed") !== "false";
+} catch (e) {
+  voice.checked = true;
+}
 
 function memoryUpdate() {
-  localStorage.setItem(
-    "ares_memory_allowed_v2",
-    String(memory.checked)
-  );
+  try {
+    localStorage.setItem("ares_memory_allowed_v2", String(memory.checked));
+  } catch (e) {
+    console.warn("ARES: browser storage unavailable; memory preference is temporary.");
+  }
 
   memoryStatus.textContent = memory.checked
     ? "☁ ПАМЯТЬ: АКТИВНА"
