@@ -1554,6 +1554,20 @@ body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
 }
 .galaxy:after{left:28%;top:48%;opacity:.18;transform:rotate(32deg);animation-duration:31s;animation-direction:alternate-reverse}
 @keyframes aresNebulaDrift{from{translate:-4% -3%;scale:.92}to{translate:5% 4%;scale:1.12}}
+.ares-living-stage{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.ares-living-stage:focus-visible{filter:drop-shadow(0 0 18px rgba(139,255,225,.65))}
+.ares-living-stage:before,.ares-living-stage:after{
+ content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;border:1px solid rgba(135,255,231,0);border-radius:50%;
+ transform:translate(-50%,-50%) scale(.72);pointer-events:none;z-index:1;opacity:0
+}
+.ares-living-stage.energy-pulse:before{animation:aresTouchPulse 1.15s ease-out}
+.ares-living-stage.energy-pulse:after{animation:aresTouchPulse 1.15s .16s ease-out}
+@keyframes aresTouchPulse{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.72);border-color:rgba(143,255,229,.0);box-shadow:0 0 0 rgba(112,255,226,0)}
+ 18%{opacity:.9;border-color:rgba(143,255,229,.8);box-shadow:0 0 22px rgba(112,255,226,.5),inset 0 0 18px rgba(173,128,255,.2)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(2.05);border-color:rgba(185,145,255,0);box-shadow:0 0 55px rgba(112,255,226,0)}
+}
+@media(prefers-reduced-motion:reduce){.ares-living-stage.energy-pulse:before,.ares-living-stage.energy-pulse:after{animation:none;opacity:0}}
 .orb-area.ares-living-stage{
  width:min(94vw,620px)!important;height:min(70vw,510px)!important;
  min-height:340px!important;max-height:54vh!important;
@@ -1801,7 +1815,7 @@ body.thinking .ares-living-stage,body.listening .ares-living-stage,body.speaking
 </header>
 
 <section class="hero">
- <div class="orb-area ares-living-stage">
+ <div class="orb-area ares-living-stage" id="aresTouchCore" role="button" tabindex="0" aria-label="Коснуться энергетического ядра ARES">
   <canvas id="aresEntityCanvas" aria-label="Живое энергетическое ядро ARES"></canvas>
   <div class="orb-label">ARES<small>AI</small></div>
  </div>
@@ -2615,6 +2629,25 @@ document.getElementById("newChat").addEventListener("click", async () => {
  resize();window.addEventListener("resize",resize,{passive:true});requestAnimationFrame(draw);
 })();</script>
 
+<script>
+/* ARES_TOUCH_RESONANCE_V1 — tactile energy response */
+(()=>{
+ const core=document.getElementById("aresTouchCore");
+ if(!core)return;
+ let reset;
+ function pulse(){
+  core.classList.remove("energy-pulse");
+  void core.offsetWidth;
+  core.classList.add("energy-pulse");
+  clearTimeout(reset);
+  reset=setTimeout(()=>core.classList.remove("energy-pulse"),1450);
+ }
+ core.addEventListener("click",pulse);
+ core.addEventListener("keydown",event=>{
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();pulse();}
+ });
+})();
+</script>
 </body>
 </html>
 
