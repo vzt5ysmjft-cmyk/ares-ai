@@ -1031,6 +1031,87 @@ header,.state,.chat,.voice-dock,.panel{
  header,.state,.chat,.voice-dock,.panel,.msg{animation:none!important}
 }
 
+
+/* ARES — реалистичная космическая сфера: финальный визуальный слой */
+.orb{
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 29% 21%,#fff8ff 0%,#f1d9ff 1.8%,#bb8cff 5%,transparent 17%),
+    radial-gradient(ellipse at 35% 31%,#f0c4ff 0%,#a65cff 12%,#54228f 29%,transparent 52%),
+    radial-gradient(ellipse at 68% 68%,#160d37 0%,#09091f 34%,transparent 66%),
+    radial-gradient(circle at 50% 50%,#44206f 0%,#211044 47%,#08091c 76%,#020511 100%);
+  border:1px solid #e6c6ffb8;
+  box-shadow:
+    0 0 10px #f4d9ff,
+    0 0 30px #d08aff,
+    0 0 75px #9d43e8,
+    0 0 145px #6421b899,
+    inset 10px 8px 24px #fff2ff66,
+    inset -24px -28px 42px #02030dcc,
+    inset 0 0 35px #c26aff55;
+  animation:aresRealOrb 6.5s ease-in-out infinite;
+}
+.orb:before{
+  content:"";
+  position:absolute;
+  inset:-4%;
+  border:0;
+  border-radius:50%;
+  background:
+    repeating-conic-gradient(from 18deg at 48% 49%,
+      transparent 0deg 7deg,#f0caff12 8deg 9deg,transparent 11deg 19deg),
+    radial-gradient(ellipse at 23% 38%,#fff4ff55 0%,#d99cff22 13%,transparent 32%),
+    radial-gradient(ellipse at 70% 66%,#020316aa 0%,transparent 43%),
+    linear-gradient(128deg,transparent 26%,#f0caff20 43%,transparent 58%);
+  mix-blend-mode:screen;
+  opacity:.8;
+  filter:blur(1px);
+  animation:aresSurfaceFlow 28s linear infinite;
+}
+.orb:after{
+  content:"";
+  position:absolute;
+  inset:5%;
+  border:1px solid #f1d8ff55;
+  border-radius:50%;
+  box-shadow:inset 0 0 28px #d18aff44,0 0 22px #c17aff22;
+  background:radial-gradient(ellipse at 31% 23%,#fff8ff22,transparent 34%);
+  animation:aresInnerGlow 7s ease-in-out infinite alternate;
+}
+.orb-light{
+  z-index:3;
+  top:15%;
+  left:20%;
+  width:10px;
+  height:10px;
+  background:#fff;
+  box-shadow:0 0 7px 4px #fff,0 0 20px 10px #e7b5ff,0 0 42px 18px #a84cff99;
+}
+.ring{
+  border-color:#e4c2ff;
+  box-shadow:0 0 12px #f0caff,0 0 28px #a94cff99,0 0 48px #6b2ab855;
+}
+.ring.r2{border-color:#fff0ff}
+.ring.r3{border-color:#d6b1ff88}
+.ring.r4{border-color:#f5d6ff55}
+.ring:before,.ring:after{
+  background:#fff;
+  box-shadow:0 0 9px 4px #f5d9ff,0 0 22px 8px #b65cff;
+}
+@keyframes aresRealOrb{
+  0%,100%{transform:scale(.985);filter:brightness(.96) saturate(1.05)}
+  50%{transform:scale(1.025);filter:brightness(1.16) saturate(1.22)}
+}
+@keyframes aresSurfaceFlow{to{transform:rotate(360deg)}}
+@keyframes aresInnerGlow{from{opacity:.42;transform:scale(.98)}to{opacity:.9;transform:scale(1.02)}}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation:aresRealOrb 2.4s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .orb,.orb:before,.orb:after{animation:none!important}
+}
+
 </style>
 </head>
 <body>
