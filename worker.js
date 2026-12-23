@@ -332,14 +332,33 @@ export default {
     }
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
+      // Early request-size guard: reject oversized payloads before parsing or AI work.
       const contentType=request.headers.get("content-type")||"";
+      const maxRequestBytes=contentType.includes("multipart/form-data")?11*1024*1024:256*1024;
+      const declaredLength=Number(request.headers.get("content-length")||0);
+      if(declaredLength>maxRequestBytes) return json({error:"Запрос слишком большой. Для файлов действует лимит 10 МБ."},413);
+
+      // Best-effort per-IP rate limit to protect shared AI capacity from accidental loops and abuse.
+      // Cloudflare supplies CF-Connecting-IP at the edge; only a one-way digest is stored in KV.
+      const sourceIp=request.headers.get("CF-Connecting-IP")||"unknown";
+      const ipDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sourceIp));
+      const ipKey=[...new Uint8Array(ipDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,32);
+      const rateKey="rate:chat:"+ipKey+":"+Math.floor(Date.now()/60000);
+      try {
+        const used=Number(await env.ARES_MEMORY.get(rateKey)||0);
+        if(used>=30) return json({error:"Слишком много запросов. Подожди минуту и попробуй снова."},429);
+        await env.ARES_MEMORY.put(rateKey,String(used+1),{expirationTtl:120});
+      } catch(rateError) {
+        console.error("ARES rate limit storage unavailable:",rateError);
+      }
+
       let body,file=null;
       if(contentType.includes("multipart/form-data")){
         const form=await request.formData();
         body={message:form.get("message")||"",clientId:form.get("clientId"),memoryEnabled:form.get("memoryEnabled")==="true",documentContext:form.get("documentContext")||""};
         const uploaded=form.get("file");
         if(uploaded&&typeof uploaded.arrayBuffer==="function"&&uploaded.size>0) file=uploaded;
-      } else body=await request.json();
+      } else {\n        const rawBody=await request.text();\n        if(new TextEncoder().encode(rawBody).length>maxRequestBytes) return json({error:"Запрос слишком большой."},413);\n        try { body=JSON.parse(rawBody); } catch(parseError) { return json({error:"Некорректный JSON запроса."},400); }\n      }\n      if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"Некорректный формат запроса."},400);
       const memoryEnabled=body.memoryEnabled===true;
       const clientId=body.clientId;
       if(memoryEnabled&&(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId))) return json({error:"Некорректный ID памяти"},400);
