@@ -227,6 +227,9 @@ function buildProjectDailyReport(tasks,snapshots,now=new Date()) {
     const blocked=open.filter(task=>String(task.blocker||"").trim());
     const noNext=open.filter(task=>!String(task.nextStep||"").trim());
     const stale=open.filter(task=>task.updatedAt&&Number.isFinite(Date.parse(task.updatedAt))&&now.getTime()-Date.parse(task.updatedAt)>7*86400000);
+    const knownActivity=open.filter(task=>task.updatedAt&&Number.isFinite(Date.parse(task.updatedAt)));
+    const projectStagnant=open.length>0&&knownActivity.length===open.length&&stale.length===open.length;
+    const projectActivityUnknown=open.length>0&&knownActivity.length===0;
     const projectSnapshots=(Array.isArray(snapshots)?snapshots:[]).filter(item=>item&&String(item.project||"").toLocaleLowerCase("ru")===key).slice(-2);
     const changes=[];
     if(projectSnapshots.length===2){
@@ -238,6 +241,9 @@ function buildProjectDailyReport(tasks,snapshots,now=new Date()) {
           if(old.status!==task.status) changes.push("«"+task.title+"»: "+old.status+" → "+task.status);
           if(old.dueDate!==task.dueDate) changes.push("«"+task.title+"»: срок "+(old.dueDate||"не задан")+" → "+(task.dueDate||"не задан"));
           if(old.progress!==task.progress&&task.progress!==null&&task.progress!==undefined) changes.push("«"+task.title+"»: явно указанная готовность "+task.progress+"%");
+          if(old.nextStep!==task.nextStep) changes.push("«"+task.title+"»: изменён следующий шаг");
+          if(old.blocker!==task.blocker) changes.push("«"+task.title+"»: изменена запись о блокере");
+          if(old.priority!==task.priority) changes.push("«"+task.title+"»: изменён приоритет "+old.priority+" → "+task.priority);
         }
       }
       const afterIds=new Set(projectSnapshots[1].tasks.map(task=>task.id));
@@ -250,6 +256,12 @@ function buildProjectDailyReport(tasks,snapshots,now=new Date()) {
     if(dueSoon.length) lines.push("Срок в ближайшие 7 дней: "+dueSoon.map(task=>task.title+" — "+task.dueDate).join("; "));
     if(blocked.length) lines.push("Блокеры: "+blocked.map(task=>task.title+" — "+String(task.blocker).slice(0,180)).join("; "));
     if(stale.length) lines.push("Нет обновлений более 7 дней: "+stale.map(task=>task.title).join("; "));
+    if(projectStagnant){
+      lines.push("СИГНАЛ ЗАСТОЯ: у всех открытых задач дата последнего изменения старше 7 дней. Это признак отсутствия зафиксированных обновлений, а не доказательство, что работа фактически не ведётся.");
+      lines.push("Предлагаемый план разблокировки: 1) уточнить фактическое состояние каждой открытой задачи; 2) выбрать одну ближайшую задачу с наибольшим влиянием на результат; 3) записать конкретный следующий шаг и внешнюю зависимость, если пользователь их сообщит; 4) согласовать новый срок только после проверки реальной загрузки.");
+    } else if(projectActivityUnknown){
+      lines.push("ДИНАМИКА НЕИЗВЕСТНА: у открытых задач нет пригодных дат обновления. Нельзя достоверно определить застой; сначала нужно уточнить фактическое состояние.");
+    }
     if(noNext.length) lines.push("Нет записанного следующего шага: "+noNext.map(task=>task.title).join("; "));
     if(changes.length) lines.push("Изменения между двумя последними контрольными точками: "+changes.slice(0,8).join("; "));
     else lines.push("Изменения между двумя последними контрольными точками: нет данных о новых изменениях.");
@@ -806,7 +818,7 @@ export default {
         {role:"system",content:"ПЛАНИРОВАНИЕ ЭТАПОВ И КОНТРОЛЬНЫХ ТОЧЕК:\\n"+(executionPlanContext||"Нет проектов с явно заданными задачами.")+"\\nКогда пользователь спрашивает «что дальше?» или обсуждает ход проекта, предложи одну-две готовые к старту задачи и объясни, почему они доступны. Не называй их следующим обязательным этапом, если зависимости не заданы. Завершённые задачи можно считать контрольными точками только в смысле уже зафиксированных результатов; не создавай вымышленные этапы, проценты, сроки или даты. Если зависимостей нет, прямо отмечай, что порядок не определён. Для полного свежего плана сначала вызови task_manager action=list. Не меняй задачи, связи, сроки или статусы без прямой просьбы; при неоднозначности уточни."},
         {role:"system",content:"ДИАГНОСТИКА ПРОЕКТОВ И СРАВНЕНИЕ ВАРИАНТОВ:\\nИспользуй диагностические сведения из плана проекта, чтобы замечать конкретные пробелы: отсутствующее следующее действие, срок, незавершённую зависимость или записанный блокер. Разделяй реальный риск и просто неполноту данных: отсутствие срока само по себе не означает просрочку, отсутствие зависимости не означает ошибочный порядок. Не выдумывай цель проекта, ресурсы, бюджет, сроки или причины. Если пользователь просит оценить проект, назови 1–3 наиболее существенных слабых места, объясни последствия и предложи практичные способы проверки или устранения. При выборе стратегии сравнивай минимум два реалистичных пути и вариант ничего не менять, когда это уместно; используй одинаковые критерии: достижение цели, время, стоимость/ресурсы, риски, обратимость и необходимые предпосылки. Отделяй факты от оценок, явно указывай неизвестные данные и не выдавай качественные оценки за расчёты. Не выбирай за пользователя необратимый вариант: дай аргументированную рекомендацию и условие, при котором альтернативный путь лучше. Если данных мало, сначала задай один ключевой вопрос."},
         {role:"system",content:"ПОСЛЕДНИЙ ЕЖЕДНЕВНЫЙ ОБЗОР ПРОЕКТОВ (автоматически сформирован по сохранённым данным):\\n"+(savedGoalReport||"Ежедневный обзор ещё не сформирован. Если пользователь просит статус, получи свежий список задач.")+"\\nИспользуй отчёт как вспомогательную сводку; текущий статус перепроверь через task_manager action=list. Не выдавай кандидатов на следующий шаг за назначенные задачи."},
-        {role:"system",content:"ИСТОРИЯ КОНТРОЛЬНЫХ ТОЧЕК ПО ПРОЕКТАМ:\\n"+(goalSnapshotContext||"История контрольных точек пока пуста.")+"\\nСравнивай только реально сохранённые снимки; не делай вывод о скорости прогресса без достаточного числа точек и сопоставимого интервала."},
+        {role:"system",content:"ИСТОРИЯ КОНТРОЛЬНЫХ ТОЧЕК ПО ПРОЕКТАМ:\\n"+(goalSnapshotContext||"История контрольных точек пока пуста.")+"\\nСравнивай только реально сохранённые снимки; не делай вывод о скорости прогресса без достаточного числа точек и сопоставимого интервала. При сигнале застоя сначала проверь свежий список задач, затем выясни фактическое состояние и предложи конкретный план разблокировки. Не объявляй работу остановленной только из-за отсутствия обновлений: это сигнал по данным, а не доказательство. Не меняй статусы, сроки, приоритеты или следующие шаги без прямой просьбы пользователя."},
         {role:"system",content:"СВОДКА ДОЛГОСРОЧНЫХ ЦЕЛЕЙ И ДИНАМИКИ:\\n"+(goalTrackingContext||"Нет проектов с явно заданными задачами.")+"\\nИспользуй только как предварительную сводку; для полного актуального статуса сначала получи свежий список задач."},
         {role:"system",content:"ДОЛГОСРОЧНЫЕ ЦЕЛИ И КОНТРОЛЬ ОТКЛОНЕНИЙ:\\nИспользуй блок отслеживания целей как сводку по явно сохранённым задачам и фактам. Не путай долю задач со статусом done с процентом готовности проекта. Проценты progress учитывай только если они прямо сообщены пользователем; не усредняй их без согласованной методики. Не изображай динамику, темп или тренд без исторических снимков. Отклонением от плана называй только проверяемое расхождение с явно записанными сроками или зависимостями; если сроков/связей/критериев результата нет, называй это недостатком исходных данных, а не срывом. При запросе на обзор цели, прогресса или долгосрочного статуса сначала вызови task_manager action=list для свежего полного списка и затем обнови оценку. Если видишь риск, объясни основание и предложи 1–2 реалистичных корректировки, включая сохранение текущего плана, когда это уместно. Не меняй автоматически задачи, проценты, сроки, приоритеты или зависимости. Для корректировки сначала предложи конкретное изменение и получи согласие; выполнять можно только после прямой просьбы пользователя и при однозначной задаче."},
         {role:"system",content:"АНАЛИЗ РИСКОВ И СРОКОВ ПО ПРОЕКТАМ (расчёт только по сохранённым данным):\n"+projectRiskContext+"\nПравила: заранее и спокойно обращай внимание на конкретные просрочки, сроки сегодня/в ближайшие 7 дней, явно записанные блокеры и задачи без обновления более 7 дней. Совпадение сроков нескольких задач одного проекта называй возможной нагрузкой/необходимостью проверить последовательность, но не утверждай реальный конфликт ресурсов без данных. Не вычисляй проценты прогресса и не придумывай причины задержек. Не меняй задачи автоматически. Если риск существенен, кратко объясни его и предложи пользователю согласовать следующий шаг или изменение срока. Для полного свежего анализа сначала вызови task_manager action=list."},
@@ -979,7 +991,7 @@ export default {
                 const projects=[...new Set(currentTasks.map(task=>String(task.project||"").trim()).filter(Boolean))];
                 for(const project of projects){
                   const projectTasks=currentTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
-                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:task.progressExplicit===true&&Number.isInteger(task.progress)?task.progress:null,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[]}));
+                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:task.progressExplicit===true&&Number.isInteger(task.progress)?task.progress:null,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[],nextStep:String(task.nextStep||""),blocker:String(task.blocker||""),priority:task.priority||"normal",updatedAt:task.updatedAt||null}));
                   const fingerprint=JSON.stringify(snapshotTasks);
                   const last=[...snapshots].reverse().find(item=>item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
                   if(last&&last.fingerprint===fingerprint) continue;
