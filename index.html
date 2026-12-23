@@ -2293,16 +2293,41 @@ fileInput.addEventListener("change",()=>{
 });
 
 const key = "ares_client_id";
-let clientId = localStorage.getItem(key);
-
-if (!clientId) {
-  clientId = (window.crypto && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : "ares-" + Date.now();
-
-  localStorage.setItem(key, clientId);
-}
-const localChatKey = "ares_chat_ui_v1:" + clientId;
+let clientId = "";
+let localChatKey = "";
+// Резервная копия идентификатора в IndexedDB помогает сохранить профиль,
+// если Safari очистил localStorage, но оставил базу сайта.
+const identityReady = (async()=>{
+  const openIdentityDB=()=>new Promise((resolve,reject)=>{
+    if(!("indexedDB" in window)) return reject(new Error("IndexedDB недоступна"));
+    const request=indexedDB.open("ares_identity_v1",1);
+    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("profile")) request.result.createObjectStore("profile");};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+  const readIdentity=db=>new Promise((resolve,reject)=>{
+    const request=db.transaction("profile","readonly").objectStore("profile").get("clientId");
+    request.onsuccess=()=>resolve(request.result||"");
+    request.onerror=()=>reject(request.error);
+  });
+  const saveIdentity=(db,value)=>new Promise((resolve,reject)=>{
+    const request=db.transaction("profile","readwrite").objectStore("profile").put(value,"clientId");
+    request.onsuccess=()=>resolve();
+    request.onerror=()=>reject(request.error);
+  });
+  let localId="";
+  try{localId=localStorage.getItem(key)||"";}catch(e){}
+  let db=null;
+  try{db=await openIdentityDB();}catch(e){}
+  let savedId="";
+  if(db){try{savedId=await readIdentity(db);}catch(e){}}
+  clientId=localId||savedId||((window.crypto&&crypto.randomUUID)?crypto.randomUUID():"ares-"+Date.now());
+  try{localStorage.setItem(key,clientId);}catch(e){}
+  if(db){try{await saveIdentity(db,clientId);}catch(e){}}
+  localChatKey="ares_chat_ui_v1:"+clientId;
+  if(db) db.close();
+  return clientId;
+})();
 
 /* Настройки */
 // По умолчанию память включена, но сохраняем выбор пользователя между посещениями.
@@ -2517,6 +2542,7 @@ async function speak(t) {
 
 /* Отправка сообщения */
 async function sendMessage() {
+  await identityReady;
   const message = input.value.trim();
   const file = fileInput.files && fileInput.files[0];
 
