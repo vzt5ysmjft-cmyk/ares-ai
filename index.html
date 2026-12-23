@@ -570,6 +570,98 @@ footer{padding:12px 0 2px}
 
 
 
+
+
+/* ARES Cosmic Space — объёмная космическая сцена */
+.scene{
+ background:
+  radial-gradient(ellipse at 50% 32%,#174b7d 0%,#0a2548 30%,#030d20 66%,#01040d 100%);
+}
+.scene:before{
+ content:"";position:absolute;inset:-12%;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 18% 28%,#1677c52b 0%,transparent 34%),
+  radial-gradient(ellipse at 78% 22%,#2456a52b 0%,transparent 30%),
+  radial-gradient(ellipse at 52% 62%,#087db52b 0%,transparent 42%),
+  radial-gradient(ellipse at 50% 5%,#8ddfff12 0%,transparent 48%);
+ filter:blur(24px);
+}
+.scene:after{
+ content:"";position:absolute;left:-30%;right:-30%;bottom:-22%;height:62%;
+ pointer-events:none;transform:perspective(420px) rotateX(66deg);
+ transform-origin:center top;
+ background-image:
+  linear-gradient(#42baff18 1px,transparent 1px),
+  linear-gradient(90deg,#42baff18 1px,transparent 1px);
+ background-size:54px 42px;
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 72%,transparent 100%);
+ opacity:.52;
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 50% 15%,#4a8fcb28,transparent 55%),
+  radial-gradient(ellipse at 15% 50%,#12529b22,transparent 45%),
+  radial-gradient(ellipse at 88% 60%,#2367a51b,transparent 38%);
+}
+.earth{
+ background:
+  radial-gradient(ellipse at 50% 0%,#69d9ff44 0%,transparent 8%),
+  radial-gradient(ellipse at 24% 28%,#1675b955 0%,transparent 22%),
+  radial-gradient(ellipse at 70% 35%,#0b477e 0%,transparent 30%),
+  radial-gradient(ellipse at 50% 0%,#0b5795 0%,#082d58 15%,#061a37 40%,#020817 75%);
+ border-top:2px solid #65d8ff;
+ box-shadow:0 -8px 40px #168cff,0 -35px 100px #087bff66,0 -75px 150px #087bff22;
+}
+.earth:after{
+ content:"";position:absolute;inset:8px 4% auto;height:38%;
+ border-radius:50%;
+ background:linear-gradient(180deg,#b8f5ff16,transparent 72%);
+ filter:blur(18px);
+}
+.orb-area{
+ perspective:1000px;
+ transform-style:preserve-3d;
+}
+.orb-area:before{
+ content:"";position:absolute;z-index:0;left:13%;right:13%;bottom:3%;
+ height:18%;border-radius:50%;
+ background:radial-gradient(ellipse,#32caff48 0%,#087bff20 42%,transparent 74%);
+ filter:blur(12px);
+ transform:rotateX(68deg) translateZ(-24px);
+}
+.orb-area:after{
+ content:"";position:absolute;z-index:0;left:25%;right:25%;bottom:7%;
+ height:8%;border-radius:50%;
+ border:1px solid #53d8ff55;
+ box-shadow:0 0 18px #138fff55,inset 0 0 15px #138fff22;
+ transform:rotateX(72deg) translateZ(-35px);
+}
+.panel,.voice-dock,.state,.msg{
+ backdrop-filter:blur(18px) saturate(135%);
+ -webkit-backdrop-filter:blur(18px) saturate(135%);
+}
+.panel{
+ background:linear-gradient(145deg,#0b2a49e8 0%,#06172feF 52%,#020d20f2 100%);
+ border-top-color:#9beaffbb;
+ box-shadow:0 18px 48px #0009,0 0 28px #087bff44,inset 0 1px 0 #d5f8ff30,inset 0 -12px 28px #01081788;
+}
+.voice-dock{
+ background:linear-gradient(145deg,#0b3154e8,#04162ff0 72%);
+ box-shadow:0 14px 36px #0008,0 0 28px #087bff44,inset 0 1px 0 #d5f8ff30,inset 0 -8px 20px #01081788;
+}
+.msg{
+ background:linear-gradient(135deg,#0b2c4beF,#06172feF);
+ box-shadow:0 10px 24px #0006,0 0 16px #087bff2b,inset 0 1px 0 #d5f8ff20;
+}
+@media(max-width:600px){
+ .scene:after{background-size:38px 32px;opacity:.38;bottom:-26%;height:55%}
+ .orb-area{perspective:800px}
+ .panel,.voice-dock,.state,.msg{-webkit-backdrop-filter:blur(14px) saturate(125%);backdrop-filter:blur(14px) saturate(125%)}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene:before,.scene:after{animation:none!important}
+}
+
 </style>
 </head>
 <body>
