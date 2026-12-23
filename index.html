@@ -2144,6 +2144,13 @@ html,body{background:#080b12!important;color:#e5e9f0!important}
 button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px solid #c1ccda!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+
+/* ARES VOICE BUTTON POSITION — справа от отправки сообщения */
+.voice-dock{display:none!important}
+.inputrow .mic{flex:0 0 48px;width:48px;height:48px;font-size:20px;margin-left:1px}
+.inputrow .mic-icon{width:55%;height:55%}
+@media(max-width:520px){.inputrow{gap:7px}.inputrow .filebtn{flex-basis:42px;width:42px;height:42px}.inputrow .send,.inputrow .mic{flex:0 0 43px;width:43px;height:43px}.inputrow .mic{margin-left:0}}
+@media(max-width:380px){.inputrow{gap:5px}.inputrow .filebtn{flex-basis:37px;width:37px;height:37px}.inputrow .send,.inputrow .mic{flex-basis:39px;width:39px;height:39px}}
 </style>
 </head>
 <body>
@@ -2199,6 +2206,7 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
    <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
   </div>
   <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
+  <button class="mic" id="mic" type="button" aria-label="Начать голосовое общение" title="Голосовое общение"><svg class="mic-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="11" y="3.5" width="10" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 15.5v1a8.5 8.5 0 0 0 17 0v-1M16 25v4M11.5 29h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 12v7M28 12v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".72"/></svg></button>
  </div>
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
  <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
