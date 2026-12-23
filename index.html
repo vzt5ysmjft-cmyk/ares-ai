@@ -1350,6 +1350,67 @@ body.thinking .orb,body.listening .orb,body.speaking .orb{
  .orb-area:before,.orb-area:after,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
 }
 
+
+/* ARES_LIVING_ENERGY_V2 — динамические плазменные частицы и энергетические потоки */
+.orb-area{
+  isolation:isolate;
+}
+.orb-area .ring{
+  transform-origin:50% 50%;
+  will-change:transform,opacity;
+}
+.orb-area .ring:before,
+.orb-area .ring:after{
+  content:"";
+  position:absolute;
+  width:7px;height:7px;
+  border-radius:50%;
+  background:#eaffff;
+  box-shadow:0 0 8px 3px #8dfaff,0 0 22px 8px #21baff,0 0 42px 12px #397cff88;
+  top:50%;left:8%;
+  transform:translate(-50%,-50%);
+  animation:aresOrbitSpark 7s linear infinite;
+}
+.orb-area .ring:after{
+  width:4px;height:4px;
+  left:78%;background:#c9b8ff;
+  box-shadow:0 0 8px 3px #b5a2ff,0 0 24px 8px #8d68ff;
+  animation-duration:11s;
+  animation-direction:reverse;
+}
+.orb-area .ring.r2:before{animation-duration:9s;left:25%}
+.orb-area .ring.r2:after{animation-duration:13s;left:65%}
+.orb-area .ring.r3:before{animation-duration:15s;width:4px;height:4px}
+.orb-area .ring.r4:after{animation-duration:17s}
+.orb{
+  will-change:transform,filter;
+}
+.orb-area:before{
+  mix-blend-mode:screen;
+  filter:blur(10px) saturate(1.5);
+}
+.orb-area:after{
+  box-shadow:0 0 28px #21cfff66,inset 0 0 30px #21cfff33,0 0 70px #765dff22;
+}
+body.thinking .orb-area:before,
+body.listening .orb-area:before,
+body.speaking .orb-area:before{
+  opacity:1;
+  filter:blur(8px) saturate(1.9) brightness(1.35);
+  animation-duration:5s;
+}
+body.listening .orb-area:after{border-color:#9bfff2aa;box-shadow:0 0 38px #43ffe088,inset 0 0 36px #43ffe044}
+body.speaking .orb-area:after{border-color:#c3a5ffaa;box-shadow:0 0 38px #9b75ff99,inset 0 0 36px #9b75ff44}
+@keyframes aresOrbitSpark{
+  0%{transform:translate(-50%,-50%) rotate(0deg) scale(.7);opacity:.45}
+  25%{opacity:1}
+  50%{transform:translate(-50%,-50%) rotate(180deg) scale(1.25);opacity:.8}
+  100%{transform:translate(-50%,-50%) rotate(360deg) scale(.7);opacity:.45}
+}
+@media(prefers-reduced-motion:reduce){
+  .orb-area .ring:before,.orb-area .ring:after{animation:none!important}
+}
+
 </style>
 </head>
 <body>
