@@ -222,7 +222,20 @@ export default {
     // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
     if(origin&&origin!==allowedOrigin) return json({error:"Origin not allowed"},403);
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GPT-OSS-120B primary; GLM-4.7-Flash fallback and background tasks",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
+    if(request.method==="GET"){
+      let memoryStorage="unavailable";
+      try{
+        const probeKey="health:ares-memory";
+        const probeValue=String(Date.now());
+        await env.ARES_MEMORY.put(probeKey,probeValue,{expirationTtl:60});
+        const verified=await env.ARES_MEMORY.get(probeKey);
+        memoryStorage=verified===probeValue?"online":"write_read_mismatch";
+      }catch(memoryError){
+        console.error("ARES KV health check failed:",memoryError);
+        memoryStorage="error";
+      }
+      return json({status:"ARES AI online",version:"2026.12.24.1",model:"GPT-OSS-120B primary; GLM-4.7-Flash fallback and background tasks",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,memoryStorage,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
+    }
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
       const contentType=request.headers.get("content-type")||"";
