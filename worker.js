@@ -280,15 +280,16 @@ export default {
           : documentContext)
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
-      let history=[],facts=[],conversationSummary="",knowledge=[],savedTasks=[];
+      let history=[],facts=[],conversationSummary="",knowledge=[],savedTasks=[],savedGoalSnapshots=[];
       // Независимые чтения KV выполняются одновременно, а не последовательно.
-      const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue,savedTasksValue]=await Promise.all([
+      const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue,savedTasksValue,savedGoalSnapshotsValue]=await Promise.all([
         env.ARES_MEMORY.get("knowledge:global","json"),
         memoryEnabled?env.ARES_MEMORY.get(`chat:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`facts:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`summary:${clientId}`):Promise.resolve(""),
         memoryEnabled?env.ARES_MEMORY.get(`knowledge:${clientId}`,"json"):Promise.resolve(null),
-        memoryEnabled?env.ARES_MEMORY.get(`tasks:${clientId}`,"json"):Promise.resolve(null)
+        memoryEnabled?env.ARES_MEMORY.get(`tasks:${clientId}`,"json"):Promise.resolve(null),
+        memoryEnabled?env.ARES_MEMORY.get(`goal_snapshots:${clientId}`,"json"):Promise.resolve(null)
       ]);
       const globalKnowledge=globalKnowledgeValue;
       if(Array.isArray(savedHistory)) history=savedHistory.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string");
@@ -296,6 +297,30 @@ export default {
       conversationSummary=savedSummary||"";
       if(Array.isArray(savedKnowledgeValue)) knowledge=savedKnowledgeValue.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
       if(Array.isArray(savedTasksValue)) savedTasks=savedTasksValue.filter(t=>t&&typeof t.title==="string"&&["active","in_progress","done","cancelled"].includes(t.status)).slice(-50);
+      if(Array.isArray(savedGoalSnapshotsValue)) savedGoalSnapshots=savedGoalSnapshotsValue.filter(item=>item&&typeof item.project==="string"&&typeof item.capturedAt==="string"&&Array.isArray(item.tasks)).slice(-120);
+      const goalSnapshotContext=projectNames.map(projectName=>{
+        const key=projectName.toLocaleLowerCase("ru");
+        const snapshots=savedGoalSnapshots.filter(item=>item.project.toLocaleLowerCase("ru")===key).slice(-2);
+        if(!snapshots.length) return "ИСТОРИЯ ЦЕЛИ "+projectName+": контрольные точки ещё не накоплены."; 
+        const latest=snapshots[snapshots.length-1];
+        const previous=snapshots.length>1?snapshots[0]:null;
+        const latestById=new Map(latest.tasks.map(task=>[task.id,task]));
+        const changes=[];
+        if(previous){
+          const previousById=new Map(previous.tasks.map(task=>[task.id,task]));
+          for(const task of latest.tasks){
+            const old=previousById.get(task.id);
+            if(!old) changes.push("Добавлена задача: "+task.title);
+            else {
+              if(old.status!==task.status) changes.push(task.title+": статус "+old.status+" → "+task.status);
+              if(old.progress!==task.progress) changes.push(task.title+": готовность "+old.progress+"% → "+task.progress+"%");
+              if(old.dueDate!==task.dueDate) changes.push(task.title+": срок "+(old.dueDate||"не задан")+" → "+(task.dueDate||"не задан"));
+            }
+          }
+          for(const task of previous.tasks) if(!latestById.has(task.id)) changes.push("Удалена задача: "+task.title);
+        }
+        return ["ИСТОРИЯ ЦЕЛИ "+projectName+":","Последняя контрольная точка: "+latest.capturedAt,previous?"Предыдущая: "+previous.capturedAt:"Предыдущей точки пока нет.",changes.length?"Изменения между последними точками:\n"+changes.slice(0,12).map(x=>"- "+x).join("\n"):"Между последними точками изменений нет."].join("\n");
+      }).join("\n\n");
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
@@ -701,6 +726,7 @@ export default {
         {role:"system",content:"ЗАВИСИМОСТИ МЕЖДУ ЗАДАЧАМИ И РИСК ЦЕПОЧЕК:\\n"+dependencyRiskContext+"\\nУчитывай, что dependsOn содержит ID задач, которые должны быть завершены раньше. Незавершённая предшествующая задача означает ожидание, но не всегда просрочку. Если предшествующая задача просрочена, обозначай сдвиг последующих как возможный риск, а не свершившийся факт. Не создавай и не меняй связи без прямого указания пользователя. Для новых связей сначала получи свежий список и используй только точные ID."},
         {role:"system",content:"ПЛАНИРОВАНИЕ ЭТАПОВ И КОНТРОЛЬНЫХ ТОЧЕК:\\n"+(executionPlanContext||"Нет проектов с явно заданными задачами.")+"\\nКогда пользователь спрашивает «что дальше?» или обсуждает ход проекта, предложи одну-две готовые к старту задачи и объясни, почему они доступны. Не называй их следующим обязательным этапом, если зависимости не заданы. Завершённые задачи можно считать контрольными точками только в смысле уже зафиксированных результатов; не создавай вымышленные этапы, проценты, сроки или даты. Если зависимостей нет, прямо отмечай, что порядок не определён. Для полного свежего плана сначала вызови task_manager action=list. Не меняй задачи, связи, сроки или статусы без прямой просьбы; при неоднозначности уточни."},
         {role:"system",content:"ДИАГНОСТИКА ПРОЕКТОВ И СРАВНЕНИЕ ВАРИАНТОВ:\\nИспользуй диагностические сведения из плана проекта, чтобы замечать конкретные пробелы: отсутствующее следующее действие, срок, незавершённую зависимость или записанный блокер. Разделяй реальный риск и просто неполноту данных: отсутствие срока само по себе не означает просрочку, отсутствие зависимости не означает ошибочный порядок. Не выдумывай цель проекта, ресурсы, бюджет, сроки или причины. Если пользователь просит оценить проект, назови 1–3 наиболее существенных слабых места, объясни последствия и предложи практичные способы проверки или устранения. При выборе стратегии сравнивай минимум два реалистичных пути и вариант ничего не менять, когда это уместно; используй одинаковые критерии: достижение цели, время, стоимость/ресурсы, риски, обратимость и необходимые предпосылки. Отделяй факты от оценок, явно указывай неизвестные данные и не выдавай качественные оценки за расчёты. Не выбирай за пользователя необратимый вариант: дай аргументированную рекомендацию и условие, при котором альтернативный путь лучше. Если данных мало, сначала задай один ключевой вопрос."},
+        {role:"system",content:"ИСТОРИЯ КОНТРОЛЬНЫХ ТОЧЕК ПО ПРОЕКТАМ:\\n"+(goalSnapshotContext||"История контрольных точек пока пуста.")+"\\nСравнивай только реально сохранённые снимки; не делай вывод о скорости прогресса без достаточного числа точек и сопоставимого интервала."},
         {role:"system",content:"СВОДКА ДОЛГОСРОЧНЫХ ЦЕЛЕЙ И ДИНАМИКИ:\\n"+(goalTrackingContext||"Нет проектов с явно заданными задачами.")+"\\nИспользуй только как предварительную сводку; для полного актуального статуса сначала получи свежий список задач."},
         {role:"system",content:"ДОЛГОСРОЧНЫЕ ЦЕЛИ И КОНТРОЛЬ ОТКЛОНЕНИЙ:\\nИспользуй блок отслеживания целей как сводку по явно сохранённым задачам и фактам. Не путай долю задач со статусом done с процентом готовности проекта. Проценты progress учитывай только если они прямо сообщены пользователем; не усредняй их без согласованной методики. Не изображай динамику, темп или тренд без исторических снимков. Отклонением от плана называй только проверяемое расхождение с явно записанными сроками или зависимостями; если сроков/связей/критериев результата нет, называй это недостатком исходных данных, а не срывом. При запросе на обзор цели, прогресса или долгосрочного статуса сначала вызови task_manager action=list для свежего полного списка и затем обнови оценку. Если видишь риск, объясни основание и предложи 1–2 реалистичных корректировки, включая сохранение текущего плана, когда это уместно. Не меняй автоматически задачи, проценты, сроки, приоритеты или зависимости. Для корректировки сначала предложи конкретное изменение и получи согласие; выполнять можно только после прямой просьбы пользователя и при однозначной задаче."},
         {role:"system",content:"АНАЛИЗ РИСКОВ И СРОКОВ ПО ПРОЕКТАМ (расчёт только по сохранённым данным):\n"+projectRiskContext+"\nПравила: заранее и спокойно обращай внимание на конкретные просрочки, сроки сегодня/в ближайшие 7 дней, явно записанные блокеры и задачи без обновления более 7 дней. Совпадение сроков нескольких задач одного проекта называй возможной нагрузкой/необходимостью проверить последовательность, но не утверждай реальный конфликт ресурсов без данных. Не вычисляй проценты прогресса и не придумывай причины задержек. Не меняй задачи автоматически. Если риск существенен, кратко объясни его и предложи пользователю согласовать следующий шаг или изменение срока. Для полного свежего анализа сначала вызови task_manager action=list."},
@@ -867,6 +893,20 @@ export default {
               if(!Array.isArray(tasks)) tasks=[];
               const action=String(args.action||"").trim();
               const now=new Date().toISOString();
+              const saveGoalSnapshots=async(currentTasks)=>{
+                const previous=await env.ARES_MEMORY.get("goal_snapshots:"+clientId,"json");
+                const snapshots=Array.isArray(previous)?previous:[];
+                const projects=[...new Set(currentTasks.map(task=>String(task.project||"").trim()).filter(Boolean))];
+                for(const project of projects){
+                  const projectTasks=currentTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
+                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:Number.isInteger(task.progress)?task.progress:0,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[]}));
+                  const fingerprint=JSON.stringify(snapshotTasks);
+                  const last=[...snapshots].reverse().find(item=>item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
+                  if(last&&last.fingerprint===fingerprint) continue;
+                  snapshots.push({project:project,capturedAt:now,fingerprint:fingerprint,tasks:snapshotTasks});
+                }
+                await env.ARES_MEMORY.put("goal_snapshots:"+clientId,JSON.stringify(snapshots.slice(-120)),{expirationTtl:31536000});
+              };
               if(action==="create"){
                 const title=String(args.title||"").trim().slice(0,180);
                 if(!title) throw new Error("Укажи название задачи.");
@@ -879,6 +919,7 @@ export default {
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                await saveGoalSnapshots(tasks);
                 toolResult={created:true,task};
               } else if(action==="list"){
                 const today=new Date().toISOString().slice(0,10);
@@ -927,6 +968,7 @@ export default {
                 }
                 task.updatedAt=now;
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                await saveGoalSnapshots(tasks);
                 toolResult={updated:true,task};
               } else if(action==="delete"){
                 const id=String(args.task_id||"").trim();
@@ -940,6 +982,7 @@ export default {
                 if(index<0) throw new Error("Не нашёл однозначную задачу для удаления. Сначала покажи список задач.");
                 const removed=tasks.splice(index,1)[0];
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                await saveGoalSnapshots(tasks);
                 toolResult={deleted:true,task:removed};
               } else throw new Error("Неизвестное действие task_manager.");
             } else if(name==="calculate"){
