@@ -295,7 +295,7 @@ export default {
       if(Array.isArray(savedFactsValue)) facts=savedFactsValue.filter(x=>typeof x==="string").slice(0,100);
       conversationSummary=savedSummary||"";
       if(Array.isArray(savedKnowledgeValue)) knowledge=savedKnowledgeValue.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
-      if(Array.isArray(savedTasksValue)) savedTasks=savedTasksValue.filter(t=>t&&typeof t.title==="string"&&["active","in_progress"].includes(t.status)).slice(-50);
+      if(Array.isArray(savedTasksValue)) savedTasks=savedTasksValue.filter(t=>t&&typeof t.title==="string"&&["active","in_progress","done","cancelled"].includes(t.status)).slice(-50);
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
@@ -437,7 +437,7 @@ export default {
       const recentHistory=history.slice(-24);
       const relevantKnowledge=selectRelevantKnowledge(message+" "+context,[...(Array.isArray(globalKnowledge)?globalKnowledge:[]),...knowledge]);
       const priorityRank={high:0,normal:1,low:2};
-      const activeTasksContext=savedTasks
+      const activeTasksContext=savedTasks.filter(task=>["active","in_progress"].includes(task.status))
         .sort((a,b)=>(priorityRank[a.priority]??1)-(priorityRank[b.priority]??1)||String(a.dueDate||"9999-12-31").localeCompare(String(b.dueDate||"9999-12-31")))
         .slice(0,12)
         .map((task,index)=>[
