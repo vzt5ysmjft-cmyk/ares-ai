@@ -704,7 +704,9 @@ export default {
                 if(!title) throw new Error("Укажи название задачи.");
                 const dueDate=String(args.due_date||"").trim();
                 if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
-                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:"active",priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
+                if(dueDate&&new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate) throw new Error("Указана несуществующая календарная дата.");
+                const initialStatus=["active","in_progress","done","cancelled"].includes(args.status)?args.status:"active";
+                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -730,8 +732,12 @@ export default {
                 const id=String(args.task_id||"").trim();
                 const title=String(args.title||"").trim();
                 let index=id?tasks.findIndex(t=>t.id===id):-1;
-                if(index<0&&title) index=tasks.findIndex(t=>t.title.toLowerCase()===title.toLowerCase());
-                if(index<0) throw new Error("Не нашёл задачу. Сначала покажи список задач, чтобы выбрать точную.");
+                if(index<0&&title){
+                  const matches=tasks.map((task,i)=>({task,i})).filter(x=>String(x.task.title||"").toLowerCase()===title.toLowerCase());
+                  if(matches.length>1) throw new Error("Нашёл несколько задач с таким названием. Укажи task_id из списка, чтобы изменить нужную.");
+                  if(matches.length===1) index=matches[0].i;
+                }
+                if(index<0) throw new Error("Не нашёл однозначную задачу. Сначала покажи список задач, чтобы выбрать точную.");
                 const task=tasks[index];
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
                 if(["low","normal","high"].includes(args.priority)) task.priority=args.priority;
@@ -751,8 +757,12 @@ export default {
                 const id=String(args.task_id||"").trim();
                 const title=String(args.title||"").trim();
                 let index=id?tasks.findIndex(t=>t.id===id):-1;
-                if(index<0&&title) index=tasks.findIndex(t=>t.title.toLowerCase()===title.toLowerCase());
-                if(index<0) throw new Error("Не нашёл задачу для удаления. Сначала покажи список задач.");
+                if(index<0&&title){
+                  const matches=tasks.map((task,i)=>({task,i})).filter(x=>String(x.task.title||"").toLowerCase()===title.toLowerCase());
+                  if(matches.length>1) throw new Error("Нашёл несколько задач с таким названием. Укажи task_id из списка, чтобы удалить нужную.");
+                  if(matches.length===1) index=matches[0].i;
+                }
+                if(index<0) throw new Error("Не нашёл однозначную задачу для удаления. Сначала покажи список задач.");
                 const removed=tasks.splice(index,1)[0];
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 toolResult={deleted:true,task:removed};
