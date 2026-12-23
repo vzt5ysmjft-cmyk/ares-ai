@@ -313,7 +313,9 @@ export default {
           await env.ARES_MEMORY.delete(`chat:${clientId}`);
           await env.ARES_MEMORY.delete(`summary:${clientId}`);
           await env.ARES_MEMORY.delete(`summary_cursor:${clientId}`);
-          return json({reply:"Сохранённые факты и история ARES для этого профиля удалены."});
+          await env.ARES_MEMORY.delete(`tasks:${clientId}`);
+          await env.ARES_MEMORY.delete(`knowledge:${clientId}`);
+          return json({reply:"Вся персональная память ARES для этого профиля очищена: факты, история, задачи и сохранённые результаты поиска."});
         }
         const index=Number(target)-1;
         let matchIndex=-1;
@@ -385,11 +387,13 @@ export default {
           parameters: {
             type: "object",
             properties: {
-              action: { type: "string", enum: ["create", "list", "update"] },
+              action: { type: "string", enum: ["create", "list", "update", "delete"] },
               title: { type: "string", description: "Краткое название задачи или проекта" },
               details: { type: "string", description: "Контекст, следующий шаг или важные детали" },
               status: { type: "string", enum: ["active", "in_progress", "done", "cancelled"] },
-              task_id: { type: "string", description: "ID существующей задачи для обновления" }
+              priority: { type: "string", enum: ["low", "normal", "high"] },
+              due_date: { type: "string", description: "Срок в формате YYYY-MM-DD" },
+              task_id: { type: "string", description: "ID существующей задачи для обновления или удаления" }
             },
             required: ["action"]
           }
@@ -671,7 +675,9 @@ export default {
               if(action==="create"){
                 const title=String(args.title||"").trim().slice(0,180);
                 if(!title) throw new Error("Укажи название задачи.");
-                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),status:"active",createdAt:now,updatedAt:now};
+                const dueDate=String(args.due_date||"").trim();
+                if(dueDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
+                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),status:"active",priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -686,10 +692,25 @@ export default {
                 if(index<0) throw new Error("Не нашёл задачу. Сначала покажи список задач, чтобы выбрать точную.");
                 const task=tasks[index];
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
+                if(["low","normal","high"].includes(args.priority)) task.priority=args.priority;
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
+                if(typeof args.due_date==="string"){
+                  const dueDate=args.due_date.trim();
+                  if(dueDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
+                  task.dueDate=dueDate||null;
+                }
                 task.updatedAt=now;
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 toolResult={updated:true,task};
+              } else if(action==="delete"){
+                const id=String(args.task_id||"").trim();
+                const title=String(args.title||"").trim();
+                let index=id?tasks.findIndex(t=>t.id===id):-1;
+                if(index<0&&title) index=tasks.findIndex(t=>t.title.toLowerCase()===title.toLowerCase());
+                if(index<0) throw new Error("Не нашёл задачу для удаления. Сначала покажи список задач.");
+                const removed=tasks.splice(index,1)[0];
+                await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                toolResult={deleted:true,task:removed};
               } else throw new Error("Неизвестное действие task_manager.");
             } else if(name==="calculate"){
               const expression=String(args.expression||"").trim().slice(0,200);
