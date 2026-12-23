@@ -527,7 +527,7 @@ export default {
             messages,
             tools,
             tool_choice:"auto",
-            max_completion_tokens:needsDeepReasoning?4096:1200,
+            max_tokens:needsDeepReasoning?4096:1200,
             temperature:needsDeepReasoning?0.35:0.45,
             reasoning_effort:needsDeepReasoning?"high":"medium"
           });
@@ -537,7 +537,7 @@ export default {
             messages,
             tools,
             tool_choice:"auto",
-            max_completion_tokens:needsDeepReasoning?4096:1200,
+            max_tokens:needsDeepReasoning?4096:1200,
             temperature:needsDeepReasoning?0.35:0.45,
             reasoning_effort:needsDeepReasoning?"high":"medium",
             chat_template_kwargs:{enable_thinking:needsDeepReasoning}
