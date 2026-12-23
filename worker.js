@@ -430,7 +430,21 @@ export default {
         const finalContent=finalChoice.message?.content??finalResult?.response??finalChoice.text??"";
         reply=typeof finalContent==="string"?finalContent:(Array.isArray(finalContent)?finalContent.map(part=>part?.text||"").join(""):"");
       }
-      if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ");
+      // Повторный запрос без режима thinking: GLM иногда возвращает пустой content.
+      if(typeof reply!=="string"||!reply.trim()){
+        const recovery=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+          messages:[...messages,{role:"system",content:"Дай пользователю только готовый полезный ответ на русском языке, используя доступный контекст и результаты инструментов. Не вызывай инструменты. Не показывай внутренние рассуждения."}],
+          max_completion_tokens:1536,
+          temperature:0.35,
+          chat_template_kwargs:{enable_thinking:false}
+        });
+        const recoveryChoice=recovery?.choices?.[0]||{};
+        const recoveryContent=recoveryChoice.message?.content??recovery?.response??recoveryChoice.text??recovery?.output_text??"";
+        reply=typeof recoveryContent==="string"
+          ? recoveryContent
+          : (Array.isArray(recoveryContent)?recoveryContent.map(part=>part?.text||"").join(""):"");
+      }
+      if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ после повторного запроса");
       if(memoryEnabled){
         const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
         const removedMessages=Math.max(0,untrimmedHistory.length-2000);
