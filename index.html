@@ -78,20 +78,7 @@ body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rot
 @keyframes spin2{to{rotate:-360deg}}
 @keyframes wave{to{height:20px}}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:520px){
-.app{padding-left:13px;padding-right:13px}
-.brand{font-size:20px}
-.chip{padding:8px;font-size:9px}
-.hero{min-height:350px}
-.orb-area{min-height:270px}
-.options{gap:5px}
-.option{font-size:9px;flex-direction:column;gap:3px;padding:6px 2px}
-.option span{font-size:17px}
-.send,.mic{flex-basis:49px;height:49px;font-size:21px}
-.inputbox{height:54px;padding:0 12px}
-.panel{padding:10px}
-footer{letter-spacing:2px}
-}
+
 
 /* Целевой визуальный стиль ARES AI по утверждённому референсу */
 body{background:#010817}
@@ -129,335 +116,80 @@ input[type=text]{font-size:clamp(17px,2.5vw,23px)}
 .option input:checked{background:#087be8;box-shadow:0 0 12px #078bff88}
 .option input:checked:after{transform:translateX(28px)}
 footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;color:#a9d8ff;text-shadow:0 0 12px #078bff}
-@media(max-width:600px){
- .app{min-height:100svh;padding:8px 15px calc(15px + env(safe-area-inset-bottom))}
- header{gap:8px;align-items:flex-start}
- .brand{font-size:0;letter-spacing:0;line-height:1}
- .brand small{display:block;margin-top:0;font-size:10px;letter-spacing:3px}
- .header-right{display:none}
- .options{grid-template-columns:repeat(2,minmax(0,1fr))}
- .hero{padding-top:0}.orb-area{width:min(112vw,620px);height:58svh;min-height:440px;max-height:680px;margin-left:50%;transform:translateX(-50%)}
- .orb{width:68%;height:48%;border-radius:50%;}.ring{width:118%;height:43%}.ring.r2{width:110%;height:66%}.ring.r3{width:78%;height:132%}.ring.r4{width:68%;height:148%}.tagline{font-size:13px;letter-spacing:6px;margin-top:-4px}
- .state{width:min(82vw,470px);min-width:0;min-height:68px;margin:18px auto 16px;padding:12px 22px;font-size:16px;border-radius:48px}
- .chat{max-height:22svh;min-height:100px}.msg{padding:14px 15px;border-radius:22px;font-size:clamp(15px,4vw,19px);gap:12px}.avatar{flex-basis:48px;height:48px}
- .panel{padding:13px 13px 14px;border-radius:34px}.inputrow{gap:7px}.filebtn{flex-basis:38px;height:48px}.filebtn:before{font-size:27px}
- .inputbox{height:58px;padding:0 13px}.inputbox span{display:none}.inputbox input{font-size:17px}
- .send,.mic{flex-basis:58px;height:58px;font-size:26px}.options{gap:10px;margin-top:12px;align-items:stretch}.option{min-height:142px;padding:16px 10px 12px;border-radius:34px;font-size:13px;gap:12px;flex-direction:column;justify-content:space-between;text-align:center}.option span{font-size:30px}.option input{flex:0 0 46px;width:58px;height:30px}.option input:after{width:22px;height:22px}.option input:checked:after{transform:translateX(28px)}
- footer{padding-top:16px;letter-spacing:5px;font-size:11px}
-}
+
 /* Точная мобильная композиция ARES: крупная сфера, статус и две нижние карточки */
-@media(max-width:600px){
- .app{min-height:100svh;height:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));gap:0}
- header{align-items:center;min-height:34px}
- .brand{font-size:23px;letter-spacing:5px}
- .brand small{font-size:8px;letter-spacing:2px;margin-top:3px}
- .header-right{display:flex;gap:5px}
- .chip{display:block;padding:6px 8px;font-size:8px;letter-spacing:0;border-radius:20px}
- #memoryStatus{font-size:0}
- #memoryStatus:after{content:"ПАМЯТЬ: АКТИВНА";font-size:8px}
- .hero{padding:0;min-height:0}
- .orb-area{width:min(100vw,520px);height:clamp(300px,43svh,440px);min-height:300px;max-height:none;margin:0 auto;transform:none}
- .orb{width:48%;height:48%}
- .ring{width:110%;height:36%}
- .ring.r2{width:112%;height:53%}
- .ring.r3{width:92%;height:84%}
- .ring.r4{width:80%;height:96%}
- .tagline{margin:0;font-size:12px;letter-spacing:6px}
- .state{width:min(88vw,430px);min-width:0;min-height:58px;margin:14px auto 10px;padding:10px 18px;font-size:14px}
- .chat{flex:1;min-height:80px;max-height:18svh}
- .msg{font-size:15px;padding:12px 14px;gap:10px}
- .avatar{flex-basis:42px;height:42px}
- .panel{padding:10px;border-radius:26px}
- .inputrow{gap:7px}
- .filebtn{flex-basis:34px;height:48px}
- .filebtn:before{font-size:25px}
- .inputbox{height:54px;padding:0 12px}
- .inputbox input{font-size:16px}
- .send,.mic{flex-basis:52px;height:52px;font-size:23px}
- .options{grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
- .option{min-height:88px;padding:9px 7px;border-radius:20px;flex-direction:column;justify-content:center;gap:7px;font-size:11px}
- .option span{font-size:23px}
- .option input{flex:0 0 25px;width:46px;height:25px}
- .option input:after{width:17px;height:17px}
- .option input:checked:after{transform:translateX(20px)}
- footer{padding:10px 0 0;font-size:9px;letter-spacing:3px}
-}
-@media(max-width:380px){
- .brand{font-size:20px}
- .chip{padding:5px 6px;font-size:7px}
- #memoryStatus:after{font-size:7px}
- .orb-area{height:38svh;min-height:270px}
- .state{min-height:52px;font-size:12px}
- .send,.mic{flex-basis:46px;height:46px}
- .option{min-height:78px;font-size:10px}
-}
-@media(max-width:380px){.chip{padding:7px;font-size:8px}.brand{font-size:21px}.options{gap:5px}.option{padding:7px 6px;font-size:10px}.option input{flex-basis:42px;width:42px}.option input:checked:after{transform:translateX(16px)}.send,.mic{flex-basis:52px;height:52px}}
+
+
+
 
 
 /* Референс IMG_1257: повторяем именно композицию экрана */
-@media(max-width:600px){
- html,body{min-height:100%;background:#010817}
- body{overflow-x:hidden}
- .scene{background:radial-gradient(ellipse at 50% 28%,#1262a8 0%,#082b56 38%,#020817 78%)}
- .galaxy{background:radial-gradient(ellipse at 50% 20%,#2c8ce055,transparent 58%),radial-gradient(ellipse at 12% 54%,#087bff33,transparent 48%)}
- .earth{bottom:-34vh;left:-36%;width:172%;height:62vh;border-top:3px solid #65dfff;box-shadow:0 -8px 45px #168cff,0 -35px 110px #087bff88}
- .app{width:100%;max-width:none;min-height:100svh;padding:2px 3.5vw calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
- header{height:28px;min-height:28px;justify-content:flex-start;align-items:center;padding:0;margin:0}
- .brand{font-size:0;line-height:1;letter-spacing:0;text-shadow:none}
- .brand small{display:block;margin:0;color:#9bcfff;font-size:clamp(9px,1.9vw,13px);font-weight:400;letter-spacing:3.2px;white-space:nowrap}
- .header-right{display:none!important}
- .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start;overflow:visible}
- .orb-area{width:100%;height:clamp(480px,41svh,690px);min-height:480px;max-height:none;margin:0 auto;overflow:visible}
- .orb{width:52%;height:43%;border-radius:50%;background:radial-gradient(circle at 30% 23%,#fff 0%,#d4ffff 3%,transparent 15%),radial-gradient(ellipse at 42% 38%,#8dfaff 0%,#20aaff 18%,#0861d9 48%,#03163e 78%);box-shadow:0 0 30px #67eaff,0 0 75px #078bff,0 0 145px #087bffbb,inset -20px -20px 40px #010817}
- .orb:before{inset:7%;border:2px solid #d2ffffcc;box-shadow:inset 0 0 25px #28caff66}
- .orb:after{inset:17%;border:2px solid #b6faff99}
- .orb-light{width:17px;height:17px;top:17%;left:18%;box-shadow:0 0 22px 9px #29caff}
- .ring{width:112%;height:39%;border-width:3px;border-color:#42caff;transform:rotate(18deg);box-shadow:0 0 14px #25baff,0 0 30px #087bff99}
- .ring.r2{width:106%;height:62%;border-width:3px;border-color:#9beeff;transform:rotate(-25deg)}
- .ring.r3{width:72%;height:133%;border-width:2px;border-color:#39bfff;transform:rotate(-12deg)}
- .ring.r4{width:64%;height:145%;border-width:2px;border-color:#a2eaff77;transform:rotate(19deg)}
- .orb-label{font-size:clamp(28px,6vw,43px);letter-spacing:6px}
- .orb-label small{font-size:15px;letter-spacing:9px}
- h1{display:none}
- .tagline{margin:-1px 0 0;font-size:clamp(12px,2.2vw,17px);letter-spacing:clamp(5px,1.1vw,9px);color:#c4e7ff;text-shadow:0 0 12px #168fff}
- .state{width:min(82%,670px);min-width:0;min-height:clamp(64px,7vw,86px);margin:clamp(28px,4vw,42px) auto 24px;padding:12px 24px;border:2px solid #168bc5;border-radius:60px;background:#03172dcc;box-shadow:0 0 25px #087bff44;color:#50eaff;font-size:clamp(14px,2.8vw,22px);letter-spacing:0;gap:18px}
- .bars{height:38px;gap:7px}.bars i{width:7px;height:12px;border-radius:5px}.bars i:nth-child(2){height:30px}.bars i:nth-child(3){height:24px}.bars i:nth-child(4){height:34px}.bars i:nth-child(5){height:21px}
- .chat{flex:0 0 auto;width:100%;min-height:0;max-height:none;overflow:visible;padding:0;margin:0 0 22px}
- .msg{width:100%;max-width:100%;min-height:clamp(150px,22vw,210px);margin:0;padding:20px 24px;gap:24px;border:2px solid #168bc5;border-radius:42px;background:linear-gradient(110deg,#061a39ee,#062b50dd);box-shadow:0 0 22px #087bff33;font-size:clamp(18px,3.8vw,29px);line-height:1.55}
- .avatar{flex:0 0 clamp(66px,11vw,94px);height:clamp(66px,11vw,94px);font-size:clamp(12px,2vw,17px);border:2px solid #50dfff}
- .panel{width:100%;padding:20px 18px 22px;border:2px solid #168bc5;border-radius:46px;background:linear-gradient(120deg,#061a32ed,#06152bef);box-shadow:0 0 30px #087bff44,inset 0 0 20px #078bff16}
- .inputrow{gap:clamp(8px,1.5vw,16px)}
- .filebtn{flex:0 0 clamp(48px,10vw,86px);height:clamp(64px,11vw,94px);font-size:0;border:0;background:transparent;box-shadow:none}
- .filebtn:before{content:"➤";display:block;font-size:clamp(28px,5vw,42px);color:#61eaff;text-shadow:0 0 16px #168fff;transform:rotate(-25deg)}
- .inputbox{height:clamp(78px,13vw,112px);padding:0 24px;border:4px solid #168fff;border-radius:70px;background:#020d21;box-shadow:inset 0 0 18px #087bff22}
- .inputbox span{display:none}
- input[type=text]{font-size:clamp(19px,3.8vw,29px)}
- .send,.mic{flex:0 0 clamp(66px,13.5vw,112px);height:clamp(66px,13.5vw,112px);font-size:clamp(29px,5vw,43px)}
- .mic{border:3px solid #2cbcff;background:radial-gradient(circle,#0752a7,#020d25);box-shadow:0 0 20px #168fff66}
- .filehint{display:none}
- .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,18px);margin-top:20px;align-items:stretch}
- .option{min-width:0;min-height:clamp(190px,29vw,260px);padding:18px 8px 12px;border:2px solid #176a9d;border-radius:38px;background:linear-gradient(145deg,#061b35f2,#04142af2);box-shadow:inset 0 0 20px #087bff12;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px;text-align:center;font-size:clamp(12px,2.4vw,18px);line-height:1.4}
- .option span{font-size:clamp(27px,5vw,42px);color:#53eaff}
- .option input{appearance:none;position:relative;flex:0 0 clamp(58px,10vw,88px);width:clamp(58px,10vw,88px);height:clamp(40px,7vw,58px);border-radius:30px;background:#087be8;border:0;margin:0;box-shadow:0 0 15px #078bff88}
- .option input:after{content:"";position:absolute;top:5px;left:5px;width:calc(100% - 10px);height:calc(100% - 10px);max-width:34px;max-height:34px;border-radius:50%;background:#c9e8ff;box-shadow:0 0 12px #fff;transition:transform .2s}
- .option input:checked:after{transform:translateX(clamp(18px,4vw,30px))}
- .option#newChat{justify-content:space-between}
- footer{padding:28px 0 4px;font-size:clamp(10px,2vw,16px);letter-spacing:clamp(3px,.9vw,8px);color:#a9d8ff;text-shadow:0 0 12px #078bff}
-}
-@media(max-width:390px){
- .orb-area{height:clamp(430px,39svh,560px);min-height:430px}
- .state{width:88%;margin-top:22px;margin-bottom:18px}
- .msg{min-height:140px;padding:16px;border-radius:30px;gap:14px}
- .panel{padding:14px 12px 16px;border-radius:34px}
- .inputrow{gap:5px}
- .filebtn{flex-basis:34px}
- .inputbox{padding:0 12px;border-width:3px}
- .send,.mic{flex-basis:52px;height:52px}
- .options{gap:8px;margin-top:14px}
- .option{min-height:150px;border-radius:28px;padding:12px 5px 9px}
- .option input{flex-basis:48px;width:58px;height:34px}
- .option input:after{max-width:24px;max-height:24px}
- .option input:checked:after{transform:translateX(24px)}
- footer{padding-top:20px}
-}
+
+
 
 
 /* Mobile: фиксируем экран приложения, прокручивается только область сообщений */
-@media(max-width:600px){
- html,body{
-  width:100%;
-  height:100%;
-  min-height:0;
-  overflow:hidden!important;
-  overscroll-behavior:none;
- }
- body{position:fixed;inset:0}
- .app{
-  width:100%;
-  height:100vh;
-  height:100dvh;
-  min-height:0!important;
-  max-height:100dvh;
-  overflow:hidden;
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom);
- }
- .hero{flex:0 0 auto;min-height:0;overflow:visible}
- .orb-area{
-  width:min(100%,520px);
-  height:clamp(230px,36dvh,390px);
-  min-height:0!important;
-  max-height:390px;
-  margin:0 auto;
- }
- .tagline{flex:0 0 auto}
- .state{flex:0 0 auto;margin-top:8px;margin-bottom:8px;min-height:48px}
- .chat{
-  flex:1 1 0!important;
-  min-height:0!important;
-  max-height:none!important;
-  height:auto;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  scroll-behavior:auto;
-  margin-bottom:8px!important;
- }
- .panel{flex:0 0 auto;max-height:none}
- footer{flex:0 0 auto;padding-top:8px;padding-bottom:4px}
-}
+
 
 
 /* ARES mobile layout: compact full-screen composition based on IMG_1257 */
-@media(max-width:600px){
- .app{
-  box-sizing:border-box;
-  height:100dvh;
-  min-height:0!important;
-  padding:calc(env(safe-area-inset-top) + 2px) 14px calc(env(safe-area-inset-bottom) + 7px);
-  gap:0;
- }
- header{height:25px;min-height:25px;flex:0 0 25px;padding:0;margin:0}
- .brand{font-size:0!important;line-height:1}
- .brand small{display:block;font-size:10px;letter-spacing:3px}
- .header-right{display:none!important}
- .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start;overflow:visible}
- .orb-area{
-  width:min(100%,470px);
-  height:clamp(285px,39dvh,365px);
-  min-height:0!important;
-  max-height:365px;
-  margin:0 auto;
-  transform:none;
- }
- .orb{width:66%;height:48%;border-radius:50%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
- .orb-label{font-size:clamp(26px,7vw,39px);letter-spacing:6px}
- .orb-label small{font-size:13px;letter-spacing:8px}
- .ring{width:132%;height:46%;border-width:2px}
- .ring.r2{width:110%;height:64%}
- .ring.r3{width:82%;height:126%}
- .ring.r4{width:70%;height:142%}
- .tagline{margin:0;font-size:12px;letter-spacing:6px}
- .state{width:min(88%,420px);min-height:48px;height:48px;margin:10px auto 10px;padding:8px 16px;font-size:13px;letter-spacing:1px;gap:12px}
- .bars{height:25px;gap:4px}.bars i{width:4px;height:8px}.bars i:nth-child(2){height:19px}.bars i:nth-child(3){height:15px}.bars i:nth-child(4){height:22px}.bars i:nth-child(5){height:13px}
- .chat{flex:1 1 0!important;width:100%;min-height:65px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;padding:0;margin:0 0 9px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
- .msg{width:100%;max-width:100%;min-height:100px;padding:13px 15px;gap:12px;border-radius:25px;font-size:clamp(15px,4vw,18px);line-height:1.4}
- .avatar{flex:0 0 46px;height:46px;font-size:10px}
- .panel{flex:0 0 auto;width:100%;padding:11px 11px 12px;border-radius:27px;max-height:none}
- .inputrow{gap:7px}
- .filebtn{flex:0 0 32px;width:32px;height:48px}
- .inputbox{height:51px;min-width:0;padding:0 10px}
- .inputbox input{font-size:15px}
- .send,.mic{flex:0 0 48px;width:48px;height:48px;font-size:21px}
- .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
- .option{min-height:92px;padding:10px 5px;border-radius:21px;font-size:11px;gap:8px}
- .option span{font-size:23px}
- .option input{flex:0 0 40px;width:48px;height:28px}
- .option input:checked:after{transform:translateX(19px)}
- footer{flex:0 0 auto;padding:9px 0 0;font-size:9px;letter-spacing:3px}
-}
+
 
 
 /* Финальная композиция мобильного экрана по референсу IMG_1257 */
-@media(max-width:600px){
- html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior:none}
- body{position:fixed;inset:0}
- .app{height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden;padding:calc(env(safe-area-inset-top) + 2px) 13px calc(env(safe-area-inset-bottom) + 5px)}
- header{height:24px;min-height:24px;flex:0 0 24px}
- .brand{font-size:0!important}.brand small{font-size:10px;letter-spacing:3.2px}
- .header-right{display:none!important}
- .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start}
- .orb-area{width:min(100%,560px);height:clamp(360px,48dvh,430px);min-height:0!important;max-height:430px;margin:0 auto}
- .orb{width:66%;height:48%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
- .orb-label{font-size:clamp(29px,7vw,42px);letter-spacing:7px}
- .orb-label small{font-size:14px;letter-spacing:9px}
- .ring{width:132%;height:46%;border-width:2px}
- .ring.r2{width:112%;height:65%}
- .ring.r3{width:80%;height:132%}
- .ring.r4{width:69%;height:145%}
- .tagline{margin:0;font-size:12px;letter-spacing:6px}
- .state{height:52px;min-height:52px;width:min(88%,440px);margin:10px auto 10px;padding:8px 18px;font-size:13px;letter-spacing:1.5px;gap:12px}
- .bars{height:26px;gap:4px}.bars i{width:4px;height:9px}.bars i:nth-child(2){height:20px}.bars i:nth-child(3){height:16px}.bars i:nth-child(4){height:23px}.bars i:nth-child(5){height:14px}
- .chat{flex:1 1 0!important;min-height:112px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;margin:0 0 9px!important;padding:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
- .msg{width:100%;max-width:100%;min-height:118px;margin:0;padding:15px 17px;gap:14px;border:1.5px solid #168bc5;border-radius:28px;background:linear-gradient(110deg,#061a39ee,#062b50dd);font-size:clamp(16px,4vw,19px);line-height:1.45}
- .avatar{flex:0 0 54px;height:54px;font-size:10px}
- .panel{flex:0 0 auto;width:100%;padding:12px 12px 13px;border:1.5px solid #168bc5;border-radius:30px}
- .inputrow{gap:7px}
- .filebtn{flex:0 0 36px;width:36px;height:52px}
- .filebtn:before{font-size:27px}
- .inputbox{height:56px;padding:0 12px;border:2px solid #299fff}
- .inputbox input{font-size:16px}
- .send,.mic{flex:0 0 53px;width:53px;height:53px;font-size:23px}
- .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
- .option{min-width:0;min-height:126px;padding:13px 6px 11px;border:1.5px solid #176a9d;border-radius:25px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:9px;text-align:center;font-size:11px;line-height:1.35}
- .option span{font-size:25px}
- .option input{flex:0 0 34px;width:50px;height:30px;border-radius:20px}
- .option input:after{top:3px;left:3px;width:24px;height:24px;max-width:24px;max-height:24px}
- .option input:checked:after{transform:translateX(20px)}
- footer{flex:0 0 auto;padding:10px 0 0;font-size:9px;letter-spacing:3.2px}
-}
-@media(max-width:390px){
- .orb-area{height:clamp(340px,45dvh,400px)}
- .state{height:47px;min-height:47px;margin-top:8px;margin-bottom:8px}
- .msg{min-height:116px;padding:13px 14px;font-size:15px}
- .avatar{flex-basis:46px;height:46px}
- .panel{padding:10px;border-radius:25px}
- .inputbox{height:51px}
- .send,.mic{flex-basis:48px;width:48px;height:48px}
- .option{min-height:126px;padding:12px 5px;font-size:10px}
-}
+
+
 
 
 /* ARES Cosmic Core — финальная мобильная композиция */
-@media(max-width:600px){
- header{
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  gap:6px!important;height:auto!important;min-height:44px!important;flex:0 0 44px!important;padding:2px 0!important;
- }
- .brand{
-  display:block!important;flex:0 0 auto!important;font-size:clamp(18px,5.1vw,23px)!important;
-  line-height:1!important;letter-spacing:4px!important;white-space:nowrap!important;
-  text-shadow:0 0 18px #25baff,0 0 36px #087bff88!important;
- }
- .brand small{display:block!important;margin-top:3px!important;font-size:7px!important;letter-spacing:2px!important}
- .header-right{display:flex!important;flex:0 1 auto!important;min-width:0!important;gap:5px!important;align-items:center!important;justify-content:flex-end!important}
- .chip{display:block!important;min-width:0!important;padding:6px 8px!important;border:1px solid #42bfff99!important;border-radius:22px!important;background:#03152bd9!important;box-shadow:0 0 14px #078bff33!important;font-size:7px!important;line-height:1.2!important;letter-spacing:.2px!important;white-space:nowrap!important}
- #memoryStatus{font-size:7px!important}
- .app{min-height:100svh!important;padding:8px 14px calc(14px + env(safe-area-inset-bottom))!important}
- .hero{flex:0 0 auto!important;min-height:0!important;padding:4px 0 0!important;justify-content:flex-start!important}
- .orb-area{width:min(88vw,390px)!important;height:min(88vw,390px)!important;min-height:0!important;max-height:none!important;margin:0 auto!important;overflow:visible!important}
- .orb{width:48%!important;height:48%!important;filter:none!important;animation:breathe 4s ease-in-out infinite!important;box-shadow:0 0 34px #67eaff,0 0 88px #078bff,0 0 150px #087bff99,inset -20px -20px 40px #010817!important}
- .ring{width:112%!important;height:38%!important;border-width:2px!important}
- .ring.r2{width:110%!important;height:56%!important}
- .ring.r3{width:84%!important;height:112%!important}
- .ring.r4{width:72%!important;height:126%!important}
- .orb-label{font-size:clamp(27px,7vw,39px)!important;letter-spacing:6px!important}
- .orb-label small{font-size:13px!important;letter-spacing:8px!important}
- .tagline{margin-top:0!important;font-size:11px!important;letter-spacing:6px!important}
- .state{min-width:0!important;width:min(88%,360px)!important;min-height:48px!important;margin:12px auto 10px!important;padding:9px 16px!important;font-size:11px!important;letter-spacing:1px!important}
- .chat{flex:1 1 auto!important;min-height:90px!important;max-height:22svh!important;padding:3px 0 8px!important}
- .msg{width:100%!important;max-width:100%!important;min-height:82px!important;margin:6px 0!important;padding:13px 14px!important;gap:11px!important;border-radius:23px!important;font-size:15px!important;line-height:1.4!important}
- .avatar{flex-basis:44px!important;height:44px!important}
- .panel{flex:0 0 auto!important;padding:11px!important;border-radius:25px!important}
- .inputrow{gap:7px!important}
- .filebtn{flex-basis:34px!important;height:46px!important}
- .inputbox{height:51px!important;padding:0 11px!important;border-width:1.5px!important}
- input[type=text]{font-size:15px!important}
- .send,.mic{flex:0 0 46px!important;width:46px!important;height:46px!important;font-size:21px!important}
- .options{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:9px!important}
- .option{min-height:54px!important;flex-direction:row!important;justify-content:center!important;gap:8px!important;padding:8px!important;border-radius:18px!important;font-size:11px!important}
- .option span{font-size:19px!important}
- footer{padding:10px 0 2px!important;font-size:8px!important;letter-spacing:3px!important}
+
+
+
+/* Единая мобильная раскладка ARES Cosmic Core */
+@media (max-width: 600px) {
+  html, body { width:100%; min-height:100%; }
+  body { overflow-x:hidden; }
+  .scene { background:radial-gradient(ellipse at 50% 30%,#1262a8 0%,#082b56 40%,#020817 80%); }
+  .earth { bottom:-34vh; left:-36%; width:172%; height:62vh; border-top:3px solid #65dfff; box-shadow:0 -8px 45px #168cff,0 -35px 110px #087bff88; }
+  .app { width:100%; max-width:none; min-height:100svh; padding:8px 14px calc(14px + env(safe-area-inset-bottom)); gap:0; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:42px; flex:0 0 42px; }
+  .brand { display:block; font-size:clamp(18px,5vw,23px); line-height:1; letter-spacing:4px; white-space:nowrap; }
+  .brand small { display:block; margin-top:3px; font-size:7px; letter-spacing:2px; }
+  .header-right { display:flex; min-width:0; gap:5px; align-items:center; justify-content:flex-end; }
+  .chip { padding:6px 8px; font-size:7px; line-height:1.2; letter-spacing:0; }
+  .hero { flex:0 0 auto; min-height:0; padding:4px 0 0; justify-content:flex-start; }
+  .orb-area { width:min(88vw,390px); height:min(88vw,390px); min-height:0; max-height:none; margin:0 auto; overflow:visible; }
+  .orb { width:48%; height:48%; filter:none; animation:breathe 4s ease-in-out infinite; }
+  .ring { width:112%; height:38%; border-width:2px; }
+  .ring.r2 { width:110%; height:56%; }
+  .ring.r3 { width:84%; height:112%; }
+  .ring.r4 { width:72%; height:126%; }
+  .orb-label { font-size:clamp(27px,7vw,39px); letter-spacing:6px; }
+  .orb-label small { font-size:13px; letter-spacing:8px; }
+  .tagline { margin-top:0; font-size:11px; letter-spacing:6px; }
+  .state { width:min(88%,360px); min-width:0; min-height:48px; margin:12px auto 10px; padding:9px 16px; font-size:11px; letter-spacing:1px; }
+  .chat { flex:1 1 auto; min-height:90px; max-height:22svh; padding:3px 0 8px; }
+  .msg { width:100%; max-width:100%; min-height:82px; margin:6px 0; padding:13px 14px; gap:11px; border-radius:23px; font-size:15px; line-height:1.4; }
+  .avatar { flex-basis:44px; height:44px; }
+  .panel { flex:0 0 auto; padding:11px; border-radius:25px; }
+  .inputrow { gap:7px; }
+  .filebtn { flex-basis:34px; height:46px; }
+  .inputbox { height:51px; padding:0 11px; border-width:1.5px; }
+  input[type=text] { font-size:15px; }
+  .send,.mic { flex:0 0 46px; width:46px; height:46px; font-size:21px; }
+  .options { grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+  .option { min-height:54px; flex-direction:row; justify-content:center; gap:8px; padding:8px; border-radius:18px; font-size:11px; }
+  .option span { font-size:19px; }
+  footer { padding:10px 0 2px; font-size:8px; letter-spacing:3px; }
 }
-@media(max-width:380px){
- .brand{font-size:17px!important;letter-spacing:3px!important}
- .brand small{font-size:6px!important;letter-spacing:1.5px!important}
- .chip{padding:5px 6px!important;font-size:6px!important}
- .orb-area{width:min(86vw,340px)!important;height:min(86vw,340px)!important}
- .state{font-size:10px!important}
- .msg{font-size:14px!important}
- .send,.mic{flex-basis:43px!important;width:43px!important;height:43px!important}
+@media (max-width: 380px) {
+  .brand { font-size:17px; letter-spacing:3px; }
+  .brand small { font-size:6px; letter-spacing:1.5px; }
+  .chip { padding:5px 6px; font-size:6px; }
+  .orb-area { width:min(86vw,340px); height:min(86vw,340px); }
+  .state { font-size:10px; }
+  .msg { font-size:14px; }
+  .send,.mic { flex-basis:43px; width:43px; height:43px; }
 }
 </style>
 </head>
