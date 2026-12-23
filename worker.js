@@ -50,26 +50,26 @@ function selectRelevantKnowledge(query,items,limit=8) {
 }
 
 function decodeFeedText(value) {
-  return String(value||"").replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g,"$1").replace(/<[^>]+>/g," ")
+  return String(value||"").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]+>/g," ")
     .replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
-    .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
-    .replace(/&nbsp;/gi," ").replace(/\\s+/g," ").trim();
+    .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
+    .replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim();
 }
 function parseKnowledgeFeed(xml,sourceName) {
-  const entries=[...String(xml||"").matchAll(/<(entry|item)\\b[\\s\\S]*?<\\/\\1>/gi)].slice(0,30);
+  const entries=[...String(xml||"").matchAll(/<(entry|item)\b[\s\S]*?<\/\1>/gi)].slice(0,30);
   const output=[];
   for(const match of entries){
     const block=match[0];
     const readTag=(name)=>{
-      const found=block.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)<\\/"+name+">","i"));
+      const found=block.match(new RegExp("<"+name+"\b[^>]*>([\s\S]*?)<\/"+name+">","i"));
       return found?decodeFeedText(found[1]):"";
     };
     const title=readTag("title").slice(0,300);
     const abstract=(readTag("summary")||readTag("description")||readTag("content")).slice(0,1400);
-    const href=(block.match(/<link\\b[^>]*href=["']([^"']+)["']/i)||[])[1];
+    const href=(block.match(/<link\b[^>]*href=["']([^"']+)["']/i)||[])[1];
     const url=String(href||readTag("link")).trim();
     const published=readTag("published")||readTag("updated")||readTag("pubDate");
-    if(title&&/^https:\\/\\//i.test(url)) output.push({query:sourceName,title,url,snippet:abstract,savedAt:new Date().toISOString(),published});
+    if(title&&/^https:\/\//i.test(url)) output.push({query:sourceName,title,url,snippet:abstract,savedAt:new Date().toISOString(),published});
   }
   return output;
 }
