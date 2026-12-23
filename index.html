@@ -308,6 +308,56 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  footer{flex:0 0 auto;padding-top:8px;padding-bottom:4px}
 }
 
+
+/* ARES mobile layout: compact full-screen composition based on IMG_1257 */
+@media(max-width:600px){
+ .app{
+  box-sizing:border-box;
+  height:100dvh;
+  min-height:0!important;
+  padding:calc(env(safe-area-inset-top) + 2px) 14px calc(env(safe-area-inset-bottom) + 7px);
+  gap:0;
+ }
+ header{height:25px;min-height:25px;flex:0 0 25px;padding:0;margin:0}
+ .brand{font-size:0!important;line-height:1}
+ .brand small{display:block;font-size:10px;letter-spacing:3px}
+ .header-right{display:none!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start;overflow:visible}
+ .orb-area{
+  width:min(100%,470px);
+  height:clamp(285px,39dvh,365px);
+  min-height:0!important;
+  max-height:365px;
+  margin:0 auto;
+  transform:none;
+ }
+ .orb{width:53%;height:43%;border-radius:50%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
+ .orb-label{font-size:clamp(26px,7vw,39px);letter-spacing:6px}
+ .orb-label small{font-size:13px;letter-spacing:8px}
+ .ring{width:116%;height:42%;border-width:2px}
+ .ring.r2{width:110%;height:64%}
+ .ring.r3{width:82%;height:126%}
+ .ring.r4{width:70%;height:142%}
+ .tagline{margin:0;font-size:12px;letter-spacing:6px}
+ .state{width:min(88%,420px);min-height:48px;height:48px;margin:10px auto 10px;padding:8px 16px;font-size:13px;letter-spacing:1px;gap:12px}
+ .bars{height:25px;gap:4px}.bars i{width:4px;height:8px}.bars i:nth-child(2){height:19px}.bars i:nth-child(3){height:15px}.bars i:nth-child(4){height:22px}.bars i:nth-child(5){height:13px}
+ .chat{flex:1 1 0!important;width:100%;min-height:65px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;padding:0;margin:0 0 9px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .msg{width:100%;max-width:100%;min-height:100px;padding:13px 15px;gap:12px;border-radius:25px;font-size:clamp(15px,4vw,18px);line-height:1.4}
+ .avatar{flex:0 0 46px;height:46px;font-size:10px}
+ .panel{flex:0 0 auto;width:100%;padding:11px 11px 12px;border-radius:27px;max-height:none}
+ .inputrow{gap:7px}
+ .filebtn{flex:0 0 32px;width:32px;height:48px}
+ .inputbox{height:51px;min-width:0;padding:0 10px}
+ .inputbox input{font-size:15px}
+ .send,.mic{flex:0 0 48px;width:48px;height:48px;font-size:21px}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+ .option{min-height:92px;padding:10px 5px;border-radius:21px;font-size:11px;gap:8px}
+ .option span{font-size:23px}
+ .option input{flex:0 0 40px;width:48px;height:28px}
+ .option input:checked:after{transform:translateX(19px)}
+ footer{flex:0 0 auto;padding:9px 0 0;font-size:9px;letter-spacing:3px}
+}
+
 </style>
 </head>
 <body>
