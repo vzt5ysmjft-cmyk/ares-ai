@@ -545,6 +545,8 @@ export default {
               action: { type: "string", enum: ["create", "list", "update", "delete"] },
               title: { type: "string", description: "Краткое название задачи или проекта" },
               project: { type: "string", description: "Название проекта, к которому относится задача; используй одно и то же название для связанных задач" },
+              project_goal: { type: "string", description: "Явно согласованная цель проекта; записывай только сформулированную пользователем цель" },
+              success_criteria: { type: "string", description: "Проверяемые критерии завершения проекта, прямо заданные пользователем" },
               depends_on: { type: "array", items: { type: "string" }, description: "ID задач, которые должны быть завершены до этой задачи. Передавай только ID из актуального списка задач; не угадывай зависимости." },
               details: { type: "string", description: "Контекст и важные детали задачи" },
               next_step: { type: "string", description: "Конкретное следующее действие по задаче или проекту" },
@@ -760,11 +762,15 @@ export default {
         const undatedOpen=open.filter(task=>!task.dueDate);
         const linkedOpen=open.filter(task=>Array.isArray(task.dependsOn)&&task.dependsOn.length>0);
         const projectFacts=facts.filter(fact=>String(fact).toLocaleLowerCase("ru").includes(normalized)).slice(-8);
+        const declaredGoal=projectTasks.map(task=>String(task.projectGoal||"").trim()).find(Boolean)||"";
+        const declaredCriteria=projectTasks.map(task=>String(task.successCriteria||"").trim()).find(Boolean)||"";
         const overdue=datedOpen.filter(task=>task.dueDate<riskToday);
         const dueSoon=datedOpen.filter(task=>task.dueDate>=riskToday&&task.dueDate<=riskHorizon);
         const trackedProgress=explicitProgress.map(task=>"- "+task.title+": "+task.progress+"%");
         return [
           "ОТСЛЕЖИВАНИЕ ДОЛГОСРОЧНОЙ ЦЕЛИ: "+projectName,
+          declaredGoal?"ЯВНО ЗАДАННАЯ ЦЕЛЬ: "+declaredGoal:"Цель проекта не задана структурированно; не выводи её из названия задач.",
+          declaredCriteria?"КРИТЕРИИ УСПЕХА: "+declaredCriteria:"Проверяемые критерии завершения не заданы; предложи их сформулировать, если это нужно для оценки результата.",
           "Сохранённых задач: "+projectTasks.length+"; доля задач со статусом done: "+completed.length+"/"+projectTasks.length+" (это доля завершённых задач, НЕ процент готовности проекта).",
           explicitProgress.length?"Явно сообщённая готовность отдельных задач:\\n"+trackedProgress.join("\\n"):"Проценты готовности задач пользователем не зафиксированы.",
           "Открытых задач со сроками: "+datedOpen.length+"; без сроков: "+undatedOpen.length+"; с явно заданными зависимостями: "+linkedOpen.length+".",
@@ -772,7 +778,7 @@ export default {
           dueSoon.length?"Контроль ближайших сроков (7 дней): "+dueSoon.map(task=>task.title+" ("+task.dueDate+")").join("; "):"",
           projectFacts.length?"Факты, потенциально описывающие цель/результат (связаны только точным названием проекта):\\n"+projectFacts.map(fact=>"- "+fact).join("\\n"):"Цель и критерии результата в фактах с точным названием проекта не найдены; запроси уточнение, если это важно.",
           "Ограничение динамики: используй историю контрольных точек только при наличии нескольких сохранённых снимков; по одной точке нельзя вычислить темп или тренд.",
-          "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение."
+          "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение. Сопоставляй новые задачи и действия с явно заданной целью и критериями; если действие не помогает цели или конфликтует с критериями, укажи это как вопрос на согласование, не удаляя задачу автоматически."
         ].filter(Boolean).join("\\n");
       }).join("\\n\\n");
       const goalSnapshotContext=projectNames.map(projectName=>{
@@ -1113,7 +1119,7 @@ export default {
                 const projects=[...new Set(currentTasks.map(task=>String(task.project||"").trim()).filter(Boolean))];
                 for(const project of projects){
                   const projectTasks=currentTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
-                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:task.progressExplicit===true&&Number.isInteger(task.progress)?task.progress:null,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[],nextStep:String(task.nextStep||""),blocker:String(task.blocker||""),priority:task.priority||"normal",updatedAt:task.updatedAt||null}));
+                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,projectGoal:task.projectGoal||"",successCriteria:task.successCriteria||"",progress:task.progressExplicit===true&&Number.isInteger(task.progress)?task.progress:null,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[],nextStep:String(task.nextStep||""),blocker:String(task.blocker||""),priority:task.priority||"normal",updatedAt:task.updatedAt||null}));
                   const fingerprint=JSON.stringify(snapshotTasks);
                   const last=[...snapshots].reverse().find(item=>item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
                   if(last&&last.fingerprint===fingerprint) continue;
@@ -1129,7 +1135,7 @@ export default {
                 if(dueDate&&(!Number.isFinite(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) throw new Error("Указана несуществующая календарная дата.");
                 const initialStatus=["active","in_progress","done","cancelled"].includes(args.status)?args.status:"active";
                 const dependsOn=normalizeDependencies(args.depends_on)||[];
-                const task={id:crypto.randomUUID(),title,project:String(args.project||"").trim().slice(0,120),details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):null,progressExplicit:Number.isInteger(args.progress),dependsOn,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
+                const task={id:crypto.randomUUID(),title,project:String(args.project||"").trim().slice(0,120),projectGoal:String(args.project_goal||"").trim().slice(0,500),successCriteria:String(args.success_criteria||"").trim().slice(0,700),details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):null,progressExplicit:Number.isInteger(args.progress),dependsOn,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -1170,6 +1176,8 @@ export default {
                 const nextDependencies=normalizeDependencies(args.depends_on,task.id);
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
                 if(typeof args.project==="string") task.project=args.project.trim().slice(0,120);
+                if(typeof args.project_goal==="string") task.projectGoal=args.project_goal.trim().slice(0,500);
+                if(typeof args.success_criteria==="string") task.successCriteria=args.success_criteria.trim().slice(0,700);
                 if(nextDependencies!==null) task.dependsOn=nextDependencies;
                 if(["low","normal","high"].includes(args.priority)) task.priority=args.priority;
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
@@ -1186,7 +1194,7 @@ export default {
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 await saveGoalSnapshots(tasks);
                 const changes=[];
-                for(const [field,label] of [["status","статус"],["project","проект"],["dueDate","срок"],["priority","приоритет"],["nextStep","следующий шаг"],["blocker","блокер"],["progress","готовность"],["details","описание"],["dependsOn","зависимости"]]){
+                for(const [field,label] of [["status","статус"],["project","проект"],["projectGoal","цель проекта"],["successCriteria","критерии завершения"],["dueDate","срок"],["priority","приоритет"],["nextStep","следующий шаг"],["blocker","блокер"],["progress","готовность"],["details","описание"],["dependsOn","зависимости"]]){
                   if(JSON.stringify(before[field]??null)!==JSON.stringify(task[field]??null)) changes.push(label+": "+String(before[field]??"не задано")+" → "+String(task[field]??"не задано"));
                 }
                 if(changes.length){
