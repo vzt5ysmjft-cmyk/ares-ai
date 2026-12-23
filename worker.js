@@ -371,7 +371,7 @@ export default {
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
       let history=[],facts=[],factRecords=[],conversationSummary="",knowledge=[],savedTasks=[],savedGoalSnapshots=[],savedProjectEvents=[],correctionLessons=[];
       // Независимые чтения KV выполняются одновременно, а не последовательно.
-      const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue,savedTasksValue,savedGoalSnapshotsValue,savedGoalReportValue,savedCorrectionLessonsValue]=await Promise.all([
+      const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue,savedTasksValue,savedGoalSnapshotsValue,savedProjectEventsValue,savedGoalReportValue,savedCorrectionLessonsValue]=await Promise.all([
         env.ARES_MEMORY.get("knowledge:global","json"),
         memoryEnabled?env.ARES_MEMORY.get(`chat:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`facts:${clientId}`,"json"):Promise.resolve(null),
