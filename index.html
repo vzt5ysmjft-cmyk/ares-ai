@@ -2206,7 +2206,7 @@ document.getElementById("newChat").addEventListener("click", async () => {
 </script>
 
 <script>
-/* ARES_LIVING_CANVAS_V5 — canvas renderer */
+/* ARES_ENERGY_SPHERE_V6 — perfectly round, contained energy entity */
 (()=>{
  const canvas=document.getElementById("aresEntityCanvas");
  if(!canvas)return;
@@ -2216,77 +2216,83 @@ document.getElementById("newChat").addEventListener("click", async () => {
  const TAU=Math.PI*2;
  const rand=(a,b)=>a+Math.random()*(b-a);
  function resize(){
-  const r=canvas.getBoundingClientRect();
-  w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const r=canvas.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);
+  dpr=Math.min(window.devicePixelRatio||1,1.5);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-  particles=Array.from({length:230},()=>({a:rand(0,TAU),r:rand(.16,1.12),speed:rand(.00008,.00042),size:rand(.45,1.7),phase:rand(0,TAU),hue:rand(175,285)}));
+  particles=Array.from({length:260},()=>({a:rand(0,TAU),r:rand(.72,1.18),speed:rand(.00008,.00028),size:rand(.45,1.5),phase:rand(0,TAU),hue:rand(178,285)}));
  }
- function strokeOrbit(cx,cy,rx,ry,angle,color,width,alpha){
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);
-  ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.shadowBlur=15;ctx.shadowColor=color;ctx.stroke();ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;
+ function circle(x,y,r,fill,stroke,line=1){
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();}
  }
  function draw(now){
   const t=now*.001,mode=document.body.classList;
-  const energy=mode.contains("thinking")?1.32:mode.contains("listening")?1.18:mode.contains("speaking")?1.42:1;
+  const energy=mode.contains("thinking")?1.13:mode.contains("listening")?1.08:mode.contains("speaking")?1.17:1;
   ctx.clearRect(0,0,w,h);
-  const cx=w*.5,cy=h*.49,R=Math.min(w,h)*.34;
-  const haze=ctx.createRadialGradient(cx,cy,2,cx,cy,R*2.35);
-  haze.addColorStop(0,"rgba(46,195,255,.17)");haze.addColorStop(.42,"rgba(95,83,225,.09)");haze.addColorStop(1,"rgba(10,20,60,0)");
-  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
-  strokeOrbit(cx,cy,R*1.52,R*.56,t*.17,"#55dfff",1.3,.42);
-  strokeOrbit(cx,cy,R*1.35,R*.79,-t*.13,"#a58aff",1,.34);
-  strokeOrbit(cx,cy,R*1.12,R*.93,t*.09,"#4cbbff",.8,.24);
-  // Три текучих энергетических рукава, сходящихся в живое ядро.
-  for(let arm=0;arm<3;arm++){
-   const phase=t*(.42+arm*.08)+arm*TAU/3;
-   ctx.beginPath();
-   for(let k=0;k<=100;k++){
-    const u=k/100,ang=phase+u*2.5;
-    const rr=R*(.22+u*(.72+.08*Math.sin(t*1.4+arm)));
-    const x=cx+Math.cos(ang)*rr*(1+.12*Math.sin(u*8+t+arm));
-    const y=cy+Math.sin(ang)*rr*.68+Math.sin(u*9+t*1.5+arm)*R*.045;
-    if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   const g=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
-   g.addColorStop(0,"rgba(99,111,255,0)");g.addColorStop(.38,arm===1?"#c5a6ff":"#69faff");g.addColorStop(.72,"rgba(61,205,255,.72)");g.addColorStop(1,"rgba(120,100,255,0)");
-   ctx.strokeStyle=g;ctx.lineWidth=(2.4+Math.sin(t*2+arm)*1.1)*energy;ctx.globalAlpha=.72;ctx.shadowBlur=18;ctx.shadowColor=arm===1?"#a58aff":"#4deaff";ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;
+  const cx=w*.5,cy=h*.49,R=Math.min(w,h)*.285;
+  const halo=ctx.createRadialGradient(cx,cy,R*.35,cx,cy,R*2.15);
+  halo.addColorStop(0,"rgba(71,211,255,.2)");halo.addColorStop(.42,"rgba(89,116,255,.09)");halo.addColorStop(1,"rgba(8,15,48,0)");
+  ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+  // A perfectly circular outer corona: all energy stays inside a spherical silhouette.
+  const breathing=1+.012*Math.sin(t*1.35)*energy;
+  const radius=R*breathing;
+  ctx.save();ctx.translate(cx,cy);
+  ctx.shadowBlur=42*energy;ctx.shadowColor="#4ceaff";
+  const corona=ctx.createRadialGradient(0,0,radius*.76,0,0,radius*1.16);
+  corona.addColorStop(0,"rgba(41,174,255,0)");corona.addColorStop(.72,"rgba(54,200,255,.035)");
+  corona.addColorStop(.88,"rgba(96,244,255,.34)");corona.addColorStop(.95,"rgba(114,164,255,.2)");corona.addColorStop(1,"rgba(58,117,255,0)");
+  circle(0,0,radius*1.16,corona);
+  ctx.shadowBlur=0;
+  // Concentric spherical energy shells.
+  circle(0,0,radius*.99,null,"rgba(139,247,255,.9)",2.1);
+  circle(0,0,radius*.94,null,"rgba(91,191,255,.5)",1);
+  circle(0,0,radius*.82,null,"rgba(173,151,255,.27)",1);
+  // A stable circular plasma body with a bright center and spherical shading.
+  const body=ctx.createRadialGradient(-radius*.29,-radius*.34,radius*.025,0,0,radius);
+  body.addColorStop(0,"#ffffff");body.addColorStop(.09,"#c9ffff");body.addColorStop(.22,"#65efff");
+  body.addColorStop(.43,"#238fdf");body.addColorStop(.68,"#263c9b");body.addColorStop(.88,"#171c59");body.addColorStop(1,"rgba(8,13,43,.96)");
+  ctx.shadowBlur=48*energy;ctx.shadowColor="#35cfff";
+  circle(0,0,radius*.88,body,"rgba(190,253,255,.85)",1.5);ctx.shadowBlur=0;
+  // Fine circular plasma bands; no tendrils, ribbons or irregular protrusions.
+  for(let i=0;i<5;i++){
+   const rr=radius*(.29+i*.115);
+   ctx.beginPath();ctx.arc(0,0,rr,0,TAU);
+   ctx.strokeStyle=i%2?"rgba(121,205,255,.17)":"rgba(188,250,255,.25)";
+   ctx.lineWidth=i===2?1.6:.8;ctx.stroke();
   }
-  // Неправильная многолепестковая форма вместо неподвижного шара.
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.12);
-  ctx.beginPath();
-  for(let i=0;i<=180;i++){
-   const a=i/180*TAU;
-   const wave=1+.13*Math.sin(3*a+t*1.3)+.075*Math.cos(5*a-t*.8)+.035*Math.sin(8*a+t);
-   const rr=R*.49*wave*energy;
-   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.76;
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  // Radial energy rays are clipped to the circular body.
+  ctx.save();ctx.beginPath();ctx.arc(0,0,radius*.86,0,TAU);ctx.clip();
+  for(let i=0;i<72;i++){
+   const a=i/72*TAU+t*.018;
+   const inner=radius*randFixed(i,.12,.32),outer=radius*(.58+.18*Math.sin(i*12.989));
+   const x1=Math.cos(a)*inner,y1=Math.sin(a)*inner,x2=Math.cos(a)*outer,y2=Math.sin(a)*outer;
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+   ctx.strokeStyle=i%3?"rgba(109,235,255,.12)":"rgba(204,190,255,.2)";
+   ctx.lineWidth=i%8===0?1.3:.55;ctx.stroke();
   }
-  ctx.closePath();
-  const core=ctx.createRadialGradient(-R*.16,-R*.2,1,0,0,R*.65);
-  core.addColorStop(0,"#f4ffff");core.addColorStop(.12,"#8ffaff");core.addColorStop(.32,"#26bde9");core.addColorStop(.57,"#3159ba");core.addColorStop(.78,"#30256f");core.addColorStop(1,"rgba(12,18,55,.08)");
-  ctx.fillStyle=core;ctx.shadowBlur=38*energy;ctx.shadowColor="#4deaff";ctx.fill();
-  ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle="rgba(178,250,255,.7)";ctx.stroke();ctx.restore();
-  // Светящиеся частицы движутся по разным орбитам.
+  ctx.restore();
+  // Small bright nodes orbit within the spherical boundary.
   for(const p of particles){
-   p.a+=p.speed*16*(mode.contains("thinking")?1.6:1);
-   const rr=R*p.r*(1+.035*Math.sin(t*2+p.phase));
-   const x=cx+Math.cos(p.a+p.phase)*rr;
-   const y=cy+Math.sin(p.a+p.phase)*rr*.68;
-   const alpha=.28+.62*(.5+.5*Math.sin(t*2.2+p.phase));
-   ctx.beginPath();ctx.arc(x,y,p.size*(.8+.35*Math.sin(t*3+p.phase)),0,TAU);
-   ctx.fillStyle="hsla("+p.hue+",100%,83%,"+alpha+")";ctx.shadowBlur=8;ctx.shadowColor="hsl("+p.hue+",100%,70%)";ctx.fill();
+   p.a+=p.speed*16*(mode.contains("thinking")?1.35:1);
+   const rr=radius*p.r*.78;
+   const x=Math.cos(p.a+p.phase)*rr,y=Math.sin(p.a+p.phase)*rr;
+   const alpha=.18+.55*(.5+.5*Math.sin(t*2+p.phase));
+   ctx.beginPath();ctx.arc(x,y,p.size,0,TAU);
+   ctx.fillStyle="hsla("+p.hue+",100%,86%,"+alpha+")";ctx.shadowBlur=7;ctx.shadowColor="hsl("+p.hue+",100%,72%)";ctx.fill();
   }
   ctx.shadowBlur=0;
-  // Пульсирующий световой узел в центре.
-  const pulse=R*(.07+.018*Math.sin(t*2.1))*energy;
-  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,pulse*3.2);
-  glow.addColorStop(0,"rgba(255,255,255,.95)");glow.addColorStop(.18,"rgba(142,255,255,.55)");glow.addColorStop(1,"rgba(80,130,255,0)");
-  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,pulse*3.2,0,TAU);ctx.fill();
+  // White-hot central nucleus.
+  const pulse=radius*(.12+.012*Math.sin(t*2.1))*energy;
+  const nucleus=ctx.createRadialGradient(-pulse*.2,-pulse*.2,0,0,0,pulse*2.6);
+  nucleus.addColorStop(0,"rgba(255,255,255,1)");nucleus.addColorStop(.22,"rgba(210,255,255,.95)");
+  nucleus.addColorStop(.52,"rgba(111,245,255,.42)");nucleus.addColorStop(1,"rgba(80,140,255,0)");
+  circle(0,0,pulse*2.6,nucleus);
+  ctx.restore();
   requestAnimationFrame(draw);
  }
+ function randFixed(i,a,b){const x=Math.sin(i*127.1+311.7)*43758.5453;return a+(x-Math.floor(x))*(b-a);}
  resize();window.addEventListener("resize",resize,{passive:true});requestAnimationFrame(draw);
-})();
-</script>
+})();</script>
 
 </body>
 </html>
