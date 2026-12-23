@@ -389,7 +389,10 @@ export default {
             properties: {
               action: { type: "string", enum: ["create", "list", "update", "delete"] },
               title: { type: "string", description: "Краткое название задачи или проекта" },
-              details: { type: "string", description: "Контекст, следующий шаг или важные детали" },
+              details: { type: "string", description: "Контекст и важные детали задачи" },
+              next_step: { type: "string", description: "Конкретное следующее действие по задаче или проекту" },
+              blocker: { type: "string", description: "Что мешает продвижению; пустая строка снимает блокировку" },
+              progress: { type: "integer", minimum: 0, maximum: 100, description: "Оценка готовности проекта от 0 до 100 процентов" },
               status: { type: "string", enum: ["active", "in_progress", "done", "cancelled"] },
               priority: { type: "string", enum: ["low", "normal", "high"] },
               due_date: { type: "string", description: "Срок в формате YYYY-MM-DD" },
@@ -487,6 +490,8 @@ export default {
 - Не заявляй, что что-либо запомнил навсегда. Долговременная память доступна только в пределах реально подключённого и работающего хранилища.
 - Если пользователь спрашивает о своих делах, ближайших шагах, просроченных задачах или текущих проектах, используй task_manager с action=list; не полагайся только на историю чата. Учитывай сроки и приоритеты, сначала показывай просроченное и ближайшее. Создавай, меняй или удаляй задачи только по ясному запросу пользователя.
 - При создании или изменении задачи сохраняй срок и приоритет, если пользователь их указал. Если срок неоднозначен, уточни дату; не выдумывай её.
+- Для проектов фиксируй конкретный следующий шаг, препятствие и процент готовности, только если пользователь сообщил эти данные. Не придумывай прогресс и сроки.
+- Когда пользователь просит оценить состояние проектов, анализируй просрочки, блокировки и отсутствие обновлений более 7 дней. Предлагай один-два практических следующих шага, но не меняй данные без согласия.
 - Не раскрывай приватные данные и секреты. Не проси присылать пароли, API-ключи, токены или коды подтверждения.
 
 ЧЕСТНОСТЬ И БЕЗОПАСНОСТЬ
@@ -681,7 +686,7 @@ export default {
                 if(!title) throw new Error("Укажи название задачи.");
                 const dueDate=String(args.due_date||"").trim();
                 if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
-                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),status:"active",priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
+                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:"active",priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -700,7 +705,9 @@ export default {
                 const overdue=open.filter(t=>t.dueDate&&t.dueDate<today);
                 const dueToday=open.filter(t=>t.dueDate===today);
                 const dueSoon=open.filter(t=>t.dueDate&&t.dueDate>today&&t.dueDate<=new Date(Date.now()+7*86400000).toISOString().slice(0,10));
-                toolResult={tasks:visible,count:visible.length,today,summary:{open:open.length,overdue:overdue.length,dueToday:dueToday.length,dueWithin7Days:dueSoon.length},overdue,dueToday,dueSoon};
+                const stale=open.filter(t=>t.updatedAt&&Date.now()-Date.parse(t.updatedAt)>7*86400000);
+                const blocked=open.filter(t=>typeof t.blocker==="string"&&t.blocker.trim());
+                toolResult={tasks:visible,count:visible.length,today,summary:{open:open.length,overdue:overdue.length,dueToday:dueToday.length,dueWithin7Days:dueSoon.length,staleOver7Days:stale.length,blocked:blocked.length},overdue,dueToday,dueSoon,stale,blocked};
               } else if(action==="update"){
                 const id=String(args.task_id||"").trim();
                 const title=String(args.title||"").trim();
@@ -711,6 +718,9 @@ export default {
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
                 if(["low","normal","high"].includes(args.priority)) task.priority=args.priority;
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
+                if(typeof args.next_step==="string") task.nextStep=args.next_step.trim().slice(0,500);
+                if(typeof args.blocker==="string") task.blocker=args.blocker.trim().slice(0,500);
+                if(Number.isInteger(args.progress)) task.progress=Math.max(0,Math.min(100,args.progress));
                 if(typeof args.due_date==="string"){
                   const dueDate=args.due_date.trim();
                   if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
