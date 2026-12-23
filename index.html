@@ -645,6 +645,9 @@ async function sendMessage() {
     "ARES обрабатывает запрос...",
     "bot"
   );
+  // Не оставляем интерфейс в бесконечном состоянии ожидания при зависшем соединении.
+  const requestController = new AbortController();
+  const requestTimeout = setTimeout(() => requestController.abort(), 120000);
 
   try {
     let requestBody;
@@ -660,7 +663,7 @@ async function sendMessage() {
       headers["Content-Type"]="application/json";
       requestBody=JSON.stringify({message,clientId,memoryEnabled:memory.checked,documentContext:activeDocumentContext});
     }
-    const res=await fetch(API_URL,{method:"POST",headers,body:requestBody});
+    const res=await fetch(API_URL,{method:"POST",headers,body:requestBody,signal:requestController.signal});
 
     const data = await res.json();
     wait.remove();
@@ -687,15 +690,15 @@ async function sendMessage() {
 
   } catch (e) {
     wait.remove();
+    const errorText = e && e.name === "AbortError"
+      ? "ARES не успел ответить за 2 минуты. Проверь соединение и попробуй отправить сообщение ещё раз."
+      : "Ошибка подключения: " + (e && e.message ? e.message : "неизвестная ошибка");
 
-    addMessage(
-      "Ошибка подключения: " + e.message,
-      "bot"
-    );
-
+    addMessage(errorText,"bot");
     state("ОШИБКА ПОДКЛЮЧЕНИЯ");
 
   } finally {
+    clearTimeout(requestTimeout);
     send.disabled = false;
   }
 }
