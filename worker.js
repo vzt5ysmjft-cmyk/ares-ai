@@ -676,7 +676,7 @@ export default {
                 const title=String(args.title||"").trim().slice(0,180);
                 if(!title) throw new Error("Укажи название задачи.");
                 const dueDate=String(args.due_date||"").trim();
-                if(dueDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
+                if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
                 const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),status:"active",priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
@@ -696,7 +696,7 @@ export default {
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
                 if(typeof args.due_date==="string"){
                   const dueDate=args.due_date.trim();
-                  if(dueDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
+                  if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
                   task.dueDate=dueDate||null;
                 }
                 task.updatedAt=now;
