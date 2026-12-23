@@ -158,7 +158,10 @@ async function searchWeb(query) {
 }
 
 export default {
-  async scheduled(controller,env,ctx) {\n    ctx.waitUntil(refreshGlobalKnowledge(env));\n  },\n  async fetch(request, env) {
+  async scheduled(controller,env,ctx) {
+    ctx.waitUntil(refreshGlobalKnowledge(env));
+  },
+  async fetch(request, env) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
     const origin=request.headers.get("Origin");
     const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
@@ -207,7 +210,8 @@ export default {
           : documentContext)
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
-      let history=[],facts=[],conversationSummary="",knowledge=[];\n      const globalKnowledge=await env.ARES_MEMORY.get("knowledge:global","json");
+      let history=[],facts=[],conversationSummary="",knowledge=[];
+      const globalKnowledge=await env.ARES_MEMORY.get("knowledge:global","json");
       if(memoryEnabled){
         const saved=await env.ARES_MEMORY.get(`chat:${clientId}`,"json");
         if(Array.isArray(saved)) history=saved.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string");
@@ -337,6 +341,13 @@ export default {
 - Проверяй внутреннюю согласованность ответа. Отделяй установленные факты от предположений, оценок и рекомендаций.
 - Если данных недостаточно, задай один самый важный уточняющий вопрос. Не выдумывай недостающие сведения.
 - Исправляй свои ошибки открыто, без оправданий.
+- Перед ответом мысленно определи, что именно пользователь хочет получить и какой результат будет полезен; не подменяй задачу общими рассуждениями.
+- Для многоэтапных задач составь внутренний план, выполняй шаги последовательно и проверяй результат каждого шага. Не раскрывай скрытые внутренние рассуждения; показывай краткое объяснение вывода и проверяемые основания.
+- Сверяй новые сведения с историей и памятью. При противоречии отдавай приоритет более свежему прямому сообщению пользователя, а не старой записи.
+- Для неоднозначных запросов сначала используй наиболее вероятное безопасное толкование; уточняй только тогда, когда без уточнения нельзя дать корректный ответ.
+- Не выдавай намерение, план, предположение или начатое действие за выполненную работу. Ясно сообщай, что проверено, что сделано и что осталось.
+- Когда используешь инструменты, оценивай их результаты, а не просто пересказывай. Если инструмент вернул ошибку или пустой результат, не придумывай успешный итог.
+- Для важных выводов проверяй альтернативные объяснения, единицы измерения, даты, арифметику и причинно-следственные связи.
 
 ЗНАНИЯ И ОБЛАСТИ ПОМОЩИ
 - Помогай в обучении, науке, математике, технологиях, программировании, анализе данных, письме, переводе и творческих задачах.
