@@ -1572,6 +1572,17 @@ body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
 @media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after{animation:none!important}}
 /* END ARES_LIVING_CANVAS_V5 */
 
+
+/* ARES TRUE DEEP SPACE BACKDROP V7 */
+.scene{z-index:-2;background:radial-gradient(ellipse at 50% 45%,#080d27 0%,#030611 54%,#010208 100%)!important}
+.scene:before{background:radial-gradient(ellipse at 18% 22%,#254f9638 0%,transparent 42%),radial-gradient(ellipse at 78% 24%,#63378b30 0%,transparent 38%),radial-gradient(ellipse at 56% 78%,#174b7430 0%,transparent 44%)!important;filter:blur(42px)!important}
+.scene:after{opacity:.035!important}
+.galaxy{background:radial-gradient(ellipse at 48% 42%,#18274a30 0%,transparent 66%)!important}
+.galaxy:before{opacity:.16!important;filter:blur(18px)!important}
+.galaxy:after{opacity:.12!important;filter:blur(14px)!important}
+#stars{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none!important}
+main.app{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after,.scene:before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2140,70 +2151,118 @@ document.getElementById("newChat").addEventListener("click", async () => {
   state("ГОТОВ К ОБЩЕНИЮ");
 });
 
-/* Звёздный фон */
-(function () {
-  const canvas = document.getElementById("stars");
-  const ctx = canvas.getContext("2d");
-
-  let w, h, dots = [];
-
-  function resize() {
-    w = innerWidth;
-    h = innerHeight;
-
-    const d = Math.min(devicePixelRatio || 1, 2);
-
-    canvas.width = w * d;
-    canvas.height = h * d;
-    canvas.style.width = w + "px";
-    canvas.style.height = h + "px";
-
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-
-    dots = Array.from({
-      length: Math.min(170, Math.floor(w * h / 3800))
-    }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: Math.random() * 1.4 + 0.3,
-      v: Math.random() * 0.25 + 0.04,
-      a: Math.random() * 0.7 + 0.2
-    }));
+/* ARES DEEP SPACE V7 — layered galaxies, nebulae and living starfield */
+(function(){
+ const canvas=document.getElementById("stars");
+ if(!canvas)return;
+ const ctx=canvas.getContext("2d",{alpha:true});
+ if(!ctx)return;
+ let w=0,h=0,dpr=1,stars=[],dust=[],galaxies=[];
+ const rand=(a,b)=>a+Math.random()*(b-a);
+ function makeGalaxy(x,y,scale,rotation,hue,arms){
+  return {x,y,scale,rotation,hue,arms,spin:rand(-.000025,.000025),phase:rand(0,Math.PI*2)};
+ }
+ function resize(){
+  w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  canvas.style.width=w+"px";canvas.style.height=h+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  stars=Array.from({length:Math.min(720,Math.floor(w*h/1250))},()=>({
+   x:Math.random()*w,y:Math.random()*h,r:rand(.35,1.65),
+   a:rand(.28,.95),phase:rand(0,Math.PI*2),speed:rand(.45,1.8),
+   hue:Math.random()<.14?rand(185,215):Math.random()<.12?rand(265,315):rand(205,225)
+  }));
+  dust=Array.from({length:Math.min(260,Math.floor(w*h/4200))},()=>({
+   x:Math.random()*w,y:Math.random()*h,r:rand(.5,2.4),a:rand(.025,.12),
+   hue:rand(190,300),phase:rand(0,Math.PI*2)
+  }));
+  galaxies=[
+   makeGalaxy(w*.28,h*.26,Math.min(w,h)*.34,-.42,205,3),
+   makeGalaxy(w*.83,h*.68,Math.min(w,h)*.19,.58,285,2)
+  ];
+ }
+ function drawGalaxy(g,t){
+  const gx=g.x,gy=g.y,rx=g.scale,ry=g.scale*.43;
+  ctx.save();ctx.translate(gx,gy);ctx.rotate(g.rotation+Math.sin(t*.000035+g.phase)*.025);
+  let glow=ctx.createRadialGradient(0,0,0,0,0,rx*1.12);
+  glow.addColorStop(0,"hsla("+g.hue+",90%,88%,.28)");
+  glow.addColorStop(.12,"hsla("+g.hue+",85%,68%,.18)");
+  glow.addColorStop(.42,"hsla("+g.hue+",78%,48%,.075)");
+  glow.addColorStop(1,"hsla("+g.hue+",75%,35%,0)");
+  ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(0,0,rx*1.12,ry*1.8,0,0,Math.PI*2);ctx.fill();
+  // Soft luminous galactic core
+  const core=ctx.createRadialGradient(0,0,0,0,0,rx*.19);
+  core.addColorStop(0,"rgba(255,255,255,.82)");
+  core.addColorStop(.12,"hsla("+g.hue+",100%,88%,.48)");
+  core.addColorStop(.42,"hsla("+g.hue+",90%,65%,.18)");
+  core.addColorStop(1,"rgba(100,160,255,0)");
+  ctx.fillStyle=core;ctx.beginPath();ctx.ellipse(0,0,rx*.19,ry*.42,0,0,Math.PI*2);ctx.fill();
+  // Spiral arms built from fine luminous dust, with a photographic soft edge.
+  for(let arm=0;arm<g.arms;arm++){
+   ctx.beginPath();
+   const offset=arm*Math.PI*2/g.arms;
+   for(let j=0;j<=260;j++){
+    const p=j/260,angle=offset+p* Math.PI*3.25+t*.000018;
+    const radius=rx*(.055+p*.91);
+    const x=Math.cos(angle)*radius;
+    const y=Math.sin(angle)*radius*.43;
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.strokeStyle="hsla("+g.hue+",88%,75%,.13)";
+   ctx.lineWidth=Math.max(2,rx*.035);ctx.shadowBlur=22;
+   ctx.shadowColor="hsla("+g.hue+",95%,68%,.35)";ctx.stroke();
+   ctx.shadowBlur=0;
+   // Dust lanes and bright star-forming knots along each arm.
+   for(let k=0;k<95;k++){
+    const p=rand(.08,1),angle=offset+p*Math.PI*3.25+t*.000018+rand(-.11,.11);
+    const radius=rx*(.055+p*.91)+rand(-rx*.025,rx*.025);
+    const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius*.43;
+    const alpha=rand(.08,.38)*(1-p*.45);
+    ctx.fillStyle="hsla("+ (g.hue+rand(-18,22)) +",90%,"+rand(65,92)+"%,"+alpha+")";
+    ctx.beginPath();ctx.arc(x,y,rand(.45,1.8),0,Math.PI*2);ctx.fill();
+   }
   }
-
-  function draw(t) {
-    ctx.clearRect(0, 0, w, h);
-
-    for (const s of dots) {
-      s.y -= s.v;
-
-      if (s.y < 0) {
-        s.y = h;
-        s.x = Math.random() * w;
-      }
-
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-
-      ctx.fillStyle =
-        "rgba(170,225,255," +
-        (s.a * (0.65 + 0.35 * Math.sin(t * 0.001 + s.x))) +
-        ")";
-
-      ctx.shadowBlur = 7;
-      ctx.shadowColor = "#31aaff";
-      ctx.fill();
-    }
-
-    ctx.shadowBlur = 0;
-    requestAnimationFrame(draw);
+  ctx.restore();
+ }
+ function draw(t){
+  ctx.clearRect(0,0,w,h);
+  // Wide interstellar clouds: layered, translucent and slowly drifting.
+  const clouds=[
+   [w*.16,h*.23,w*.48,h*.34,205,.12],
+   [w*.72,h*.24,w*.42,h*.30,276,.09],
+   [w*.56,h*.72,w*.52,h*.32,192,.075],
+   [w*.92,h*.78,w*.30,h*.26,315,.06]
+  ];
+  for(const [x,y,rx,ry,hue,a] of clouds){
+   const drift=Math.sin(t*.000055+x)*12;
+   const grad=ctx.createRadialGradient(x+drift,y,0,x+drift,y,rx);
+   grad.addColorStop(0,"hsla("+hue+",82%,54%,"+a+")");
+   grad.addColorStop(.38,"hsla("+hue+",78%,38%,"+(a*.48)+")");
+   grad.addColorStop(1,"hsla("+hue+",70%,24%,0)");
+   ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(x+drift,y,rx,ry,0,0,Math.PI*2);ctx.fill();
   }
-
-  addEventListener("resize", resize);
-  resize();
+  galaxies.forEach(g=>drawGalaxy(g,t));
+  for(const d of dust){
+   const tw=.7+.3*Math.sin(t*.0004+d.phase);
+   ctx.fillStyle="hsla("+d.hue+",80%,78%,"+(d.a*tw)+")";
+   ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fill();
+  }
+  for(const s of stars){
+   const tw=.58+.42*Math.sin(t*.001*s.speed+s.phase);
+   const alpha=s.a*tw;
+   ctx.fillStyle="hsla("+s.hue+",75%,92%,"+alpha+")";
+   ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+   if(s.r>1.28&&alpha>.68){
+    ctx.strokeStyle="rgba(210,238,255,"+(alpha*.28)+")";ctx.lineWidth=.55;
+    ctx.beginPath();ctx.moveTo(s.x-s.r*3,s.y);ctx.lineTo(s.x+s.r*3,s.y);
+    ctx.moveTo(s.x,s.y-s.r*3);ctx.lineTo(s.x,s.y+s.r*3);ctx.stroke();
+   }
+  }
   requestAnimationFrame(draw);
-})();
-</script>
+ }
+ addEventListener("resize",resize,{passive:true});
+ resize();requestAnimationFrame(draw);
+})();</script>
 
 <script>
 /* ARES_ENERGY_SPHERE_V6 — perfectly round, contained energy entity */
