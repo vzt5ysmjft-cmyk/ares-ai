@@ -383,7 +383,7 @@ export default {
         },
         {
           name: "task_manager",
-          description: "Ведёт постоянный список задач и проектов пользователя в памяти ARES. Используй, когда пользователь явно просит сохранить задачу/проект, показать дела, изменить статус или отметить завершение. Не создавай задачи из мимолётных фраз.",
+          description: "Ведёт постоянный список задач и проектов пользователя в памяти ARES. Используй, когда пользователь явно просит сохранить задачу/проект, показать дела, узнать просроченные или ближайшие сроки, изменить статус или отметить завершение. Для вопросов «что у меня в работе?» и «что дальше по задачам?» сначала загрузи список. Не создавай задачи из мимолётных фраз.",
           parameters: {
             type: "object",
             properties: {
@@ -485,6 +485,8 @@ export default {
 ПАМЯТЬ И КОНТЕКСТ
 - Используй доступную историю диалога, чтобы не заставлять пользователя повторять уже сообщённое.
 - Не заявляй, что что-либо запомнил навсегда. Долговременная память доступна только в пределах реально подключённого и работающего хранилища.
+- Если пользователь спрашивает о своих делах, ближайших шагах, просроченных задачах или текущих проектах, используй task_manager с action=list; не полагайся только на историю чата. Учитывай сроки и приоритеты, сначала показывай просроченное и ближайшее. Создавай, меняй или удаляй задачи только по ясному запросу пользователя.
+- При создании или изменении задачи сохраняй срок и приоритет, если пользователь их указал. Если срок неоднозначен, уточни дату; не выдумывай её.
 - Не раскрывай приватные данные и секреты. Не проси присылать пароли, API-ключи, токены или коды подтверждения.
 
 ЧЕСТНОСТЬ И БЕЗОПАСНОСТЬ
@@ -683,7 +685,20 @@ export default {
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 toolResult={created:true,task};
               } else if(action==="list"){
-                toolResult={tasks:tasks.filter(t=>t&&typeof t.title==="string"),count:tasks.length};
+                const today=new Date().toISOString().slice(0,10);
+                const priorityRank={high:0,normal:1,low:2};
+                let visible=tasks.filter(t=>t&&typeof t.title==="string");
+                if(["active","in_progress","done","cancelled"].includes(args.status)) visible=visible.filter(t=>t.status===args.status);
+                visible.sort((a,b)=>{
+                  const ad=a.dueDate||"9999-12-31",bd=b.dueDate||"9999-12-31";
+                  if(ad!==bd) return ad.localeCompare(bd);
+                  return (priorityRank[a.priority]??1)-(priorityRank[b.priority]??1);
+                });
+                const open=visible.filter(t=>!["done","cancelled"].includes(t.status));
+                const overdue=open.filter(t=>t.dueDate&&t.dueDate<today);
+                const dueToday=open.filter(t=>t.dueDate===today);
+                const dueSoon=open.filter(t=>t.dueDate&&t.dueDate>today&&t.dueDate<=new Date(Date.now()+7*86400000).toISOString().slice(0,10));
+                toolResult={tasks:visible,count:visible.length,today,summary:{open:open.length,overdue:overdue.length,dueToday:dueToday.length,dueWithin7Days:dueSoon.length},overdue,dueToday,dueSoon};
               } else if(action==="update"){
                 const id=String(args.task_id||"").trim();
                 const title=String(args.title||"").trim();
