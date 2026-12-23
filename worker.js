@@ -704,7 +704,7 @@ export default {
                 if(!title) throw new Error("Укажи название задачи.");
                 const dueDate=String(args.due_date||"").trim();
                 if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
-                if(dueDate&&new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate) throw new Error("Указана несуществующая календарная дата.");
+                if(dueDate&&(!Number.isFinite(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) throw new Error("Указана несуществующая календарная дата.");
                 const initialStatus=["active","in_progress","done","cancelled"].includes(args.status)?args.status:"active";
                 const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
@@ -748,6 +748,7 @@ export default {
                 if(typeof args.due_date==="string"){
                   const dueDate=args.due_date.trim();
                   if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
+                  if(dueDate&&(!Number.isFinite(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) throw new Error("Указана несуществующая календарная дата.");
                   task.dueDate=dueDate||null;
                 }
                 task.updatedAt=now;
