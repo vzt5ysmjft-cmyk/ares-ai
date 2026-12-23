@@ -823,6 +823,100 @@ body.speaking .orb{animation:spaceSpherePulse 1.6s ease-in-out infinite;filter:b
  .galaxy:before,.scene:before{animation:none!important}
 }
 
+
+/* ARES Cosmic Palette — вместо холодного синего: индиго, аметист и звёздная магента */
+:root{color-scheme:dark}
+body{background:#080515}
+.scene{
+ background:radial-gradient(ellipse at 50% 34%,#24133f 0%,#100b25 42%,#03030d 82%);
+}
+.scene:before{
+ background:
+  radial-gradient(ellipse at 18% 24%,#8d43b83b 0%,#52226b22 18%,transparent 39%),
+  radial-gradient(ellipse at 76% 18%,#d34b9b2b 0%,transparent 31%),
+  radial-gradient(ellipse at 68% 63%,#5a3bb52c 0%,transparent 35%),
+  radial-gradient(ellipse at 35% 78%,#a12c7924 0%,transparent 34%);
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 50% 40%,#24123f 0%,transparent 54%),
+  radial-gradient(ellipse at 14% 25%,#74399b2b 0%,transparent 30%),
+  radial-gradient(ellipse at 88% 40%,#81275d26 0%,transparent 27%);
+}
+.earth{
+ border-top-color:#d6a5ff;
+ box-shadow:0 -4px 24px #d6a5ff,0 -18px 65px #8e42e899,0 -48px 125px #5420a744;
+}
+.brand,h1,.orb-label,footer{text-shadow:0 0 16px #b77aff,0 0 38px #8b3de088}
+.brand small,.tagline,.filehint{color:#d5b9f4}
+.chip,.state,.panel,.voice-dock,.msg,.option,.inputbox{
+ border-color:#a66be088;
+}
+.chip,.state{
+ background:linear-gradient(110deg,#160d2deF,#29133fdc);
+ box-shadow:0 0 22px #9b4be044,inset 0 0 14px #b66cff12;
+}
+.state{color:#e0bdff}
+.panel{
+ background:linear-gradient(120deg,#1b1034f2,#100b25f2);
+ box-shadow:0 0 34px #8c42ce44,inset 0 0 22px #a95bff16;
+}
+.voice-dock{
+ background:linear-gradient(145deg,#28123feF,#10091ff2 72%);
+ box-shadow:0 14px 36px #08020d99,0 0 26px #a044df44,inset 0 1px 0 #f4d9ff30;
+}
+.msg{
+ background:linear-gradient(125deg,#211238f2,#160d2feF);
+ box-shadow:0 10px 24px #08020d88,0 0 16px #a044df2b,inset 0 1px 0 #f4d9ff20;
+}
+.msg.user{background:linear-gradient(120deg,#48205eeF,#28123feF)}
+.avatar{
+ background:radial-gradient(circle,#9b48db,#10071f);
+ border-color:#e0aaff;
+ box-shadow:0 0 16px #a94be8;
+}
+.inputbox{
+ background:#0b0719ef;
+ box-shadow:inset 0 0 18px #9b4be033,0 0 14px #9b4be033;
+}
+.inputbox span,.filebtn,.option span{color:#e0aaff}
+.filebtn{background:transparent}
+.send,.mic{
+ background:radial-gradient(circle at 30% 25%,#f0b5ff,#8b35c9 68%,#35105f);
+ box-shadow:0 0 24px #bd65ff88,inset 0 0 12px #fff0ff77;
+}
+.mic{background:radial-gradient(circle,#6426a0,#10071f);border-color:#c27aff}
+.mic.active{background:#a32367;box-shadow:0 0 25px #ff5ab2}
+.option{
+ background:linear-gradient(110deg,#211238f2,#100a22f2);
+ box-shadow:0 0 16px #8e42ce2b;
+}
+.option input{background:#38234d;border-color:#a66be0}
+.option input:checked{background:#923fd0;box-shadow:0 0 12px #c46aff88}
+.online:before{background:#8dffce;box-shadow:0 0 10px #8dffce}
+.ring{
+ border-color:#d8a4ff;
+ box-shadow:0 0 14px #d18aff,0 0 30px #9b4be088;
+}
+.ring.r2{border-color:#ff9bdc}
+.ring.r3{border-color:#bd8aff77}
+.ring.r4{border-color:#f0b2ff55}
+.orb{
+ filter:hue-rotate(48deg) saturate(1.12);
+ box-shadow:0 0 28px #e3b0ff,0 0 76px #b34dff,0 0 145px #7925d999,inset -20px -20px 40px #090315;
+}
+.orb:before{border-color:#f0d7ff99;box-shadow:inset 0 0 25px #d58aff66}
+.orb:after{border-color:#f2caff88}
+.orb-light{box-shadow:0 0 15px 6px #fff,0 0 28px 12px #e8a5ff}
+#stars{filter:hue-rotate(48deg) saturate(1.25)}
+.bars i{background:#e2b4ff;box-shadow:0 0 8px #c36cff}
+input[type=text]{caret-color:#e0aaff}
+input::placeholder{color:#b9a2d2}
+@media(max-width:600px){
+ .scene:before{opacity:.9}
+ .panel,.voice-dock,.state,.msg{-webkit-backdrop-filter:blur(15px) saturate(130%);backdrop-filter:blur(15px) saturate(130%)}
+}
+
 </style>
 </head>
 <body>
