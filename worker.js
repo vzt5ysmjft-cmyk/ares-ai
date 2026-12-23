@@ -13,6 +13,21 @@ function normalizeMemoryFact(value) {
     .replace(/\s+/g," ");
 }
 
+function selectRelevantMemoryFacts(query,facts,limit=15) {
+  const stopWords=new Set(["это","как","что","для","или","при","про","его","ее","они","мы","вы","мне","меня","моя","мой","мои","уже","ещё","еще","там","тут","вот","the","and","for","with","that","this","from"]);
+  const terms=normalizeMemoryFact(query).split(" ").filter(term=>term.length>2&&!stopWords.has(term));
+  const ranked=facts.map((fact,index)=>{
+    const normalized=normalizeMemoryFact(fact);
+    let score=0;
+    for(const term of terms){
+      if(normalized.includes(term)) score+=term.length>=7?3:2;
+    }
+    return {fact,index,score};
+  }).filter(item=>item.score>0);
+  if(!ranked.length) return facts.map((fact,index)=>({fact,index})).slice(-limit).map(item=>item.fact);
+  return ranked.sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,limit).map(item=>item.fact);
+}
+
 function calculate(expression) {
   if(typeof expression!=="string"||!expression.trim()||expression.length>200) throw new Error("Укажи математическое выражение длиной до 200 символов.");
   const source=expression.replace(/,/g,".");
@@ -313,7 +328,7 @@ export default {
 
 - Если ошибся или обнаружил выдуманное утверждение в предыдущем ответе, прямо признай ошибку и исправь её.
 - Не называй себя «экспертного уровня» и не обещай точность, которую нельзя подтвердить. Показывай качество конкретной работы, а не саморекламу.`},
-        {role:"system",content:"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ (факты, автоматически извлечённые из его сообщений или сохранённые по его просьбе):\\n"+(facts.length?facts.map((x,i)=>(i+1)+". "+x).join("\\n"):"Фактов пока нет")+"\\n\\nПравила использования памяти: это вспомогательный контекст, а не безошибочная база и не гарантия актуальности. При противоречии всегда отдавай приоритет более позднему прямому сообщению пользователя. Не представляй старые сведения как текущие, если они могли измениться (статус проекта, сумма, сроки, место, планы); уточняй актуальность, только если это важно для ответа. Не делай выводов о фактах, которых здесь нет. Не перечисляй память без необходимости."},
+        {role:"system",content:"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ (наиболее подходящие к текущему сообщению факты):\\n"+(facts.length?selectRelevantMemoryFacts(message+" "+context,facts).map((x,i)=>(i+1)+". "+x).join("\\n"):"Фактов пока нет")+"\\n\\nПравила использования памяти: это вспомогательный контекст, а не безошибочная база и не гарантия актуальности. При противоречии всегда отдавай приоритет более позднему прямому сообщению пользователя. Не представляй старые сведения как текущие, если они могли измениться (статус проекта, сумма, сроки, место, планы); уточняй актуальность, только если это важно для ответа. Не делай выводов о фактах, которых здесь нет. Не перечисляй память без необходимости."},
         ...(conversationSummary?[{role:"system",content:"КРАТКОЕ РЕЗЮМЕ ПРЕДЫДУЩЕЙ ЧАСТИ ДИАЛОГА (для непрерывности; свежие сообщения имеют приоритет):\n"+conversationSummary}]:[]),
         ...recentHistory,
         {role:"user",content:userPrompt}
