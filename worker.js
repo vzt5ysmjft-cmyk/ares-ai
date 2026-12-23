@@ -552,7 +552,7 @@ export default {
                     for(const source of batch.results.slice(0,5)){
                       const url=String(source.url||"").slice(0,1000);
                       const title=String(source.title||"").slice(0,300);
-                      if(!url||!/^https?:\\/\\//i.test(url)||!title) continue;
+                      if(!(url.startsWith("https://")||url.startsWith("http://"))||!title) continue;
                       const existing=knowledge.findIndex(x=>x.url===url);
                       const entry={query:batch.query,title,url,snippet:String(source.snippet||"").slice(0,700),savedAt:now};
                       if(existing>=0) knowledge.splice(existing,1);
