@@ -1250,6 +1250,106 @@ body.thinking .orb,body.listening .orb,body.speaking .orb{
   .galaxy,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
 }
 
+
+/* ARES_QUANTUM_CORE_V1 — уникальное квантовое ядро вместо обычной сферы */
+.orb-area{
+  filter:drop-shadow(0 0 34px #20aaff44);
+}
+.orb-area:before{
+  content:"";
+  position:absolute;
+  width:78%;height:78%;
+  border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 9%,#3df7ff99 13%,transparent 20% 31%,#6b68ff99 37%,transparent 44% 58%,#27cfffaa 64%,transparent 72% 86%,#a65cff88 92%,transparent 100%);
+  filter:blur(13px);
+  opacity:.9;
+  animation:aresCoreHalo 18s linear infinite;
+}
+.orb-area:after{
+  content:"";
+  position:absolute;
+  width:67%;height:67%;
+  border:1px solid #7ceeff66;
+  border-radius:43% 57% 62% 38% / 52% 39% 61% 48%;
+  box-shadow:0 0 24px #21cfff55,inset 0 0 25px #21cfff22;
+  transform:rotate(25deg);
+  animation:aresCorePetal 9s ease-in-out infinite alternate;
+}
+.orb{
+  width:43%;height:43%;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%,#020817 0 17%,#061a3a 22%,transparent 34%),
+    radial-gradient(circle at 50% 50%,transparent 0 28%,#a4ffff 31%,#30eaff 35%,#287dff 43%,transparent 53%),
+    conic-gradient(from 20deg,#081333,#25dfff,#263baf,#b15dff,#07132e,#38eaff,#081333);
+  box-shadow:0 0 18px #65f6ff,0 0 48px #168fff,0 0 100px #315dff99,inset 0 0 28px #020817,inset 0 0 48px #66eaff66;
+  animation:aresQuantumPulse 5.5s ease-in-out infinite,aresQuantumTurn 24s linear infinite;
+  overflow:visible;
+}
+.orb:before{
+  content:"";
+  position:absolute;
+  inset:-15%;
+  border:2px solid transparent;
+  border-radius:42% 58% 49% 51% / 55% 43% 57% 45%;
+  background:conic-gradient(from 0deg,transparent 0 12%,#9effff 17%,transparent 23% 43%,#8d70ff 49%,transparent 56% 75%,#4deaff 82%,transparent 90%) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  filter:drop-shadow(0 0 9px #47eaff);
+  animation:aresPetalOrbit 12s linear infinite;
+}
+.orb:after{
+  content:"";
+  position:absolute;
+  inset:9%;
+  border-radius:50%;
+  border:1px solid #c8ffff99;
+  background:
+    radial-gradient(ellipse at 30% 25%,#eaffff99 0 2%,transparent 18%),
+    conic-gradient(from 180deg,transparent,#52f4ff66,transparent,#a66cff66,transparent);
+  box-shadow:inset 0 0 22px #4deaff77,0 0 18px #55eaff88;
+  animation:aresInnerVortex 8s ease-in-out infinite alternate;
+}
+.orb-light{
+  width:11px;height:11px;top:17%;left:18%;
+  background:#fff;
+  box-shadow:0 0 12px 5px #8fffff,0 0 32px 12px #22aaff;
+  animation:aresQuantumSpark 3.8s ease-in-out infinite;
+}
+.orb-label{
+  letter-spacing:6px;
+  text-shadow:0 0 12px #fff,0 0 28px #30eaff,0 0 55px #765dff;
+}
+.ring{
+  border-style:dashed;
+  border-width:1px;
+  border-color:#6cecffaa;
+  box-shadow:0 0 12px #25baff88,0 0 26px #087bff55;
+}
+.ring.r2{border-color:#b4a0ff99;border-style:solid;border-width:1px}
+.ring.r3{border-color:#45eaff66;border-style:dotted}
+.ring.r4{border-color:#a58bff66;border-style:dashed}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation-duration:1.6s,7s;
+  filter:brightness(1.5) saturate(1.45);
+}
+@keyframes aresCoreHalo{to{transform:rotate(360deg) scale(1.08)}}
+@keyframes aresCorePetal{0%{transform:rotate(15deg) scale(.92);border-radius:43% 57% 62% 38% / 52% 39% 61% 48%}100%{transform:rotate(195deg) scale(1.08);border-radius:58% 42% 39% 61% / 43% 60% 40% 57%}}
+@keyframes aresQuantumPulse{0%,100%{transform:scale(.94);filter:brightness(.9)}50%{transform:scale(1.08);filter:brightness(1.35)}}
+@keyframes aresQuantumTurn{to{rotate:360deg}}
+@keyframes aresPetalOrbit{to{rotate:-360deg;transform:scale(1.06)}}
+@keyframes aresInnerVortex{0%{transform:rotate(-25deg) scale(.9);opacity:.55}100%{transform:rotate(25deg) scale(1.08);opacity:1}}
+@keyframes aresQuantumSpark{0%,100%{transform:translate(0,0) scale(.8);opacity:.65}50%{transform:translate(14px,10px) scale(1.25);opacity:1}}
+@media(max-width:600px){
+ .orb{width:49%;height:43%}
+ .orb-area:before{width:84%;height:84%}
+ .orb-area:after{width:73%;height:73%}
+}
+@media(prefers-reduced-motion:reduce){
+ .orb-area:before,.orb-area:after,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
+}
+
 </style>
 </head>
 <body>
