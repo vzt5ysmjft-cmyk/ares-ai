@@ -15,16 +15,27 @@ function normalizeMemoryFact(value) {
 
 function selectRelevantMemoryFacts(query,facts,limit=15) {
   const stopWords=new Set(["это","как","что","для","или","при","про","его","ее","они","мы","вы","мне","меня","моя","мой","мои","уже","ещё","еще","там","тут","вот","the","and","for","with","that","this","from"]);
-  const terms=normalizeMemoryFact(query).split(" ").filter(term=>term.length>2&&!stopWords.has(term));
+  const terms=[...new Set(normalizeMemoryFact(query).split(" ").filter(term=>term.length>2&&!stopWords.has(term)))];
   const ranked=facts.map((fact,index)=>{
     const normalized=normalizeMemoryFact(fact);
+    const factTerms=new Set(normalized.split(" "));
     let score=0;
     for(const term of terms){
-      if(normalized.includes(term)) score+=term.length>=7?3:2;
+      if(factTerms.has(term)) score+=term.length>=7?3:2;
     }
+    // Стабильные предпочтения, активные проекты и договорённости важны
+    // даже при слабом совпадении с формулировкой текущего вопроса.
+    if(/^\\[Постоянное\\]/i.test(fact)) score+=1;
+    if(/^\\[Проект, статус: активен\\]/i.test(fact)) score+=2;
+    if(/^\\[Договорённость\\]/i.test(fact)) score+=1;
     return {fact,index,score};
   }).filter(item=>item.score>0);
-  if(!ranked.length) return facts.map((fact,index)=>({fact,index})).slice(-limit).map(item=>item.fact);
+  if(!ranked.length){
+    return facts.map((fact,index)=>({
+      fact,index,
+      priority:/^\\[Проект, статус: активен\\]/i.test(fact)?3:/^\\[(?:Постоянное|Договорённость)\\]/i.test(fact)?2:1
+    })).sort((a,b)=>b.priority-a.priority||b.index-a.index).slice(0,limit).sort((a,b)=>a.index-b.index).map(item=>item.fact);
+  }
   return ranked.sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,limit).map(item=>item.fact);
 }
 
