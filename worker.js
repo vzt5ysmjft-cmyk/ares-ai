@@ -109,7 +109,7 @@ export default {
     // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
     if(origin&&origin!==allowedOrigin) return json({error:"Origin not allowed"},403);
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if(request.method==="GET") return json({status:"ARES AI online"});
+    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GLM-4.7-Flash",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
       const contentType=request.headers.get("content-type")||"";
