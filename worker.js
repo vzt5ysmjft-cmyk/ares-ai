@@ -136,8 +136,10 @@ export default {
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
         const fact=rememberMatch[1].trim().slice(0,1000);
         if(!fact) return json({error:"Напиши, что именно нужно запомнить."},400);
-        if(!facts.some(x=>normalizeMemoryFact(x)===normalizeMemoryFact(fact))) facts.push(fact);
-        facts=facts.slice(-100);
+        if(!facts.some(x=>normalizeMemoryFact(x)===normalizeMemoryFact(fact))){
+          if(facts.length>=100) return json({reply:"Память заполнена (100 фактов). Чтобы сохранить новое, сначала удали ненужный факт командой «забудь» или очисти память."});
+          facts.push(fact);
+        }
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         return json({reply:"Запомнил: "+fact});
       }
@@ -427,12 +429,11 @@ export default {
                   // Дополнительная проверка на случай, если модель всё же вернёт секрет.
                   const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\\s*[:=]\\s*\\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\\s*[:=]?\\s*\\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
                   if(!fact||containsSecret) continue;
-                  if(!facts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
+                  if(facts.length<100&&!facts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
                     facts.push(fact);
                     addedCount++;
                   }
                 }
-                facts=facts.slice(-100);
                 if(removals.length||addedCount){
                   await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
                 }
