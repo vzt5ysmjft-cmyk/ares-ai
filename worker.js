@@ -1368,7 +1368,7 @@ export default {
         // Записи помечаются user_reported: это сообщение пользователя, а не внешняя проверка.
         if(message.trim().length>=12&&memoryEnabled){
           try{
-            const knownProjects=[...new Set([...savedTasks.map(task=>String(task.project||"").trim()),...facts.map(fact=>{const match=String(fact).match(/\\bпроект\\s*[«"“]?([^»"”.,;:]{2,100})/i);return match?match[1].trim():"";})].filter(Boolean))].slice(0,20);
+            const knownProjects=[...new Set([...savedTasks.map(task=>String(task.project||"").trim()),...facts.map(fact=>{const match=String(fact).match(/\bпроект\s*[«"“]?([^»"”.,;:]{2,100})/i);return match?match[1].trim():"";})].filter(Boolean))].slice(0,20);
             if(knownProjects.length){
               const eventRun=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
                 messages:[
@@ -1379,7 +1379,7 @@ export default {
               const eventChoice=eventRun?.choices?.[0]||{};
               const eventContent=eventChoice.message?.content??eventRun?.response??eventChoice.text??"";
               const eventText=typeof eventContent==="string"?eventContent:(Array.isArray(eventContent)?eventContent.map(part=>part?.text||"").join(""):"");
-              const eventJson=eventText.match(/\\{[\\s\\S]*\\}/);
+              const eventJson=eventText.match(/\{[\s\S]*\}/);
               if(eventJson){
                 const parsedEvents=JSON.parse(eventJson[0]);
                 if(Array.isArray(parsedEvents?.events)){
@@ -1392,7 +1392,7 @@ export default {
                     const eventType=String(candidate?.type||"");
                     const summary=String(candidate?.summary||"").trim().slice(0,300);
                     if(!project||!allowedTypes.has(eventType)||summary.length<8) continue;
-                    const duplicate=latestEvents.some(item=>item&&item.source==="user_message"&&item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru")&&item.eventType===eventType&&normalizeMemoryFact(item.summary||"")===normalizeMemoryFact(summary)&&Date.now()-Date.parse(item.occurredAt)<86400000);
+                    const duplicate=latestEvents.some(item=>item&&item.source==="user_message"&&String(item.project||"").toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru")&&item.eventType===eventType&&normalizeMemoryFact(item.summary||"")===normalizeMemoryFact(summary)&&Date.now()-Date.parse(item.occurredAt)<86400000);
                     if(duplicate) continue;
                     latestEvents.push({id:crypto.randomUUID(),occurredAt:now,source:"user_message",verification:"user_reported_not_independently_verified",eventType,project,summary,evidence:message.slice(0,500)});
                   }
