@@ -2237,6 +2237,36 @@ document.getElementById("newChat").addEventListener("click", async () => {
   const breathing=1+.012*Math.sin(t*1.35)*energy;
   const radius=R*breathing;
   ctx.save();ctx.translate(cx,cy);
+  // Three luminous orbital tracks surrounding the perfectly round ARES core.
+  ctx.save();
+  const orbitSpecs=[
+   {rx:radius*1.62,ry:radius*.48,rot:-.34,alpha:.72,speed:.00042,color:"rgba(111,231,255,"},
+   {rx:radius*1.48,ry:radius*.66,rot:.52,alpha:.48,speed:-.00029,color:"rgba(151,167,255,"},
+   {rx:radius*1.82,ry:radius*.31,rot:1.04,alpha:.38,speed:.00021,color:"rgba(190,224,255,"}
+  ];
+  for(let k=0;k<orbitSpecs.length;k++){
+   const o=orbitSpecs[k],a=t*o.speed*1000;
+   ctx.save();ctx.rotate(o.rot);
+   ctx.beginPath();ctx.ellipse(0,0,o.rx,o.ry,0,0,TAU);
+   ctx.strokeStyle=o.color+o.alpha+")";ctx.lineWidth=k===0?2:1.15;
+   ctx.shadowBlur=14;ctx.shadowColor="#56dfff";ctx.stroke();ctx.shadowBlur=0;
+   const px=Math.cos(a)*o.rx,py=Math.sin(a)*o.ry;
+   const grad=ctx.createRadialGradient(px,py,0,px,py,k===0?9:6);
+   grad.addColorStop(0,"rgba(255,255,255,1)");
+   grad.addColorStop(.28,"rgba(131,244,255,.95)");
+   grad.addColorStop(1,"rgba(77,169,255,0)");
+   circle(px,py,k===0?9:6,grad);
+   ctx.restore();
+  }
+  ctx.restore();
+  // Tiny satellites and sparks drift along the orbital paths.
+  for(let i=0;i<34;i++){
+   const a=t*(.12+(i%5)*.025)+i*TAU/34;
+   const rr=radius*(1.34+(i%4)*.105);
+   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.47;
+   const alpha=.18+.55*(.5+.5*Math.sin(t*1.7+i));
+   circle(x,y,i%7===0?2.1:0.9,"rgba(170,238,255,"+alpha+")");
+  }
   ctx.shadowBlur=42*energy;ctx.shadowColor="#4ceaff";
   const corona=ctx.createRadialGradient(0,0,radius*.76,0,0,radius*1.16);
   corona.addColorStop(0,"rgba(41,174,255,0)");corona.addColorStop(.72,"rgba(54,200,255,.035)");
