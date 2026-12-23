@@ -557,6 +557,30 @@ export default {
           ? recoveryContent
           : (Array.isArray(recoveryContent)?recoveryContent.map(part=>part?.text||"").join(""):"");
       }
+      // Дополнительная проверка качества для сложных запросов.
+      // Модель проверяет готовый ответ на фактические ошибки, пропуски и противоречия,
+      // затем возвращает исправленную версию без раскрытия внутренних рассуждений.
+      if(needsDeepReasoning&&typeof reply==="string"&&reply.trim()){
+        try{
+          const review=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+            messages:[
+              {role:"system",content:"Ты независимый редактор-верификатор ответов ARES. Проверь черновик на соответствие вопросу, логические противоречия, арифметические ошибки, неверные единицы, неподтверждённые факты, устаревшие сведения, пропущенные ограничения и невыполнимые обещания. Сверяй утверждения только с предоставленным контекстом и результатами инструментов; не выдумывай источники и не заявляй о проверке того, чего не проверял. Если ответ содержит поиск, различай найденные сведения и выводы. Исправь обнаруженные проблемы, сохрани полезные детали и естественный русский язык. Если черновик уже корректен, верни его без лишних изменений. Не добавляй описание проверки и не показывай внутренние рассуждения — верни только окончательный ответ пользователю."},
+              {role:"user",content:"ВОПРОС ПОЛЬЗОВАТЕЛЯ:\n"+message.slice(0,12000)+"\n\nКОНТЕКСТ ДОКУМЕНТА:\n"+context.slice(0,18000)+"\n\nРЕЗУЛЬТАТЫ ИСТРУМЕНТОВ И ИСТОРИЯ:\n"+JSON.stringify(messages.slice(-12)).slice(0,24000)+"\n\nЧЕРНОВИК ОТВЕТА:\n"+reply.slice(0,18000)}
+            ],
+            max_completion_tokens:4096,
+            temperature:0.15,
+            reasoning_effort:"high",
+            chat_template_kwargs:{enable_thinking:true}
+          });
+          const reviewChoice=review?.choices?.[0]||{};
+          const reviewed=reviewChoice.message?.content??review?.response??reviewChoice.text??"";
+          const reviewedText=typeof reviewed==="string"?reviewed:(Array.isArray(reviewed)?reviewed.map(part=>part?.text||"").join(""):"");
+          if(reviewedText.trim()) reply=reviewedText.trim();
+        }catch(reviewError){
+          console.error("ARES answer verification error:",reviewError);
+          // Если проверка временно недоступна, сохраняем исходный ответ.
+        }
+      }
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ после повторного запроса");
       if(memoryEnabled){
         const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
