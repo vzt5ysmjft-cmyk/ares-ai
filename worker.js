@@ -398,7 +398,7 @@ export default {
       if(Array.isArray(savedProjectEventsValue)) savedProjectEvents=savedProjectEventsValue.filter(item=>item&&typeof item.project==="string"&&typeof item.occurredAt==="string"&&typeof item.eventType==="string").slice(-200);
       const savedGoalReport=savedGoalReportValue&&typeof savedGoalReportValue.report==="string"?savedGoalReportValue.report:"";
       if(Array.isArray(savedCorrectionLessonsValue)) correctionLessons=savedCorrectionLessonsValue.filter(item=>item&&typeof item.error==="string"&&typeof item.correction==="string"&&typeof item.createdAt==="string").slice(-50);
-      const correctionMatch=message.match(/^\\s*(?:исправление|коррекция)\\s*[:—-]\\s*(.{3,700}?)\\s*(?:=>|->|\\bправильно\\s*:)\\s*(.{3,700})\\s*$/i);
+      const correctionMatch=message.match(/^\s*(?:исправление|коррекция)\s*[:—-]\s*(.{3,700}?)\s*(?:=>|->|\bправильно\s*:)\s*(.{3,700})\s*$/i);
       if(correctionMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы сохранять исправления."},400);
         const errorText=correctionMatch[1].trim();
@@ -411,16 +411,16 @@ export default {
         }
         return json({reply:"Исправление сохранено. Буду учитывать его в похожих ситуациях и проверять, применимо ли оно к новому контексту."});
       }
-      if(/^\\s*(?:покажи исправления|мои исправления|\\/corrections)\\s*\\??\\s*$/i.test(message)){
+      if(/^\s*(?:покажи исправления|мои исправления|\/corrections)\s*\??\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просматривать исправления."},400);
         return json({reply:correctionLessons.length?"Сохранённые исправления:\\n"+correctionLessons.slice(-20).map((item,index)=>(index+1)+". Ошибка: "+item.error+"\\n   Правильно: "+item.correction+"\\n   Дата: "+item.createdAt).join("\\n"):"Пока нет сохранённых исправлений."});
       }
-      if(/^\\s*(?:состояние памяти|проверь память|\\/memory-status)\\s*\\??\\s*$/i.test(message)){
+      if(/^\s*(?:состояние памяти|проверь память|\/memory-status)\s*\??\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы проверить сохранённые данные."},400);
         const historyCount=history.length;
         const summaryReady=conversationSummary.trim().length>0;
         const lastMessage=historyCount?history[historyCount-1]:null;
-        return json({reply:"Состояние памяти ARES:\\n• История диалога: "+historyCount+" сообщений.\\n• Долгосрочное резюме: "+(summaryReady?"сохранено ("+conversationSummary.length+" символов)":"пока не сформировано")+".\\n• Подтверждённые факты: "+facts.length+".\\n• Источники и история фактов: "+factRecords.length+".\\n• События проектов: "+savedProjectEvents.length+".\\n• Исправления пользователя: "+correctionLessons.length+".\\n• Сохранённые источники: "+knowledge.length+".\\n• Последняя запись истории: "+(lastMessage?.content?lastMessage.content.slice(0,120).replace(/\\s+/g," "):"нет")+".\\n\\nЭто проверка записей KV для текущего профиля; она не гарантирует, что браузер использует тот же идентификатор профиля на другом устройстве."});
+        return json({reply:"Состояние памяти ARES:\n• История диалога: "+historyCount+" сообщений.\n• Долгосрочное резюме: "+(summaryReady?"сохранено ("+conversationSummary.length+" символов)":"пока не сформировано")+".\n• Подтверждённые факты: "+facts.length+".\n• Источники и история фактов: "+factRecords.length+".\n• События проектов: "+savedProjectEvents.length+".\n• Исправления пользователя: "+correctionLessons.length+".\n• Сохранённые источники: "+knowledge.length+".\n• Последняя запись истории: "+(lastMessage?.content?lastMessage.content.slice(0,120).replace(/\s+/g," "):"нет")+".\n\nЭто проверка записей KV для текущего профиля; она не гарантирует, что браузер использует тот же идентификатор профиля на другом устройстве."});
       }
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
@@ -1274,7 +1274,7 @@ export default {
       // ответы с результатами инструментов, а также ответы с числами/датами.
       // Проверка не считается независимым внешним подтверждением: это отдельный проход модели.
       const hasToolEvidence=messages.some(item=>item?.role==="tool");
-      const containsVerifiableClaims=/\\d|\\b(?:точно|гарантированно|всегда|никогда|проверено|подтверждено|составляет|равно)\\b/i.test(reply);
+      const containsVerifiableClaims=/\d|\b(?:точно|гарантированно|всегда|никогда|проверено|подтверждено|составляет|равно)\b/i.test(reply);
       const shouldAuditAnswer=needsDeepReasoning||highStakesPattern.test(message)||hasToolEvidence||containsVerifiableClaims;
       if(shouldAuditAnswer&&typeof reply==="string"&&reply.trim()){
         try{
