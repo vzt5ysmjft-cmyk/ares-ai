@@ -107,7 +107,7 @@ h1{display:none}
 .filebtn:hover{border-color:var(--line-bright);color:#e1fff6}
 #fileInput{display:none}
 .filehint{margin:8px 5px 0;color:#778d98;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
-#memoryHint,#privacyHint{display:none}
+#memoryHint{display:none}\n#privacyHint{display:block;margin:7px 5px 0;font-size:9px;color:#758995;line-height:1.45}
 .inputbox{flex:1;min-width:0;height:54px;display:flex;align-items:center;gap:10px;padding:0 15px;
  border:1px solid rgba(141,183,192,.2);border-radius:14px;background:rgba(4,10,17,.8);
  transition:border-color .2s,box-shadow .2s}
@@ -178,7 +178,7 @@ body.thinking .state,body.listening .state,body.speaking .state{border-color:rgb
  input[type=text]{font-size:14px}
  .send{flex-basis:46px;height:46px;border-radius:12px;font-size:20px}
  .options{gap:7px}
- .option{min-height:39px;padding:7px 8px;font-size:9px;border-radius:10px}
+ .option{min-height:39px;padding:7px 8px;font-size:9px;border-radius:10px}\n .option input{margin:0 0 0 2px}
  .option span{font-size:14px}
  footer{font-size:8px;letter-spacing:.23em;padding-top:2px}
 }
@@ -252,7 +252,10 @@ body.thinking .state,body.listening .state,body.speaking .state{border-color:rgb
  <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
  <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
  <div class="options">
-  <input id="memoryOn" type="checkbox" hidden aria-hidden="true">
+  <label class="option">
+   <span>◈</span>Память ARES
+   <input id="memoryOn" type="checkbox" aria-label="Включить память ARES">
+  </label>
   <label class="option">
    <span>◖))</span>Голосовой ответ
    <input id="voiceOn" type="checkbox">
