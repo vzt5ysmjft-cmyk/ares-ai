@@ -565,15 +565,15 @@ export default {
         const normalized=normalizeMemoryFact(fact);
         const factTerms=new Set(normalized.split(" "));
         const score=decisionTerms.reduce((sum,term)=>sum+(factTerms.has(term)?(term.length>=7?3:2):0),0);
-        const important=/^\\[(?:Договорённость|Проект|Временно)/i.test(fact)?2:0;
+        const important=/^\[(?:Договорённость|Проект|Временно)/i.test(fact)?2:0;
         return {fact,index,score:score+important};
-      }).filter(item=>item.score>0&&/^\\[(?:Договорённость|Проект|Временно)/i.test(item.fact))
+      }).filter(item=>item.score>0&&/^\[(?:Договорённость|Проект|Временно)/i.test(item.fact))
         .sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,12)
         .sort((a,b)=>a.index-b.index).map(item=>item.fact);
       // Явно связываем короткие ответы с ближайшим контекстом, не угадывая выбор пользователя.
-      const contextDependentTurn=/^(?:да|давай|хорошо|ок(?:ей)?|согласен|верно|именно|продолжай|продолжим|дальше|вперёд|вперед|делай|сделай так|так и сделай|попробуй|измени это|поменяй это|исправь это|улучши это|готово|не знаю|нет|неа|пока нет|это|его|её|их|там|теперь|а теперь|что дальше)(?:[.!?,…\\s].*)?$/i.test(message.trim()) && message.trim().length<=180;
+      const contextDependentTurn=/^(?:да|давай|хорошо|ок(?:ей)?|согласен|верно|именно|продолжай|продолжим|дальше|вперёд|вперед|делай|сделай так|так и сделай|попробуй|измени это|поменяй это|исправь это|улучши это|готово|не знаю|нет|неа|пока нет|это|его|её|их|там|теперь|а теперь|что дальше)(?:[.!?,…\s].*)?$/i.test(message.trim()) && message.trim().length<=180;
       const shortTurnContext=contextDependentTurn
-        ? recentHistory.slice(-8).map(item=>(item.role==="user"?"ПОЛЬЗОВАТЕЛЬ":"ARES")+": "+String(item.content||"").replace(/\\s+/g," ").slice(0,900)).join("\\n")
+        ? recentHistory.slice(-8).map(item=>(item.role==="user"?"ПОЛЬЗОВАТЕЛЬ":"ARES")+": "+String(item.content||"").replace(/\s+/g," ").slice(0,900)).join("\n")
         : "";
       const relevantKnowledge=selectRelevantKnowledge(message+" "+context,[...(Array.isArray(globalKnowledge)?globalKnowledge:[]),...knowledge]);
       const priorityRank={high:0,normal:1,low:2};
