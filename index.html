@@ -2075,6 +2075,42 @@ footer{color:#aebde8;text-shadow:0 0 12px rgba(119,139,255,.35)}
 @keyframes aresCosmicBreath{from{filter:hue-rotate(-8deg) saturate(1.15) brightness(.98)}to{filter:hue-rotate(12deg) saturate(1.4) brightness(1.12)}}
 @media(prefers-reduced-motion:reduce){#aresEntityCanvas{animation:none}}
 
+
+/* ARES COSMIC CLARITY V4 — crisp typography, cleaner edges, stronger definition */
+html,body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{color:#f4f7ff;filter:none}
+.scene{filter:saturate(1.16) contrast(1.12)}
+.galaxy{opacity:.88;filter:saturate(1.12) contrast(1.12)}
+#stars{opacity:.94}
+.brand{text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 12px rgba(140,170,255,.24)}
+.brand small,.tagline,footer{text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.chip,.state,.option,.panel,.chat{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.chip{border-color:rgba(177,195,255,.62);color:#f0f3ff;text-shadow:0 1px 2px #080b20}
+.state{border-color:rgba(171,190,255,.72);color:#eef2ff;text-shadow:0 1px 2px #080b20}
+.chat{border-color:rgba(164,184,255,.42);box-shadow:inset 0 0 0 1px rgba(215,225,255,.045),0 8px 26px rgba(0,0,0,.24)}
+.msg{border-color:rgba(173,194,255,.48);color:#f5f7ff;text-shadow:0 1px 1px rgba(0,0,0,.42);box-shadow:0 5px 16px rgba(0,0,0,.18),inset 0 0 0 1px rgba(235,240,255,.045)}
+.msg.user{border-color:rgba(205,174,255,.58)}
+.avatar{border:1px solid rgba(228,235,255,.9)}
+.panel{border-color:rgba(173,193,255,.62);box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 0 0 1px rgba(235,240,255,.055)}
+.inputbox{border-color:rgba(190,207,255,.82);box-shadow:inset 0 0 0 1px rgba(225,234,255,.08),0 0 12px rgba(117,145,255,.12)}
+.inputbox input{color:#fff;text-shadow:none}
+.inputbox input::placeholder{color:#aebce0;opacity:1}
+.filebtn,.option span{ text-shadow:none}
+.option{border-color:rgba(171,190,255,.54);color:#eef2ff}
+button,.option{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px solid #d5e2ff;outline-offset:3px}
+#aresEntityCanvas{filter:contrast(1.2) saturate(1.18) brightness(1.04)!important;animation:none!important}
+.orb-area:before{border-width:1.5px;border-color:rgba(190,207,255,.72);box-shadow:0 0 15px rgba(111,153,255,.24),inset 0 0 15px rgba(159,132,255,.1)}
+.orb-area:after{opacity:.82}
+.orb-label{text-shadow:0 1px 2px #050817,0 0 10px #dce8ff,0 0 24px #91aaff}
+.send,.mic{border:1px solid rgba(230,238,255,.72)}
+@media(max-width:600px){
+ .msg{font-size:14.5px;line-height:1.52}
+ .chip{border-color:rgba(190,205,255,.66)}
+ .inputbox input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
