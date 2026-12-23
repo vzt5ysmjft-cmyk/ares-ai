@@ -555,7 +555,7 @@ export default {
         const projectTasks=savedTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===normalized);
         const open=projectTasks.filter(task=>!["done","cancelled"].includes(task.status));
         const completed=projectTasks.filter(task=>task.status==="done");
-        const explicitProgress=projectTasks.filter(task=>Number.isInteger(task.progress)&&task.progress>=0&&task.progress<=100);
+        const explicitProgress=projectTasks.filter(task=>task.progressExplicit===true&&Number.isInteger(task.progress)&&task.progress>=0&&task.progress<=100);
         const datedOpen=open.filter(task=>task.dueDate);
         const undatedOpen=open.filter(task=>!task.dueDate);
         const linkedOpen=open.filter(task=>Array.isArray(task.dependsOn)&&task.dependsOn.length>0);
@@ -590,7 +590,7 @@ export default {
             if(!old) changes.push("Добавлена задача: "+task.title);
             else {
               if(old.status!==task.status) changes.push(task.title+": статус "+old.status+" → "+task.status);
-              if(old.progress!==task.progress) changes.push(task.title+": готовность "+old.progress+"% → "+task.progress+"%");
+              if(old.progress!==task.progress) changes.push(task.title+": явно сообщённая готовность "+(old.progress==null?"не зафиксирована":old.progress+"%")+" → "+(task.progress==null?"не зафиксирована":task.progress+"%"));
               if(old.dueDate!==task.dueDate) changes.push(task.title+": срок "+(old.dueDate||"не задан")+" → "+(task.dueDate||"не задан"));
             }
           }
@@ -899,7 +899,7 @@ export default {
                 const projects=[...new Set(currentTasks.map(task=>String(task.project||"").trim()).filter(Boolean))];
                 for(const project of projects){
                   const projectTasks=currentTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
-                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:Number.isInteger(task.progress)?task.progress:0,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[]}));
+                  const snapshotTasks=projectTasks.map(task=>({id:task.id,title:task.title,status:task.status,progress:task.progressExplicit===true&&Number.isInteger(task.progress)?task.progress:null,dueDate:task.dueDate||null,dependsOn:Array.isArray(task.dependsOn)?task.dependsOn:[]}));
                   const fingerprint=JSON.stringify(snapshotTasks);
                   const last=[...snapshots].reverse().find(item=>item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru"));
                   if(last&&last.fingerprint===fingerprint) continue;
@@ -915,7 +915,7 @@ export default {
                 if(dueDate&&(!Number.isFinite(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) throw new Error("Указана несуществующая календарная дата.");
                 const initialStatus=["active","in_progress","done","cancelled"].includes(args.status)?args.status:"active";
                 const dependsOn=normalizeDependencies(args.depends_on)||[];
-                const task={id:crypto.randomUUID(),title,project:String(args.project||"").trim().slice(0,120),details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,dependsOn,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
+                const task={id:crypto.randomUUID(),title,project:String(args.project||"").trim().slice(0,120),details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):null,progressExplicit:Number.isInteger(args.progress),dependsOn,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -959,7 +959,7 @@ export default {
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
                 if(typeof args.next_step==="string") task.nextStep=args.next_step.trim().slice(0,500);
                 if(typeof args.blocker==="string") task.blocker=args.blocker.trim().slice(0,500);
-                if(Number.isInteger(args.progress)) task.progress=Math.max(0,Math.min(100,args.progress));
+                if(Number.isInteger(args.progress)){task.progress=Math.max(0,Math.min(100,args.progress));task.progressExplicit=true;}
                 if(typeof args.due_date==="string"){
                   const dueDate=args.due_date.trim();
                   if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
