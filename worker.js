@@ -629,7 +629,7 @@ export default {
         const key=projectName.toLocaleLowerCase("ru");
         const events=savedProjectEvents.filter(item=>String(item.project||"").trim().toLocaleLowerCase("ru")===key).slice(-20);
         if(!events.length) return "ХРОНОЛОГИЯ ПРОЕКТА "+projectName+": событий task_manager пока нет."; 
-        return "ХРОНОЛОГИЯ ПРОЕКТА "+projectName+" (новые события в конце):\\n"+events.map((item,index)=>(index+1)+". "+item.occurredAt+" | "+item.eventType+" | "+(item.taskTitle||"задача без названия")+" | "+(item.changes||[]).join("; ")+" | источник: "+item.source).join("\\n");
+        return "ХРОНОЛОГИЯ ПРОЕКТА "+projectName+" (новые события в конце):\\n"+events.map((item,index)=>(index+1)+". "+item.occurredAt+" | "+item.eventType+" | "+(item.taskTitle||item.summary||"событие без названия")+" | "+(item.changes||[]).join("; ")+" | источник: "+item.source+" | проверка: "+(item.verification||"task_manager_action")+(item.evidence?" | сообщение: "+String(item.evidence).slice(0,180):"")).join("\\n");
       }).join("\\n\\n");
       const projectCardsContext=projectNames.map(projectName=>{
         const normalizedName=projectName.toLocaleLowerCase("ru");
@@ -1362,6 +1362,47 @@ export default {
             }
           }catch(extractionError){
             console.error("ARES automatic fact update error:",extractionError);
+          }
+        }
+        // Извлекаем события проекта из прямого сообщения пользователя, отдельно от задач.
+        // Записи помечаются user_reported: это сообщение пользователя, а не внешняя проверка.
+        if(message.trim().length>=12&&memoryEnabled){
+          try{
+            const knownProjects=[...new Set([...savedTasks.map(task=>String(task.project||"").trim()),...facts.map(fact=>{const match=String(fact).match(/\\bпроект\\s*[«"“]?([^»"”.,;:]{2,100})/i);return match?match[1].trim():"";})].filter(Boolean))].slice(0,20);
+            if(knownProjects.length){
+              const eventRun=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+                messages:[
+                  {role:"system",content:"Ты извлекаешь только уже произошедшие события проектов из последнего сообщения пользователя. Верни строго JSON {\\\"events\\\":[{\\\"project\\\":\\\"точное название из списка\\\",\\\"type\\\":\\\"milestone_completed|work_started|work_paused|work_resumed|blocker_reported|decision_made|payment_received|contract_signed|other\\\",\\\"summary\\\":\\\"краткий факт\\\"}]}. Максимум 3 события. Используй только точные названия из списка проектов. Добавляй событие только если пользователь прямо утверждает, что оно уже произошло или сообщает текущее фактическое состояние. Не добавляй намерения, планы, предложения, вопросы, гипотезы, условные сценарии, цитаты или события третьих лиц, не относящиеся к проекту пользователя. Не выводи причинность. Если нет однозначного события — пустой массив. Не превращай обещание в выполненное действие. Пиши кратко на русском."},
+                  {role:"user",content:"ИЗВЕСТНЫЕ ПРОЕКТЫ (используй только точные имена):\\n"+JSON.stringify(knownProjects)+"\\n\\nСООБЩЕНИЕ ПОЛЬЗОВАТЕЛЯ:\\n"+message.slice(0,4000)}
+                ],max_completion_tokens:400,temperature:0.1
+              });
+              const eventChoice=eventRun?.choices?.[0]||{};
+              const eventContent=eventChoice.message?.content??eventRun?.response??eventChoice.text??"";
+              const eventText=typeof eventContent==="string"?eventContent:(Array.isArray(eventContent)?eventContent.map(part=>part?.text||"").join(""):"");
+              const eventJson=eventText.match(/\\{[\\s\\S]*\\}/);
+              if(eventJson){
+                const parsedEvents=JSON.parse(eventJson[0]);
+                if(Array.isArray(parsedEvents?.events)){
+                  const latestEventsValue=await env.ARES_MEMORY.get(`project_events:${clientId}`,"json");
+                  const latestEvents=Array.isArray(latestEventsValue)?latestEventsValue:[];
+                  const now=new Date().toISOString();
+                  const allowedTypes=new Set(["milestone_completed","work_started","work_paused","work_resumed","blocker_reported","decision_made","payment_received","contract_signed","other"]);
+                  for(const candidate of parsedEvents.events.slice(0,3)){
+                    const project=knownProjects.find(name=>name.toLocaleLowerCase("ru")===String(candidate?.project||"").trim().toLocaleLowerCase("ru"));
+                    const eventType=String(candidate?.type||"");
+                    const summary=String(candidate?.summary||"").trim().slice(0,300);
+                    if(!project||!allowedTypes.has(eventType)||summary.length<8) continue;
+                    const duplicate=latestEvents.some(item=>item&&item.source==="user_message"&&item.project.toLocaleLowerCase("ru")===project.toLocaleLowerCase("ru")&&item.eventType===eventType&&normalizeMemoryFact(item.summary||"")===normalizeMemoryFact(summary)&&Date.now()-Date.parse(item.occurredAt)<86400000);
+                    if(duplicate) continue;
+                    latestEvents.push({id:crypto.randomUUID(),occurredAt:now,source:"user_message",verification:"user_reported_not_independently_verified",eventType,project,summary,evidence:message.slice(0,500)});
+                  }
+                  savedProjectEvents=latestEvents.slice(-200);
+                  await env.ARES_MEMORY.put(`project_events:${clientId}`,JSON.stringify(savedProjectEvents),{expirationTtl:31536000});
+                }
+              }
+            }
+          }catch(projectEventError){
+            console.error("ARES project event extraction error:",projectEventError);
           }
         }
         try{
