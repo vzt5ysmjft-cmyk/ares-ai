@@ -358,6 +358,56 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  footer{flex:0 0 auto;padding:9px 0 0;font-size:9px;letter-spacing:3px}
 }
 
+
+/* Финальная композиция мобильного экрана по референсу IMG_1257 */
+@media(max-width:600px){
+ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior:none}
+ body{position:fixed;inset:0}
+ .app{height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden;padding:calc(env(safe-area-inset-top) + 2px) 13px calc(env(safe-area-inset-bottom) + 5px)}
+ header{height:24px;min-height:24px;flex:0 0 24px}
+ .brand{font-size:0!important}.brand small{font-size:10px;letter-spacing:3.2px}
+ .header-right{display:none!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;justify-content:flex-start}
+ .orb-area{width:min(100%,470px);height:clamp(300px,38dvh,350px);min-height:0!important;max-height:350px;margin:0 auto}
+ .orb{width:55%;height:44%;filter:none!important;animation:breathe 4s ease-in-out infinite!important}
+ .orb-label{font-size:clamp(29px,7vw,42px);letter-spacing:7px}
+ .orb-label small{font-size:14px;letter-spacing:9px}
+ .ring{width:120%;height:42%;border-width:2px}
+ .ring.r2{width:112%;height:65%}
+ .ring.r3{width:80%;height:132%}
+ .ring.r4{width:69%;height:145%}
+ .tagline{margin:0;font-size:12px;letter-spacing:6px}
+ .state{height:52px;min-height:52px;width:min(88%,440px);margin:10px auto 10px;padding:8px 18px;font-size:13px;letter-spacing:1.5px;gap:12px}
+ .bars{height:26px;gap:4px}.bars i{width:4px;height:9px}.bars i:nth-child(2){height:20px}.bars i:nth-child(3){height:16px}.bars i:nth-child(4){height:23px}.bars i:nth-child(5){height:14px}
+ .chat{flex:1 1 0!important;min-height:112px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;margin:0 0 9px!important;padding:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .msg{width:100%;max-width:100%;min-height:118px;margin:0;padding:15px 17px;gap:14px;border:1.5px solid #168bc5;border-radius:28px;background:linear-gradient(110deg,#061a39ee,#062b50dd);font-size:clamp(16px,4vw,19px);line-height:1.45}
+ .avatar{flex:0 0 54px;height:54px;font-size:10px}
+ .panel{flex:0 0 auto;width:100%;padding:12px 12px 13px;border:1.5px solid #168bc5;border-radius:30px}
+ .inputrow{gap:7px}
+ .filebtn{flex:0 0 36px;width:36px;height:52px}
+ .filebtn:before{font-size:27px}
+ .inputbox{height:56px;padding:0 12px;border:2px solid #299fff}
+ .inputbox input{font-size:16px}
+ .send,.mic{flex:0 0 53px;width:53px;height:53px;font-size:23px}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+ .option{min-width:0;min-height:126px;padding:13px 6px 11px;border:1.5px solid #176a9d;border-radius:25px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:9px;text-align:center;font-size:11px;line-height:1.35}
+ .option span{font-size:25px}
+ .option input{flex:0 0 34px;width:50px;height:30px;border-radius:20px}
+ .option input:after{top:3px;left:3px;width:24px;height:24px;max-width:24px;max-height:24px}
+ .option input:checked:after{transform:translateX(20px)}
+ footer{flex:0 0 auto;padding:10px 0 0;font-size:9px;letter-spacing:3.2px}
+}
+@media(max-width:390px){
+ .orb-area{height:clamp(275px,36dvh,315px)}
+ .state{height:47px;min-height:47px;margin-top:8px;margin-bottom:8px}
+ .msg{min-height:104px;padding:12px 13px;font-size:15px}
+ .avatar{flex-basis:46px;height:46px}
+ .panel{padding:10px;border-radius:25px}
+ .inputbox{height:51px}
+ .send,.mic{flex-basis:48px;width:48px;height:48px}
+ .option{min-height:108px;padding:10px 4px;font-size:10px}
+}
+
 </style>
 </head>
 <body>
