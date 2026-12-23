@@ -130,9 +130,12 @@ input[type=text]{font-size:clamp(17px,2.5vw,23px)}
 .option input:checked:after{transform:translateX(28px)}
 footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;color:#a9d8ff;text-shadow:0 0 12px #078bff}
 @media(max-width:600px){
- .app{min-height:100svh;padding:16px 15px calc(15px + env(safe-area-inset-bottom))}
- header{gap:8px;align-items:flex-start}.brand{font-size:clamp(23px,6vw,32px);letter-spacing:5px}.brand small{font-size:9px;letter-spacing:2px}
- .header-right{gap:6px}.chip{padding:9px 10px;font-size:9px}
+ .app{min-height:100svh;padding:8px 15px calc(15px + env(safe-area-inset-bottom))}
+ header{gap:8px;align-items:flex-start}
+ .brand{font-size:0;letter-spacing:0;line-height:1}
+ .brand small{display:block;margin-top:0;font-size:10px;letter-spacing:3px}
+ .header-right{display:none}
+ .options{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hero{padding-top:8px}.orb-area{width:min(94vw,480px);height:min(94vw,480px);min-height:0;max-height:38svh}
  .orb{width:49%;height:49%}.tagline{font-size:12px;letter-spacing:6px;margin-top:0}
  .state{min-width:min(360px,78vw);min-height:58px;margin:17px auto 12px;padding:10px 20px;font-size:15px}
