@@ -764,6 +764,11 @@ export default {
         const projectFacts=facts.filter(fact=>String(fact).toLocaleLowerCase("ru").includes(normalized)).slice(-8);
         const declaredGoal=projectTasks.map(task=>String(task.projectGoal||"").trim()).find(Boolean)||"";
         const declaredCriteria=projectTasks.map(task=>String(task.successCriteria||"").trim()).find(Boolean)||"";
+        const openWithNextStep=open.filter(task=>String(task.nextStep||"").trim());
+        const openWithoutNextStep=open.filter(task=>!String(task.nextStep||"").trim());
+        const openWithDueDate=datedOpen;
+        const openWithoutDueDate=undatedOpen;
+        const openWithBlocker=open.filter(task=>String(task.blocker||"").trim());
         const overdue=datedOpen.filter(task=>task.dueDate<riskToday);
         const dueSoon=datedOpen.filter(task=>task.dueDate>=riskToday&&task.dueDate<=riskHorizon);
         const trackedProgress=explicitProgress.map(task=>"- "+task.title+": "+task.progress+"%");
@@ -774,11 +779,14 @@ export default {
           "Сохранённых задач: "+projectTasks.length+"; доля задач со статусом done: "+completed.length+"/"+projectTasks.length+" (это доля завершённых задач, НЕ процент готовности проекта).",
           explicitProgress.length?"Явно сообщённая готовность отдельных задач:\\n"+trackedProgress.join("\\n"):"Проценты готовности задач пользователем не зафиксированы.",
           "Открытых задач со сроками: "+datedOpen.length+"; без сроков: "+undatedOpen.length+"; с явно заданными зависимостями: "+linkedOpen.length+".",
+          "ПОЛНОТА ПЛАНИРОВАНИЯ (не прогресс проекта): следующее действие записано для "+openWithNextStep.length+"/"+open.length+" открытых задач; срок — для "+openWithDueDate.length+"/"+open.length+"; явный блокер — у "+openWithBlocker.length+".",
+          openWithoutNextStep.length?"Нуждаются в конкретном следующем действии: "+openWithoutNextStep.slice(0,8).map(task=>task.title).join("; "):"",
+          openWithoutDueDate.length?"Срок не указан у: "+openWithoutDueDate.slice(0,8).map(task=>task.title).join("; "):"",
           overdue.length?"Отклонение по записанным срокам: просрочены "+overdue.length+" задач: "+overdue.map(task=>task.title+" ("+task.dueDate+")").join("; "):"По сохранённым срокам просроченных открытых задач не выявлено.",
           dueSoon.length?"Контроль ближайших сроков (7 дней): "+dueSoon.map(task=>task.title+" ("+task.dueDate+")").join("; "):"",
           projectFacts.length?"Факты, потенциально описывающие цель/результат (связаны только точным названием проекта):\\n"+projectFacts.map(fact=>"- "+fact).join("\\n"):"Цель и критерии результата в фактах с точным названием проекта не найдены; запроси уточнение, если это важно.",
           "Ограничение динамики: используй историю контрольных точек только при наличии нескольких сохранённых снимков; по одной точке нельзя вычислить темп или тренд.",
-          "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение. Сопоставляй новые задачи и действия с явно заданной целью и критериями; если действие не помогает цели или конфликтует с критериями, укажи это как вопрос на согласование, не удаляя задачу автоматически."
+          "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение. Используй показатели полноты планирования отдельно от прогресса: доля задач с next step или сроком не является процентом выполнения проекта и не доказывает качество работы. При обзоре сначала выдели критические пробелы, которые мешают управлять проектом, а не перечисляй все поля подряд. Сопоставляй новые задачи и действия с явно заданной целью и критериями; если действие не помогает цели или конфликтует с критериями, укажи это как вопрос на согласование, не удаляя задачу автоматически. Предложи заполнить только наиболее важные отсутствующие данные, а не требуй формально заполнить каждое поле."
         ].filter(Boolean).join("\\n");
       }).join("\\n\\n");
       const goalSnapshotContext=projectNames.map(projectName=>{
