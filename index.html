@@ -1532,6 +1532,46 @@ body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
 @media(prefers-reduced-motion:reduce){.orb-area .orb,.orb-area .orb:before,.orb-area .orb:after,.entity-filament{animation:none!important}}
 /* END ARES_ENTITY_RENDER_FIX_V4 */
 
+
+/* ARES_LIVING_CANVAS_V5 — самостоятельная процедурная космическая сущность */
+.scene{
+ background:
+  radial-gradient(ellipse at 50% 44%,#142c65 0%,#091632 36%,#030817 72%),
+  #020612!important;
+}
+.galaxy{
+ background:
+  radial-gradient(ellipse at 20% 28%,#4c2b9b44 0%,transparent 34%),
+  radial-gradient(ellipse at 78% 35%,#087eaa33 0%,transparent 36%),
+  radial-gradient(ellipse at 52% 72%,#2746a044 0%,transparent 42%),
+  radial-gradient(ellipse at 50% 15%,#3767a733 0%,transparent 48%)!important;
+}
+.galaxy:before,.galaxy:after{
+ content:"";position:absolute;width:75vw;height:34vw;left:12%;top:24%;
+ border-radius:50%;filter:blur(42px);opacity:.28;transform:rotate(-28deg);
+ background:linear-gradient(90deg,transparent,#513b9d88,#1abbd477,transparent);
+ animation:aresNebulaDrift 24s ease-in-out infinite alternate;
+}
+.galaxy:after{left:28%;top:48%;opacity:.18;transform:rotate(32deg);animation-duration:31s;animation-direction:alternate-reverse}
+@keyframes aresNebulaDrift{from{translate:-4% -3%;scale:.92}to{translate:5% 4%;scale:1.12}}
+.orb-area.ares-living-stage{
+ width:min(94vw,620px)!important;height:min(70vw,510px)!important;
+ min-height:340px!important;max-height:54vh!important;
+ position:relative!important;display:grid;place-items:center;isolation:isolate;
+}
+#aresEntityCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.orb-area.ares-living-stage>.orb-label{position:relative;z-index:5;pointer-events:none;
+ font-size:clamp(17px,3vw,24px);letter-spacing:5px;color:#efffff;
+ text-shadow:0 0 12px #fff,0 0 28px #53eaff,0 0 55px #9a6cff;
+}
+.orb-area.ares-living-stage>.orb-label small{display:block;font-size:10px;letter-spacing:6px;margin-top:3px}
+.orb-area.ares-living-stage>.orb,.orb-area.ares-living-stage>.ring{display:none!important}
+@media(max-width:600px){
+ .orb-area.ares-living-stage{width:112vw!important;height:390px!important;min-height:390px!important;max-height:48vh!important;margin-left:50%!important;transform:translateX(-50%)!important}
+}
+@media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after{animation:none!important}}
+/* END ARES_LIVING_CANVAS_V5 */
+
 </style>
 </head>
 <body>
@@ -1553,12 +1593,8 @@ body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
 </header>
 
 <section class="hero">
- <div class="orb-area">
-  <div class="ring r3"></div>
-  <div class="ring r4"></div>
-  <div class="ring"></div>
-  <div class="ring r2"></div>
-  <div class="orb"><span class="entity-filament filament-one"></span><span class="entity-filament filament-two"></span><span class="entity-filament filament-three"></span><div class="orb-light"></div></div>
+ <div class="orb-area ares-living-stage">
+  <canvas id="aresEntityCanvas" aria-label="Живое энергетическое ядро ARES"></canvas>
   <div class="orb-label">ARES<small>AI</small></div>
  </div>
  <h1>ARES AI</h1>
@@ -2168,6 +2204,90 @@ document.getElementById("newChat").addEventListener("click", async () => {
   requestAnimationFrame(draw);
 })();
 </script>
+
+<script>
+/* ARES_LIVING_CANVAS_V5 — canvas renderer */
+(()=>{
+ const canvas=document.getElementById("aresEntityCanvas");
+ if(!canvas)return;
+ const ctx=canvas.getContext("2d",{alpha:true});
+ if(!ctx)return;
+ let w=0,h=0,dpr=1,particles=[];
+ const TAU=Math.PI*2;
+ const rand=(a,b)=>a+Math.random()*(b-a);
+ function resize(){
+  const r=canvas.getBoundingClientRect();
+  w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,1.5);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  particles=Array.from({length:230},()=>({a:rand(0,TAU),r:rand(.16,1.12),speed:rand(.00008,.00042),size:rand(.45,1.7),phase:rand(0,TAU),hue:rand(175,285)}));
+ }
+ function strokeOrbit(cx,cy,rx,ry,angle,color,width,alpha){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);
+  ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.shadowBlur=15;ctx.shadowColor=color;ctx.stroke();ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;
+ }
+ function draw(now){
+  const t=now*.001,mode=document.body.classList;
+  const energy=mode.contains("thinking")?1.32:mode.contains("listening")?1.18:mode.contains("speaking")?1.42:1;
+  ctx.clearRect(0,0,w,h);
+  const cx=w*.5,cy=h*.49,R=Math.min(w,h)*.34;
+  const haze=ctx.createRadialGradient(cx,cy,2,cx,cy,R*2.35);
+  haze.addColorStop(0,"rgba(46,195,255,.17)");haze.addColorStop(.42,"rgba(95,83,225,.09)");haze.addColorStop(1,"rgba(10,20,60,0)");
+  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+  strokeOrbit(cx,cy,R*1.52,R*.56,t*.17,"#55dfff",1.3,.42);
+  strokeOrbit(cx,cy,R*1.35,R*.79,-t*.13,"#a58aff",1,.34);
+  strokeOrbit(cx,cy,R*1.12,R*.93,t*.09,"#4cbbff",.8,.24);
+  // Три текучих энергетических рукава, сходящихся в живое ядро.
+  for(let arm=0;arm<3;arm++){
+   const phase=t*(.42+arm*.08)+arm*TAU/3;
+   ctx.beginPath();
+   for(let k=0;k<=100;k++){
+    const u=k/100,ang=phase+u*2.5;
+    const rr=R*(.22+u*(.72+.08*Math.sin(t*1.4+arm)));
+    const x=cx+Math.cos(ang)*rr*(1+.12*Math.sin(u*8+t+arm));
+    const y=cy+Math.sin(ang)*rr*.68+Math.sin(u*9+t*1.5+arm)*R*.045;
+    if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   const g=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
+   g.addColorStop(0,"rgba(99,111,255,0)");g.addColorStop(.38,arm===1?"#c5a6ff":"#69faff");g.addColorStop(.72,"rgba(61,205,255,.72)");g.addColorStop(1,"rgba(120,100,255,0)");
+   ctx.strokeStyle=g;ctx.lineWidth=(2.4+Math.sin(t*2+arm)*1.1)*energy;ctx.globalAlpha=.72;ctx.shadowBlur=18;ctx.shadowColor=arm===1?"#a58aff":"#4deaff";ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;
+  }
+  // Неправильная многолепестковая форма вместо неподвижного шара.
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.12);
+  ctx.beginPath();
+  for(let i=0;i<=180;i++){
+   const a=i/180*TAU;
+   const wave=1+.13*Math.sin(3*a+t*1.3)+.075*Math.cos(5*a-t*.8)+.035*Math.sin(8*a+t);
+   const rr=R*.49*wave*energy;
+   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.76;
+   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  const core=ctx.createRadialGradient(-R*.16,-R*.2,1,0,0,R*.65);
+  core.addColorStop(0,"#f4ffff");core.addColorStop(.12,"#8ffaff");core.addColorStop(.32,"#26bde9");core.addColorStop(.57,"#3159ba");core.addColorStop(.78,"#30256f");core.addColorStop(1,"rgba(12,18,55,.08)");
+  ctx.fillStyle=core;ctx.shadowBlur=38*energy;ctx.shadowColor="#4deaff";ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle="rgba(178,250,255,.7)";ctx.stroke();ctx.restore();
+  // Светящиеся частицы движутся по разным орбитам.
+  for(const p of particles){
+   p.a+=p.speed*16*(mode.contains("thinking")?1.6:1);
+   const rr=R*p.r*(1+.035*Math.sin(t*2+p.phase));
+   const x=cx+Math.cos(p.a+p.phase)*rr;
+   const y=cy+Math.sin(p.a+p.phase)*rr*.68;
+   const alpha=.28+.62*(.5+.5*Math.sin(t*2.2+p.phase));
+   ctx.beginPath();ctx.arc(x,y,p.size*(.8+.35*Math.sin(t*3+p.phase)),0,TAU);
+   ctx.fillStyle="hsla("+p.hue+",100%,83%,"+alpha+")";ctx.shadowBlur=8;ctx.shadowColor="hsl("+p.hue+",100%,70%)";ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  // Пульсирующий световой узел в центре.
+  const pulse=R*(.07+.018*Math.sin(t*2.1))*energy;
+  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,pulse*3.2);
+  glow.addColorStop(0,"rgba(255,255,255,.95)");glow.addColorStop(.18,"rgba(142,255,255,.55)");glow.addColorStop(1,"rgba(80,130,255,0)");
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,pulse*3.2,0,TAU);ctx.fill();
+  requestAnimationFrame(draw);
+ }
+ resize();window.addEventListener("resize",resize,{passive:true});requestAnimationFrame(draw);
+})();
+</script>
+
 </body>
 </html>
 
