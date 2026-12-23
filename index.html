@@ -1112,6 +1112,61 @@ body.thinking .orb,body.listening .orb,body.speaking .orb{
   .orb,.orb:before,.orb:after{animation:none!important}
 }
 
+
+/* Живая жидкая сфера ARES: текучая поверхность и мягкая органическая форма */
+.orb{
+  border-radius:42% 58% 55% 45% / 48% 43% 57% 52%;
+  background:
+    radial-gradient(ellipse at 29% 24%,#ffffff 0%,#eaffff 2%,#9dfaff 7%,transparent 19%),
+    radial-gradient(ellipse at 68% 72%,#07123d 0%,transparent 38%),
+    radial-gradient(ellipse at 38% 38%,#b4ffff 0%,#43dfff 17%,#1687f5 38%,#073d9c 62%,#020b2b 82%);
+  background-size:150% 150%;
+  animation:aresLiquidMorph 9s ease-in-out infinite,aresLiquidSurface 12s ease-in-out infinite;
+  transform-origin:50% 50%;
+  will-change:transform,border-radius,background-position;
+}
+.orb:before{
+  inset:5%;
+  border:1px solid #e1ffffbb;
+  border-radius:58% 42% 47% 53% / 42% 56% 44% 58%;
+  background:
+    radial-gradient(ellipse at 70% 28%,#ffffff66,transparent 24%),
+    radial-gradient(ellipse at 24% 76%,#43eaff55,transparent 36%);
+  box-shadow:inset 0 0 28px #8dfaff88,0 0 22px #38dfff55;
+  animation:aresLiquidSkin 7s ease-in-out infinite alternate;
+}
+.orb:after{
+  inset:16%;
+  border:1px solid #d5ffff99;
+  border-radius:45% 55% 60% 40% / 58% 42% 52% 48%;
+  box-shadow:inset 0 0 32px #6ceeff77,0 0 18px #25baff55;
+  animation:aresLiquidCore 8s ease-in-out infinite alternate;
+}
+@keyframes aresLiquidMorph{
+  0%,100%{border-radius:42% 58% 55% 45% / 48% 43% 57% 52%;transform:scale(1) rotate(0deg)}
+  25%{border-radius:56% 44% 42% 58% / 40% 58% 42% 60%;transform:scale(1.035,.98) rotate(2deg)}
+  50%{border-radius:48% 52% 60% 40% / 57% 45% 55% 43%;transform:scale(.985,1.035) rotate(-2deg)}
+  75%{border-radius:39% 61% 48% 52% / 52% 60% 40% 48%;transform:scale(1.025) rotate(1deg)}
+}
+@keyframes aresLiquidSurface{
+  0%,100%{background-position:0% 0%;filter:hue-rotate(0deg) brightness(1)}
+  50%{background-position:100% 100%;filter:hue-rotate(17deg) brightness(1.22)}
+}
+@keyframes aresLiquidSkin{
+  from{transform:rotate(-8deg) scale(.96);border-radius:58% 42% 47% 53% / 42% 56% 44% 58%}
+  to{transform:rotate(12deg) scale(1.04);border-radius:40% 60% 57% 43% / 55% 40% 60% 45%}
+}
+@keyframes aresLiquidCore{
+  from{transform:scale(.94) rotate(8deg);opacity:.55}
+  to{transform:scale(1.08) rotate(-10deg);opacity:1}
+}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation:aresLiquidMorph 2.4s ease-in-out infinite,aresLiquidSurface 4s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .orb,.orb:before,.orb:after{animation:none!important}
+}
+
 </style>
 </head>
 <body>
