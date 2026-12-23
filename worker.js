@@ -2,6 +2,17 @@ function cleanHtml(value) {
   return String(value||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
 }
 
+function normalizeMemoryFact(value) {
+  return String(value||"")
+    .replace(/^\s*\[(?:Постоянное|Временно[^\]]*|Проект[^\]]*|Договорённость|Завершено[^\]]*)\]\s*/i,"")
+    .toLowerCase()
+    .replace(/ё/g,"е")
+    .replace(/[«»„“”"']/g,"")
+    .replace(/[^\p{L}\p{N}]+/gu," ")
+    .trim()
+    .replace(/\s+/g," ");
+}
+
 function calculate(expression) {
   if(typeof expression!=="string"||!expression.trim()||expression.length>200) throw new Error("Укажи математическое выражение длиной до 200 символов.");
   const source=expression.replace(/,/g,".");
@@ -125,7 +136,7 @@ export default {
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
         const fact=rememberMatch[1].trim().slice(0,1000);
         if(!fact) return json({error:"Напиши, что именно нужно запомнить."},400);
-        if(!facts.some(x=>x.toLowerCase()===fact.toLowerCase())) facts.push(fact);
+        if(!facts.some(x=>normalizeMemoryFact(x)===normalizeMemoryFact(fact))) facts.push(fact);
         facts=facts.slice(-100);
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         return json({reply:"Запомнил: "+fact});
@@ -403,7 +414,7 @@ export default {
                   // Дополнительная проверка на случай, если модель всё же вернёт секрет.
                   const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\\s*[:=]\\s*\\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\\s*[:=]?\\s*\\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
                   if(!fact||containsSecret) continue;
-                  if(!facts.some(existing=>existing.toLowerCase()===fact.toLowerCase())){
+                  if(!facts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
                     facts.push(fact);
                     addedCount++;
                   }
