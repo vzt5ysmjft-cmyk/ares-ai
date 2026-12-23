@@ -375,7 +375,8 @@ export default {
         // Полная история остаётся в KV; модель получает свежие сообщения и резюме старой части.
         await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:31536000});
         // Обновляем факты с учётом уже сохранённой памяти: удаляем только явно устаревшие/исправленные сведения.
-        if(message.length>=20){
+        // Короткие, но значимые факты (например, «Я в Москве») тоже передаём на проверку.
+        if(message.trim().length>=5){
           try{
             const extraction=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
               messages:[
