@@ -2348,8 +2348,11 @@ async function checkApiStatus() {
     const response = await fetch(API_URL, { method: "GET", signal: controller.signal, cache: "no-store" });
     const data = await response.json();
     if (!response.ok || data.status !== "ARES AI online") throw new Error("API недоступен");
-    apiStatus.className = "chip online";
-    apiStatus.textContent = "API ONLINE";
+    apiStatus.className = data.capabilities?.memoryStorage === "online" ? "chip online" : "chip checking";
+    apiStatus.textContent = data.capabilities?.memoryStorage === "online" ? "API · ПАМЯТЬ ONLINE" : "API ONLINE · ПАМЯТЬ НЕ ПРОВЕРЕНА";
+    if (memoryStatus) {
+      memoryStatus.textContent = data.capabilities?.memoryStorage === "online" ? "☁ ПАМЯТЬ: ОБЛАКО ONLINE" : "☁ ПАМЯТЬ: НЕТ ПРОВЕРКИ";
+    }
     return true;
   } catch (error) {
     apiStatus.className = "chip offline";
