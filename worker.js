@@ -143,6 +143,17 @@ export default {
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         return json({reply:"Запомнил: "+fact});
       }
+      const memorySearchMatch=message.match(/^\s*(?:\/memories|найди в памяти|вспомни)\s+(.+)$/i);
+      if(memorySearchMatch){
+        if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы искать сохранённые факты."},400);
+        const query=normalizeMemoryFact(memorySearchMatch[1]);
+        const terms=query.split(" ").filter(term=>term.length>1);
+        if(!terms.length) return json({reply:"Укажи несколько слов для поиска по памяти."});
+        const matches=facts.map((fact,index)=>({fact,index,normalized:normalizeMemoryFact(fact)}))
+          .filter(item=>terms.every(term=>item.normalized.includes(term)));
+        if(!matches.length) return json({reply:"В сохранённой памяти ничего не нашёл по запросу: "+memorySearchMatch[1]});
+        return json({reply:"Нашёл в памяти ("+matches.length+"):\n"+matches.slice(0,20).map(item=>(item.index+1)+". "+item.fact).join("\n")});
+      }
       if(/^\s*(?:\/memories|что ты помнишь|покажи память)\s*\??\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просмотреть сохранённые факты."},400);
         return json({reply:facts.length?"Вот что сохранено в памяти:\n"+facts.map((x,i)=>(i+1)+". "+x).join("\n"):"Пока нет сохранённых фактов. Напиши: «Запомни: ...»"});
