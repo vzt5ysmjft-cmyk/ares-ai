@@ -158,8 +158,21 @@ export default {
           return json({reply:"Сохранённые факты и история ARES для этого профиля удалены."});
         }
         const index=Number(target)-1;
-        if(!Number.isInteger(index)||index<0||index>=facts.length) return json({reply:"Укажи номер факта из списка памяти или напиши «забудь всё»."});
-        const removed=facts.splice(index,1)[0];
+        let matchIndex=-1;
+        if(Number.isInteger(index)&&index>=0&&index<facts.length){
+          matchIndex=index;
+        }else{
+          const query=normalizeMemoryFact(target);
+          if(!query) return json({reply:"Укажи номер факта или несколько слов из него."});
+          const matches=facts.map((fact,i)=>({fact,i,normalized:normalizeMemoryFact(fact)}))
+            .filter(item=>item.normalized.includes(query));
+          if(matches.length>1){
+            return json({reply:"Нашёл несколько подходящих фактов. Чтобы ничего лишнего не удалить, укажи номер нужного факта из команды «что ты помнишь»."});
+          }
+          if(matches.length===0) return json({reply:"Не нашёл такого факта. Посмотри список командой «что ты помнишь»."});
+          matchIndex=matches[0].i;
+        }
+        const removed=facts.splice(matchIndex,1)[0];
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         return json({reply:"Удалил из памяти: "+removed});
       }
