@@ -61,7 +61,7 @@ function parseKnowledgeFeed(xml,sourceName) {
   for(const match of entries){
     const block=match[0];
     const readTag=(name)=>{
-      const found=block.match(new RegExp("<"+name+"\b[^>]*>([\s\S]*?)<\/"+name+">","i"));
+      const found=block.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)<\\/"+name+">","i"));
       return found?decodeFeedText(found[1]):"";
     };
     const title=readTag("title").slice(0,300);
