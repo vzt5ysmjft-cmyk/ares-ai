@@ -490,6 +490,84 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  .voice-dock .mic{flex-basis:43px;width:43px;height:43px;font-size:20px}
 }
 
+
+/* ARES Cosmic Core — цельная композиция интерфейса */
+.app{width:min(100%,980px);min-height:100svh;padding:18px 24px calc(18px + env(safe-area-inset-bottom));gap:0}
+header{min-height:54px;padding:4px 2px 12px;border-bottom:1px solid #45bfff33}
+.hero{padding:10px 0 0;min-height:0;flex:0 0 auto}
+.orb-area{width:min( min(76vw,480px), 480px);height:clamp(280px,44vh,430px);min-height:0;max-height:none}
+.tagline{margin-top:-2px}
+.state{margin:12px auto 16px}
+.chat{flex:1 1 auto;min-height:105px;max-height:28vh;margin:0 0 14px;padding:0 4px}
+.msg{max-width:min(92%,760px);font-size:clamp(15px,1.8vw,19px);border-radius:24px}
+.voice-dock{width:min(100%,500px);min-height:76px;margin:0 auto 12px;border-radius:24px;justify-content:flex-start;padding:9px 18px}
+.voice-dock .mic{flex-basis:56px;width:56px;height:56px}
+.voice-caption strong{font-size:12px}
+.voice-caption span{font-size:11px}
+.panel{width:100%;border-radius:26px;padding:12px 14px}
+.inputbox{height:58px}
+.send{flex-basis:56px;height:56px}
+.options{grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.option{min-height:48px;border-radius:16px;padding:8px 12px}
+footer{padding:12px 0 2px}
+@media(max-width:600px){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden!important;overscroll-behavior:none}
+ body{position:fixed;inset:0}
+ .app{width:100%;height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden;padding:calc(env(safe-area-inset-top) + 5px) 13px calc(env(safe-area-inset-bottom) + 7px);display:flex;flex-direction:column}
+ header{height:42px;min-height:42px;flex:0 0 42px;align-items:center;padding:0 2px 7px;gap:6px}
+ .brand{font-size:clamp(17px,5vw,22px)!important;letter-spacing:3px!important}
+ .brand small{font-size:7px!important;letter-spacing:1.8px!important}
+ .header-right{display:flex!important;gap:4px;min-width:0}
+ .chip{padding:5px 6px!important;font-size:6.5px!important;letter-spacing:0!important}
+ #memoryStatus{font-size:6.5px!important}
+ .hero{flex:0 0 auto;min-height:0;padding:0;overflow:visible}
+ .orb-area{width:min(78vw,310px)!important;height:clamp(190px,29dvh,270px)!important;min-height:0!important;max-height:none!important;margin:0 auto}
+ .orb{width:49%!important;height:49%!important}
+ .ring{width:115%!important;height:39%!important;border-width:1.5px!important}
+ .ring.r2{width:112%!important;height:58%!important}
+ .ring.r3{width:84%!important;height:116%!important}
+ .ring.r4{width:72%!important;height:130%!important}
+ .orb-label{font-size:clamp(25px,7vw,34px)!important;letter-spacing:5px!important}
+ .orb-label small{font-size:11px!important;letter-spacing:7px!important}
+ .tagline{font-size:9px!important;letter-spacing:4px!important;margin:0}
+ .state{height:43px;min-height:43px;width:min(88%,340px);margin:8px auto 9px;padding:6px 12px;font-size:10px;letter-spacing:.7px;gap:9px}
+ .bars{height:22px;gap:3px}.bars i{width:3px;height:7px}.bars i:nth-child(2){height:16px}.bars i:nth-child(3){height:13px}.bars i:nth-child(4){height:19px}.bars i:nth-child(5){height:11px}
+ .chat{flex:1 1 0!important;min-height:76px!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden!important;margin:0 0 8px!important;padding:0 1px 3px}
+ .msg{width:100%;max-width:100%;min-height:70px;margin:5px 0;padding:11px 12px;gap:10px;border-radius:19px;font-size:14px;line-height:1.4}
+ .avatar{flex:0 0 38px;height:38px;font-size:9px}
+ .voice-dock{flex:0 0 58px;width:min(100%,390px);min-height:58px;height:58px;margin:0 auto 8px;padding:5px 12px;gap:10px;border-radius:20px}
+ .voice-dock .mic{flex:0 0 46px;width:46px;height:46px;font-size:21px}
+ .voice-caption{gap:3px}
+ .voice-caption strong{font-size:9px;letter-spacing:1.2px}
+ .voice-caption span{font-size:8px}
+ .voice-pulse{width:6px;height:6px;flex-basis:6px}
+ .panel{flex:0 0 auto;width:100%;padding:9px;border-radius:22px}
+ .inputrow{gap:6px}
+ .filebtn{flex:0 0 28px;width:28px;height:44px}
+ .filebtn:before{font-size:23px}
+ .inputbox{height:46px;padding:0 10px;border-width:1px}
+ input[type=text]{font-size:14px}
+ .send{flex:0 0 43px;width:43px;height:43px;font-size:19px}
+ .options{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+ .option{min-height:38px;padding:6px 7px;border-radius:14px;font-size:9px;gap:6px;flex-direction:row;justify-content:center}
+ .option span{font-size:16px}
+ .option input{flex:0 0 34px;width:34px;height:20px}
+ .option input:after{top:2px;left:2px;width:14px;height:14px;max-width:14px;max-height:14px}
+ .option input:checked:after{transform:translateX(14px)}
+ footer{flex:0 0 auto;padding:7px 0 0;font-size:7px;letter-spacing:2px}
+}
+@media(max-width:380px){
+ .app{padding-left:10px;padding-right:10px}
+ .orb-area{height:clamp(175px,27dvh,230px)!important}
+ .state{margin-top:6px;margin-bottom:7px}
+ .voice-dock{height:54px;min-height:54px;flex-basis:54px}
+ .voice-dock .mic{flex-basis:42px;width:42px;height:42px}
+ .panel{padding:8px}
+ .inputbox{height:43px}
+ .send{flex-basis:40px;width:40px;height:40px}
+ .option{font-size:8px}
+}
+
 </style>
 </head>
 <body>
