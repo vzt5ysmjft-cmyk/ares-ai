@@ -387,7 +387,7 @@ export default {
       if(Array.isArray(savedFactsValue)) facts=savedFactsValue.filter(x=>typeof x==="string").slice(0,100);
       const savedFactRecords=memoryEnabled?await env.ARES_MEMORY.get(`fact_records:${clientId}`,"json"):null;
       if(Array.isArray(savedFactRecords)) factRecords=savedFactRecords.filter(item=>item&&typeof item.fact==="string"&&typeof item.firstSeenAt==="string").slice(-100);
-      const factRecordFor=(fact,source,evidence,now=new Date().toISOString())=>({fact,source,firstSeenAt:now,lastConfirmedAt:now,evidence:String(evidence||"").slice(0,240),kind:(String(fact).match(/^\\[([^\\]]+)\\]/)||[])[1]||"unclassified"});
+      const factRecordFor=(fact,source,evidence,now=new Date().toISOString())=>({fact,source,firstSeenAt:now,lastConfirmedAt:now,evidence:String(evidence||"").slice(0,240),kind:String(fact).startsWith("[")&&String(fact).indexOf("]")>0?String(fact).slice(1,String(fact).indexOf("]")):"unclassified"});
       for(const fact of facts) if(!factRecords.some(item=>normalizeMemoryFact(item.fact)===normalizeMemoryFact(fact))) factRecords.push(factRecordFor(fact,"legacy_source_unknown","Исходный источник старой записи не сохранён."));
       factRecords=factRecords.filter(item=>facts.some(fact=>normalizeMemoryFact(fact)===normalizeMemoryFact(item.fact))).slice(-100);
       conversationSummary=savedSummary||"";
