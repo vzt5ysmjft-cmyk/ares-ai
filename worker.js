@@ -412,7 +412,7 @@ export default {
         return json({reply:"Исправление сохранено. Буду учитывать его в похожих ситуациях и проверять, применимо ли оно к новому контексту."});
       }
       if(/^\s*(?:покажи исправления|мои исправления|\/corrections)\s*\??\s*$/i.test(message)){
-        if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просматривать исправления."},400);
+        return json({reply:correctionLessons.length?"Сохранённые исправления:\n"+correctionLessons.slice(-20).map((item,index)=>(index+1)+". Ошибка: "+item.error+"\n   Правильно: "+item.correction+"\n   Дата: "+item.createdAt).join("\n"):"Пока нет сохранённых исправлений."});
         return json({reply:correctionLessons.length?"Сохранённые исправления:\\n"+correctionLessons.slice(-20).map((item,index)=>(index+1)+". Ошибка: "+item.error+"\\n   Правильно: "+item.correction+"\\n   Дата: "+item.createdAt).join("\\n"):"Пока нет сохранённых исправлений."});
       }
       if(/^\s*(?:состояние памяти|проверь память|\/memory-status)\s*\??\s*$/i.test(message)){
