@@ -222,7 +222,7 @@ export default {
     // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
     if(origin&&origin!==allowedOrigin) return json({error:"Origin not allowed"},403);
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GLM-4.7-Flash",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
+    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GPT-OSS-120B primary; GLM-4.7-Flash fallback and background tasks",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
       const contentType=request.headers.get("content-type")||"";
@@ -522,15 +522,27 @@ export default {
       // Для сложных задач и многошаговых запросов сохраняем thinking.
       const needsDeepReasoning=message.length>220||/(проанализируй|подробно|сравни|рассчитай|спланируй|исследуй|поэтапно|почему|докажи|стратеги|юридическ|финансов|договор|несколько задач|сложн|разработай|создай план|подбери|найди|проверь|оцени|оптимизируй|исправь|улучши|сделай|построй|рассмотри варианты|причин[аы])/i.test(message);
       for(let turn=0;turn<4;turn++){
-        result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
-          messages,
-          tools,
-          tool_choice:"auto",
-          max_completion_tokens:needsDeepReasoning?4096:1200,
-          temperature:needsDeepReasoning?0.35:0.45,
-          reasoning_effort:needsDeepReasoning?"high":"medium",
-          chat_template_kwargs:{enable_thinking:needsDeepReasoning}
-        });
+        try {
+          result=await env.AI.run("@cf/openai/gpt-oss-120b",{
+            messages,
+            tools,
+            tool_choice:"auto",
+            max_completion_tokens:needsDeepReasoning?4096:1200,
+            temperature:needsDeepReasoning?0.35:0.45,
+            reasoning_effort:needsDeepReasoning?"high":"medium"
+          });
+        } catch(modelError) {
+          console.error("ARES GPT-OSS-120B unavailable; falling back to GLM-4.7-Flash:",modelError);
+          result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+            messages,
+            tools,
+            tool_choice:"auto",
+            max_completion_tokens:needsDeepReasoning?4096:1200,
+            temperature:needsDeepReasoning?0.35:0.45,
+            reasoning_effort:needsDeepReasoning?"high":"medium",
+            chat_template_kwargs:{enable_thinking:needsDeepReasoning}
+          });
+        }
         const choice=result?.choices?.[0]||{};
         const assistantMessage=choice.message||{};
         const calls=Array.isArray(assistantMessage.tool_calls)
