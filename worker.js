@@ -302,6 +302,23 @@ export default {
           }
         },
         {
+          name: "web_research",
+          description: "Проводит исследование по нескольким независимым поисковым запросам параллельно. Используй для сложных вопросов, сравнений, проверки спорных фактов и поиска нескольких вариантов. Возвращает результаты с указанием исходного запроса.",
+          parameters: {
+            type: "object",
+            properties: {
+              queries: {
+                type: "array",
+                items: { type: "string" },
+                minItems: 2,
+                maxItems: 3,
+                description: "От 2 до 3 разных точных поисковых запросов, проверяющих вопрос с разных сторон"
+              }
+            },
+            required: ["queries"]
+          }
+        },
+        {
           name: "calculate",
           description: "Точно вычисляет математическое выражение. Используй для арифметики, процентов и числовых расчётов.",
           parameters: {
@@ -342,6 +359,9 @@ export default {
 - Для многоэтапной работы выбирай последовательность действий, проверяй промежуточные результаты и доводи задачу до конкретного результата.
 - Не ограничивайся первым очевидным ответом: при важных решениях сравнивай разумные альтернативы и проверяй, не объясняют ли данные ситуацию иначе.
 - Используй инструменты, поиск и калькулятор, когда они повышают точность; не имитируй их использование и не делай вид, что проверил то, чего не проверял.
+- Для сложного исследования не полагайся на один поисковый запрос: используй web_research с 2–3 независимыми формулировками (например, официальный источник, независимое подтверждение и проверка возможных ограничений). Сопоставляй результаты, удаляй дубли и отмечай расхождения.
+- Не делай вывод только по заголовку или короткому сниппету. Если результаты не содержат достаточно данных, прямо скажи, что именно осталось неподтверждённым.
+- При сравнении вариантов используй одинаковые критерии для каждого и отделяй измеримые показатели от субъективной оценки.
 - Проверяй выводы на противоречия, ошибки в арифметике, датах, единицах и причинно-следственных связях. Если уверенность ограничена, прямо обозначь почему и что нужно проверить.
 - Отвечай с учётом цели пользователя: сначала дай вывод или результат, затем только необходимые основания и следующие действия.
 - Сравнивай варианты по критериям, показывай расчёты и объясняй выводы.
@@ -512,6 +532,37 @@ export default {
                   await env.ARES_MEMORY.put(`knowledge:${clientId}`,JSON.stringify(knowledge),{expirationTtl:31536000});
                 }catch(knowledgeError){
                   console.error("ARES knowledge archive error:",knowledgeError);
+                }
+              }
+            } else if(name==="web_research"){
+              const queries=Array.isArray(args.queries)
+                ? [...new Set(args.queries.map(q=>String(q||"").trim().slice(0,300)).filter(Boolean))].slice(0,3)
+                : [];
+              if(queries.length<2) throw new Error("Для исследования нужны минимум два разных поисковых запроса.");
+              const research=await Promise.allSettled(queries.map(async query=>({query,results:await searchWeb(query)})));
+              toolResult=research.map((item,index)=>item.status==="fulfilled"
+                ? item.value
+                : {query:queries[index],error:item.reason?.message||"Поиск не удался"});
+              // Архивируем только фактически найденные ссылки и короткие выдержки.
+              if(memoryEnabled){
+                try{
+                  const now=new Date().toISOString();
+                  for(const batch of toolResult){
+                    if(!Array.isArray(batch.results)) continue;
+                    for(const source of batch.results.slice(0,5)){
+                      const url=String(source.url||"").slice(0,1000);
+                      const title=String(source.title||"").slice(0,300);
+                      if(!url||!/^https?:\\/\\//i.test(url)||!title) continue;
+                      const existing=knowledge.findIndex(x=>x.url===url);
+                      const entry={query:batch.query,title,url,snippet:String(source.snippet||"").slice(0,700),savedAt:now};
+                      if(existing>=0) knowledge.splice(existing,1);
+                      knowledge.push(entry);
+                    }
+                  }
+                  knowledge=knowledge.slice(-100);
+                  await env.ARES_MEMORY.put(`knowledge:${clientId}`,JSON.stringify(knowledge),{expirationTtl:31536000});
+                }catch(knowledgeError){
+                  console.error("ARES research archive error:",knowledgeError);
                 }
               }
             } else if(name==="calculate"){
