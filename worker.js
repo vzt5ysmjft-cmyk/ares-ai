@@ -25,15 +25,15 @@ function selectRelevantMemoryFacts(query,facts,limit=15) {
     }
     // Стабильные предпочтения, активные проекты и договорённости важны
     // даже при слабом совпадении с формулировкой текущего вопроса.
-    if(/^\\[Постоянное\\]/i.test(fact)) score+=1;
-    if(/^\\[Проект, статус: активен\\]/i.test(fact)) score+=2;
-    if(/^\\[Договорённость\\]/i.test(fact)) score+=1;
+    if(/^\[Постоянное\]/i.test(fact)) score+=1;
+    if(/^\[Проект, статус: активен\]/i.test(fact)) score+=2;
+    if(/^\[Договорённость\]/i.test(fact)) score+=1;
     return {fact,index,score};
   }).filter(item=>item.score>0);
   if(!ranked.length){
     return facts.map((fact,index)=>({
       fact,index,
-      priority:/^\\[Проект, статус: активен\\]/i.test(fact)?3:/^\\[(?:Постоянное|Договорённость)\\]/i.test(fact)?2:1
+      priority:/^\[Проект, статус: активен\]/i.test(fact)?3:/^\[(?:Постоянное|Договорённость)\]/i.test(fact)?2:1
     })).sort((a,b)=>b.priority-a.priority||b.index-a.index).slice(0,limit).sort((a,b)=>a.index-b.index).map(item=>item.fact);
   }
   return ranked.sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,limit).map(item=>item.fact);
@@ -478,7 +478,7 @@ export default {
                   if(typeof item!=="string") continue;
                   const fact=item.trim().slice(0,500);
                   // Дополнительная проверка на случай, если модель всё же вернёт секрет.
-                  const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\\s*[:=]\\s*\\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\\s*[:=]?\\s*\\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
+                  const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\s*[:=]\s*\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\s*[:=]?\s*\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
                   if(!fact||containsSecret) continue;
                   if(facts.length<100&&!facts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
                     facts.push(fact);
