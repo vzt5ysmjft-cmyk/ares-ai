@@ -1167,6 +1167,89 @@ body.thinking .orb,body.listening .orb,body.speaking .orb{
   .orb,.orb:before,.orb:after{animation:none!important}
 }
 
+
+/* ARES_DEEP_SPACE_LIQUID_V1 — глубокий космос и органичная живая сфера */
+.scene{
+  background:
+    radial-gradient(ellipse at 50% 43%,#0b2854aa 0%,transparent 42%),
+    radial-gradient(ellipse at 18% 22%,#2450a955 0%,transparent 32%),
+    radial-gradient(ellipse at 82% 28%,#45218b55 0%,transparent 34%),
+    radial-gradient(ellipse at 70% 76%,#075a9366 0%,transparent 36%),
+    radial-gradient(ellipse at 30% 82%,#153d8055 0%,transparent 34%),
+    linear-gradient(145deg,#01030e 0%,#030b20 48%,#010611 100%);
+}
+.galaxy{
+  opacity:.95;
+  background:
+    radial-gradient(ellipse at 52% 43%,#8dcbff18 0%,transparent 16%),
+    radial-gradient(ellipse at 50% 46%,#3b70d344 0%,transparent 31%),
+    radial-gradient(ellipse at 51% 47%,#6b3ab733 0%,transparent 44%),
+    radial-gradient(ellipse at 16% 28%,#2466c744 0%,transparent 28%),
+    radial-gradient(ellipse at 84% 68%,#087fa944 0%,transparent 30%),
+    radial-gradient(ellipse at 72% 15%,#663bb733 0%,transparent 24%);
+  filter:saturate(1.25);
+  animation:aresNebulaDrift 34s ease-in-out infinite alternate;
+}
+.earth{
+  opacity:.42;
+  filter:blur(1px);
+  border-top-color:#6bcfff88;
+  box-shadow:0 -5px 35px #168cff88,0 -28px 95px #087bff44;
+}
+.orb-area{isolation:isolate;perspective:900px}
+.orb{
+  border-radius:42% 58% 54% 46% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(ellipse at 29% 24%,#ffffff 0%,#e4ffff 2%,#9efaff 5%,transparent 17%),
+    radial-gradient(ellipse at 36% 34%,#9fffff 0%,#39d8ff 12%,#168be9 34%,#1740a8 59%,#07163f 78%,#010817 100%);
+  box-shadow:0 0 25px #79edff,0 0 65px #168bff,0 0 130px #147bff99,0 0 190px #482bba55,inset -24px -24px 48px #010817,inset 12px 12px 30px #baffff55;
+  animation:aresLivingFloat 8s ease-in-out infinite,aresLiquidShape 13s ease-in-out infinite;
+  will-change:transform,border-radius,filter;
+}
+.orb:before{
+  inset:5%;
+  border:1px solid #c5ffff88;
+  border-radius:inherit;
+  background:conic-gradient(from 25deg,transparent 0 16%,#baffff33 22%,transparent 34% 56%,#7ceaff22 67%,transparent 82%);
+  box-shadow:inset 0 0 28px #4bdcff77,0 0 18px #65eaff55;
+  animation:aresLiquidSkin 11s linear infinite;
+}
+.orb:after{
+  inset:15%;
+  border:1px solid #a9faff55;
+  border-radius:46% 54% 61% 39% / 40% 58% 42% 60%;
+  background:radial-gradient(ellipse at 35% 35%,#d4ffff22,transparent 58%);
+  box-shadow:inset 0 0 30px #4eeaff55;
+  animation:aresLiquidCore 9s ease-in-out infinite alternate;
+}
+.ring{filter:drop-shadow(0 0 8px #52dfff99);transform-style:preserve-3d}
+.orb-light{animation:aresLightOrbit 7s linear infinite}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  animation-duration:2.2s,4s;
+  filter:brightness(1.35) saturate(1.3);
+}
+@keyframes aresNebulaDrift{
+  0%{transform:scale(1) translate3d(-1%,0,0)}
+  100%{transform:scale(1.12) translate3d(1.5%,1%,0)}
+}
+@keyframes aresLivingFloat{
+  0%,100%{translate:0 0;scale:1}
+  25%{translate:0 -9px;scale:1.025}
+  55%{translate:0 4px;scale:.99}
+  78%{translate:0 -5px;scale:1.015}
+}
+@keyframes aresLiquidShape{
+  0%,100%{border-radius:42% 58% 54% 46% / 48% 42% 58% 52%}
+  33%{border-radius:54% 46% 43% 57% / 39% 57% 43% 61%}
+  66%{border-radius:47% 53% 61% 39% / 56% 45% 55% 44%}
+}
+@keyframes aresLiquidSkin{to{transform:rotate(360deg) scale(1.04)}}
+@keyframes aresLiquidCore{0%{transform:rotate(-12deg) scale(.96)}100%{transform:rotate(13deg) scale(1.05)}}
+@keyframes aresLightOrbit{to{transform:rotate(360deg) translateX(12px)}}
+@media(prefers-reduced-motion:reduce){
+  .galaxy,.orb,.orb:before,.orb:after,.orb-light{animation:none!important}
+}
+
 </style>
 </head>
 <body>
