@@ -459,6 +459,37 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  .msg{font-size:14px!important}
  .send,.mic{flex-basis:43px!important;width:43px!important;height:43px!important}
 }
+
+/* ARES Cosmic Core — отдельный голосовой элемент интерфейса */
+.voice-dock{
+ display:flex;align-items:center;justify-content:center;gap:15px;
+ min-height:82px;margin:0 auto 14px;padding:10px 24px;
+ width:min(100%,430px);position:relative;overflow:hidden;
+ border:1px solid #3dbaff88;border-radius:48px;
+ background:linear-gradient(110deg,#03152bd9,#062b50cc);
+ box-shadow:0 0 28px #087bff33,inset 0 0 18px #078bff18;
+}
+.voice-dock .mic{
+ flex:0 0 58px;width:58px;height:58px;font-size:26px;
+ border:1px solid #55dfff;background:radial-gradient(circle at 35% 25%,#168bdc,#03132d 75%);
+ box-shadow:0 0 22px #168fff88,inset 0 0 12px #c5ffff44;
+}
+.voice-caption{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:left}
+.voice-caption strong{font-size:12px;letter-spacing:2px;color:#8cecff}
+.voice-caption span{font-size:11px;color:#9bbbd8}
+.voice-pulse{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#56eaff;box-shadow:0 0 12px #56eaff;animation:voicePulse 1.8s ease-in-out infinite}
+@keyframes voicePulse{50%{opacity:.35;transform:scale(.7)}}
+@media(max-width:600px){
+ .voice-dock{width:min(100%,360px);min-height:64px;margin:0 auto 9px;padding:7px 17px;gap:12px;border-radius:40px}
+ .voice-dock .mic{flex-basis:48px;width:48px;height:48px;font-size:22px}
+ .voice-caption strong{font-size:10px;letter-spacing:1.5px}
+ .voice-caption span{font-size:9px}
+}
+@media(max-width:380px){
+ .voice-dock{min-height:58px;padding:6px 14px;margin-bottom:7px}
+ .voice-dock .mic{flex-basis:43px;width:43px;height:43px;font-size:20px}
+}
+
 </style>
 </head>
 <body>
@@ -475,7 +506,7 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  </div>
  <div class="header-right">
   <div class="chip" id="apiStatus" role="status" aria-live="polite">ПРОВЕРКА API…</div>
-  <div class="chip" id="memoryStatus">☁ ПАМЯТЬ: ВЫКЛ.</div>
+  <div class="chip" id="memoryStatus">☁ ПАМЯТЬ: АКТИВНА</div>
  </div>
 </header>
 
@@ -503,6 +534,12 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  </div>
 </div>
 
+<div class="voice-dock">
+ <button class="mic" id="mic" type="button" aria-label="Голосовое общение">🎙</button>
+ <div class="voice-caption"><strong>ГОЛОСОВОЕ ОБЩЕНИЕ</strong><span>Нажми и говори с ARES</span></div>
+ <span class="voice-pulse" aria-hidden="true"></span>
+</div>
+
 <section class="panel">
  <div class="inputrow">
   <button class="filebtn" id="fileBtn" type="button" aria-label="Прикрепить файл">＋</button>
@@ -511,7 +548,6 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
    <span>✧</span>
    <input id="message" type="text" placeholder="Напиши ARES..." autocomplete="off">
   </div>
-  <button class="mic" id="mic" type="button" aria-label="Голосовой ввод">🎙</button>
   <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
  </div>
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
@@ -627,8 +663,8 @@ function memoryUpdate() {
   );
 
   memoryStatus.textContent = memory.checked
-    ? "☁ ПАМЯТЬ: ВКЛ."
-    : "☁ ПАМЯТЬ: ВЫКЛ.";
+    ? "☁ ПАМЯТЬ: АКТИВНА"
+    : "☁ ПАМЯТЬ: ВЫКЛЮЧЕНА";
 }
 
 memory.addEventListener("change", memoryUpdate);
