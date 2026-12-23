@@ -5,7 +5,10 @@
   "ai": {
     "binding": "AI"
   },
-  "triggers": {\n    "crons": ["0 6 * * *"]\n  },\n  "kv_namespaces": [
+  "triggers": {
+    "crons": ["0 6 * * *"]
+  },
+  "kv_namespaces": [
     {
       "binding": "ARES_MEMORY",
       "id": "41d6e288c45e461f831662053b0cd382"
