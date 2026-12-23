@@ -568,6 +568,59 @@ footer{padding:12px 0 2px}
  .option{font-size:8px}
 }
 
+
+
+/* ARES Cosmic Core — глубина сферы и плавная реакция интерфейса */
+.orb-area{isolation:isolate}
+.orb-area:before{
+ content:"";position:absolute;z-index:0;inset:13%;border-radius:50%;
+ background:radial-gradient(circle,#28bfff26 0%,#087bff12 38%,transparent 72%);
+ filter:blur(20px);animation:coreHalo 7s ease-in-out infinite;
+}
+.orb{will-change:transform,filter;animation:coreBreath 5.8s ease-in-out infinite}
+.orb:before{inset:8px;border-color:#d9ffffbb;box-shadow:inset 0 0 28px #28caff77,0 0 16px #2acfff33}
+.orb:after{inset:20px;border-color:#b6faff88;box-shadow:0 0 22px #1bbdff22}
+.ring{will-change:rotate,filter;animation:spin 19s linear infinite,orbitShimmer 5s ease-in-out infinite}
+.ring.r2{animation:spin2 25s linear infinite,orbitShimmer 6s ease-in-out infinite reverse}
+.ring.r3{animation:spin 34s linear infinite reverse,orbitShimmer 8s ease-in-out infinite}
+.ring.r4{animation:spin2 42s linear infinite,orbitShimmer 7s ease-in-out infinite reverse}
+.orb-light{animation:lightDrift 6s ease-in-out infinite;will-change:transform,opacity}
+.state{transition:box-shadow .35s ease,border-color .35s ease,background .35s ease}
+.bars i{transition:height .25s ease}
+body.thinking .orb-area:before{animation-duration:1.6s;filter:blur(26px);opacity:1}
+body.thinking .ring,body.listening .ring,body.speaking .ring{filter:brightness(1.45)}
+body.listening .state,body.speaking .state{border-color:#65edff;box-shadow:0 0 32px #078bff88,inset 0 0 18px #078bff33}
+body.listening .orb-area:before{background:radial-gradient(circle,#39eaff44 0%,#087bff18 46%,transparent 72%)}
+body.speaking .orb-area:before{background:radial-gradient(circle,#8bdeff4a 0%,#087bff1d 48%,transparent 72%)}
+@keyframes coreBreath{
+ 0%,100%{transform:scale(.97);filter:brightness(.96) saturate(1)}
+ 50%{transform:scale(1.035);filter:brightness(1.18) saturate(1.16)}
+}
+@keyframes coreHalo{
+ 0%,100%{transform:scale(.88);opacity:.55}
+ 50%{transform:scale(1.12);opacity:1}
+}
+@keyframes orbitShimmer{
+ 0%,100%{opacity:.62}
+ 50%{opacity:1}
+}
+@keyframes lightDrift{
+ 0%,100%{transform:translate(0,0) scale(.9);opacity:.75}
+ 50%{transform:translate(9px,5px) scale(1.18);opacity:1}
+}
+@media(max-width:600px){
+ .orb-area:before{inset:10%;filter:blur(15px)}
+ .orb{animation-duration:6.5s}
+ .ring{animation-duration:23s,6s}
+ .ring.r2{animation-duration:29s,7s}
+ .ring.r3{animation-duration:37s,8s}
+ .ring.r4{animation-duration:45s,7.5s}
+}
+@media(prefers-reduced-motion:reduce){
+ .orb,.orb-area:before,.ring,.orb-light,.voice-pulse,.bars i{animation:none!important}
+ *{scroll-behavior:auto!important;transition:none!important}
+}
+
 </style>
 </head>
 <body>
