@@ -408,6 +408,13 @@ export default {
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы просматривать исправления."},400);
         return json({reply:correctionLessons.length?"Сохранённые исправления:\\n"+correctionLessons.slice(-20).map((item,index)=>(index+1)+". Ошибка: "+item.error+"\\n   Правильно: "+item.correction+"\\n   Дата: "+item.createdAt).join("\\n"):"Пока нет сохранённых исправлений."});
       }
+      if(/^\\s*(?:состояние памяти|проверь память|\\/memory-status)\\s*\\??\\s*$/i.test(message)){
+        if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы проверить сохранённые данные."},400);
+        const historyCount=history.length;
+        const summaryReady=conversationSummary.trim().length>0;
+        const lastMessage=historyCount?history[historyCount-1]:null;
+        return json({reply:"Состояние памяти ARES:\\n• История диалога: "+historyCount+" сообщений.\\n• Долгосрочное резюме: "+(summaryReady?"сохранено ("+conversationSummary.length+" символов)":"пока не сформировано")+".\\n• Подтверждённые факты: "+facts.length+".\\n• Исправления пользователя: "+correctionLessons.length+".\\n• Сохранённые источники: "+knowledge.length+".\\n• Последняя запись истории: "+(lastMessage?.content?lastMessage.content.slice(0,120).replace(/\\s+/g," "):"нет")+".\\n\\nЭто проверка записей KV для текущего профиля; она не гарантирует, что браузер использует тот же идентификатор профиля на другом устройстве."});
+      }
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
@@ -447,7 +454,10 @@ export default {
           await env.ARES_MEMORY.delete(`summary_cursor:${clientId}`);
           await env.ARES_MEMORY.delete(`tasks:${clientId}`);
           await env.ARES_MEMORY.delete(`knowledge:${clientId}`);
-          return json({reply:"Вся персональная память ARES для этого профиля очищена: факты, история, задачи и сохранённые результаты поиска."});
+          await env.ARES_MEMORY.delete(`correction_lessons:${clientId}`);
+          await env.ARES_MEMORY.delete(`goal_snapshots:${clientId}`);
+          await env.ARES_MEMORY.delete(`goal_report:${clientId}`);
+          return json({reply:"Вся персональная память ARES для этого профиля очищена: факты, история, резюме, задачи, контрольные точки проектов, исправления и сохранённые результаты поиска."});
         }
         const index=Number(target)-1;
         let matchIndex=-1;
