@@ -1192,8 +1192,33 @@ export default {
       if(typeof reply!=="string"||!reply.trim()) throw new Error("Модель не вернула текстовый ответ после повторного запроса");
       if(memoryEnabled){
         const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
-        const removedMessages=Math.max(0,untrimmedHistory.length-2000);
-        const updatedHistory=untrimmedHistory.slice(-2000);
+        // Перед записью перечитываем KV: параллельный запрос мог уже сохранить
+        // более свежую историю. Объединяем по максимальному совпадающему хвосту/префиксу.
+        const latestStoredHistory=await env.ARES_MEMORY.get(`chat:${clientId}`,"json");
+        const latestHistory=Array.isArray(latestStoredHistory)
+          ? latestStoredHistory.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string")
+          : history;
+        let overlap=0;
+        const maxOverlap=Math.min(latestHistory.length,untrimmedHistory.length);
+        for(let size=maxOverlap;size>0;size--){
+          const matches=latestHistory.slice(-size).every((item,index)=>{
+            const next=untrimmedHistory[index];
+            return next&&item.role===next.role&&item.content===next.content;
+          });
+          if(matches){overlap=size;break;}
+        }
+        let mergedHistory;
+        if(overlap){
+          mergedHistory=[...latestHistory,...untrimmedHistory.slice(overlap)];
+        }else if(latestHistory.length>=history.length){
+          // При отсутствии общего хвоста сохраняем свежую KV-историю и добавляем
+          // только текущую пару, не дублируя весь устаревший локальный контекст.
+          mergedHistory=[...latestHistory,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
+        }else{
+          mergedHistory=untrimmedHistory;
+        }
+        const removedMessages=Math.max(0,mergedHistory.length-2000);
+        const updatedHistory=mergedHistory.slice(-2000);
         // Историю чата сохраняем до ответа, чтобы следующий запрос сразу видел предыдущий.
         await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:31536000});
         // Извлечение фактов и обновление резюме не задерживают ответ пользователю.
