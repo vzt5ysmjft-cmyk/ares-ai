@@ -403,12 +403,13 @@ export default {
         },
         {
           name: "task_manager",
-          description: "Ведёт постоянный список задач и проектов пользователя в памяти ARES. Используй, когда пользователь явно просит сохранить задачу/проект, показать дела, узнать просроченные или ближайшие сроки, изменить статус или отметить завершение. Для вопросов «что у меня в работе?» и «что дальше по задачам?» сначала загрузи список. Не создавай задачи из мимолётных фраз.",
+          description: "Ведёт постоянный список задач и проектов пользователя в памяти ARES. Связывай задачи одного направления общим полем project и используй одинаковое название проекта. Используй, когда пользователь явно просит сохранить задачу/проект, показать дела, узнать просроченные или ближайшие сроки, изменить статус или отметить завершение. Для вопросов «что у меня в работе?» и «что дальше по задачам?» сначала загрузи список. Не создавай задачи из мимолётных фраз.",
           parameters: {
             type: "object",
             properties: {
               action: { type: "string", enum: ["create", "list", "update", "delete"] },
               title: { type: "string", description: "Краткое название задачи или проекта" },
+              project: { type: "string", description: "Название проекта, к которому относится задача; используй одно и то же название для связанных задач" },
               details: { type: "string", description: "Контекст и важные детали задачи" },
               next_step: { type: "string", description: "Конкретное следующее действие по задаче или проекту" },
               blocker: { type: "string", description: "Что мешает продвижению; пустая строка снимает блокировку" },
@@ -440,6 +441,7 @@ export default {
         .slice(0,12)
         .map((task,index)=>[
           (index+1)+". "+task.title,
+          task.project?"проект: "+task.project:"",
           task.status==="in_progress"?"в работе":"активна",
           task.progress!=null?"готовность "+task.progress+"%":"",
           task.dueDate?"срок "+task.dueDate:"",
@@ -721,7 +723,7 @@ export default {
                 if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Срок укажи в формате YYYY-MM-DD.");
                 if(dueDate&&(!Number.isFinite(Date.parse(dueDate+"T00:00:00Z"))||new Date(dueDate+"T00:00:00Z").toISOString().slice(0,10)!==dueDate)) throw new Error("Указана несуществующая календарная дата.");
                 const initialStatus=["active","in_progress","done","cancelled"].includes(args.status)?args.status:"active";
-                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
+                const task={id:crypto.randomUUID(),title,project:String(args.project||"").trim().slice(0,120),details:String(args.details||"").trim().slice(0,1600),nextStep:String(args.next_step||"").trim().slice(0,500),blocker:String(args.blocker||"").trim().slice(0,500),progress:Number.isInteger(args.progress)?Math.max(0,Math.min(100,args.progress)):0,status:initialStatus,priority:["low","normal","high"].includes(args.priority)?args.priority:"normal",dueDate:dueDate||null,createdAt:now,updatedAt:now};
                 tasks.push(task);
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
@@ -731,6 +733,8 @@ export default {
                 const priorityRank={high:0,normal:1,low:2};
                 let visible=tasks.filter(t=>t&&typeof t.title==="string");
                 if(["active","in_progress","done","cancelled"].includes(args.status)) visible=visible.filter(t=>t.status===args.status);
+                const projectFilter=String(args.project||"").trim().toLocaleLowerCase("ru");
+                if(projectFilter) visible=visible.filter(t=>String(t.project||"").trim().toLocaleLowerCase("ru")===projectFilter);
                 visible.sort((a,b)=>{
                   const ad=a.dueDate||"9999-12-31",bd=b.dueDate||"9999-12-31";
                   if(ad!==bd) return ad.localeCompare(bd);
@@ -742,7 +746,7 @@ export default {
                 const dueSoon=open.filter(t=>t.dueDate&&t.dueDate>today&&t.dueDate<=new Date(Date.now()+7*86400000).toISOString().slice(0,10));
                 const stale=open.filter(t=>t.updatedAt&&Date.now()-Date.parse(t.updatedAt)>7*86400000);
                 const blocked=open.filter(t=>typeof t.blocker==="string"&&t.blocker.trim());
-                toolResult={tasks:visible,count:visible.length,today,summary:{open:open.length,overdue:overdue.length,dueToday:dueToday.length,dueWithin7Days:dueSoon.length,staleOver7Days:stale.length,blocked:blocked.length},overdue,dueToday,dueSoon,stale,blocked};
+                toolResult={tasks:visible,count:visible.length,today,project:projectFilter||null,summary:{open:open.length,overdue:overdue.length,dueToday:dueToday.length,dueWithin7Days:dueSoon.length,staleOver7Days:stale.length,blocked:blocked.length},overdue,dueToday,dueSoon,stale,blocked};
               } else if(action==="update"){
                 const id=String(args.task_id||"").trim();
                 const title=String(args.title||"").trim();
@@ -755,6 +759,7 @@ export default {
                 if(index<0) throw new Error("Не нашёл однозначную задачу. Сначала покажи список задач, чтобы выбрать точную.");
                 const task=tasks[index];
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
+                if(typeof args.project==="string") task.project=args.project.trim().slice(0,120);
                 if(["low","normal","high"].includes(args.priority)) task.priority=args.priority;
                 if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
                 if(typeof args.next_step==="string") task.nextStep=args.next_step.trim().slice(0,500);
