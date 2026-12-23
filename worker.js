@@ -546,6 +546,33 @@ export default {
           orderDefined?"Порядок частично задан сохранёнными зависимостями; это не полный календарный план.":"Последовательность этапов не задана: задачи без зависимостей не следует считать последовательными."
         ].filter(Boolean).join("\\n");
       }).join("\\n\\n");
+      // Долгосрочное отслеживание опирается только на явно сохранённые задачи и факты.
+      // Долю done не называем процентом готовности проекта; исторический темп не выводим без снимков.
+      const goalTrackingContext=executionProjectNames.map(projectName=>{
+        const normalized=projectName.toLocaleLowerCase("ru");
+        const projectTasks=savedTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===normalized);
+        const open=projectTasks.filter(task=>!["done","cancelled"].includes(task.status));
+        const completed=projectTasks.filter(task=>task.status==="done");
+        const explicitProgress=projectTasks.filter(task=>Number.isInteger(task.progress)&&task.progress>=0&&task.progress<=100);
+        const datedOpen=open.filter(task=>task.dueDate);
+        const undatedOpen=open.filter(task=>!task.dueDate);
+        const linkedOpen=open.filter(task=>Array.isArray(task.dependsOn)&&task.dependsOn.length>0);
+        const projectFacts=facts.filter(fact=>String(fact).toLocaleLowerCase("ru").includes(normalized)).slice(-8);
+        const overdue=datedOpen.filter(task=>task.dueDate<riskToday);
+        const dueSoon=datedOpen.filter(task=>task.dueDate>=riskToday&&task.dueDate<=riskHorizon);
+        const trackedProgress=explicitProgress.map(task=>"- "+task.title+": "+task.progress+"%");
+        return [
+          "ОТСЛЕЖИВАНИЕ ДОЛГОСРОЧНОЙ ЦЕЛИ: "+projectName,
+          "Сохранённых задач: "+projectTasks.length+"; доля задач со статусом done: "+completed.length+"/"+projectTasks.length+" (это доля завершённых задач, НЕ процент готовности проекта).",
+          explicitProgress.length?"Явно сообщённая готовность отдельных задач:\\n"+trackedProgress.join("\\n"):"Проценты готовности задач пользователем не зафиксированы.",
+          "Открытых задач со сроками: "+datedOpen.length+"; без сроков: "+undatedOpen.length+"; с явно заданными зависимостями: "+linkedOpen.length+".",
+          overdue.length?"Отклонение по записанным срокам: просрочены "+overdue.length+" задач: "+overdue.map(task=>task.title+" ("+task.dueDate+")").join("; "):"По сохранённым срокам просроченных открытых задач не выявлено.",
+          dueSoon.length?"Контроль ближайших сроков (7 дней): "+dueSoon.map(task=>task.title+" ("+task.dueDate+")").join("; "):"",
+          projectFacts.length?"Факты, потенциально описывающие цель/результат (связаны только точным названием проекта):\\n"+projectFacts.map(fact=>"- "+fact).join("\\n"):"Цель и критерии результата в фактах с точным названием проекта не найдены; запроси уточнение, если это важно.",
+          "Ограничение динамики: сохранённые исторические снимки прогресса отсутствуют; нельзя достоверно вычислить темп, тренд или ускорение/замедление во времени.",
+          "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение."
+        ].filter(Boolean).join("\\n");
+      }).join("\\n\\n");
       const messages=[
         {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
 
