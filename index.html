@@ -92,6 +92,58 @@ body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rot
 .panel{padding:10px}
 footer{letter-spacing:2px}
 }
+
+/* Целевой визуальный стиль ARES AI по утверждённому референсу */
+body{background:#010817}
+.scene{background:radial-gradient(ellipse at 50% 34%,#123b70 0%,#071a36 38%,#010817 78%)}
+.galaxy{background:radial-gradient(ellipse at 50% 15%,#1d4b8144,transparent 55%),radial-gradient(ellipse at 15% 50%,#12529b33,transparent 45%),radial-gradient(ellipse at 85% 55%,#0759ad22,transparent 42%)}
+.earth{bottom:-34vh;left:-32%;width:164%;height:62vh;border-top:3px solid #63d8ff;box-shadow:0 -8px 45px #168cff,0 -35px 110px #087bff77}
+.app{max-width:1050px;padding:24px 24px calc(24px + env(safe-area-inset-bottom))}
+.brand{font-size:clamp(25px,4vw,40px);letter-spacing:7px;text-shadow:0 0 25px #25baff,0 0 55px #087bff66}
+.brand small{font-size:clamp(9px,1.3vw,13px);letter-spacing:3.5px}
+.chip{padding:12px 18px;border-color:#42bfff99;background:#03152bd9;box-shadow:0 0 22px #078bff33;font-size:12px}
+.hero{flex:0 0 auto;min-height:0;padding:12px 0 4px;justify-content:flex-start}
+.orb-area{width:min(82vw,560px);height:min(82vw,560px);max-height:48vh;min-height:300px}
+.orb{box-shadow:0 0 32px #67eaff,0 0 85px #078bff,0 0 155px #087bff99,inset -20px -20px 40px #010817}
+.ring{box-shadow:0 0 16px #25baff,0 0 34px #087bff99}
+h1{display:none}
+.tagline{font-size:clamp(12px,2vw,17px);letter-spacing:8px;margin-top:-3px;color:#c2e8ff;text-shadow:0 0 12px #168fff}
+.state{min-width:min(420px,80vw);min-height:66px;margin:22px auto 16px;padding:14px 28px;border-radius:48px;background:linear-gradient(110deg,#03152beF,#05264bdc);box-shadow:0 0 28px #078bff66,inset 0 0 18px #078bff22;font-size:clamp(14px,2vw,19px);letter-spacing:0;color:#50eaff}
+.bars{height:30px;gap:4px}.bars i{width:4px;height:9px}.chat{flex:1;max-height:24vh;min-height:100px;padding:3px 4px;overflow-y:auto}
+.msg{max-width:94%;gap:16px;padding:17px 19px;margin:8px 0;border-radius:25px;border-color:#36baffaa;background:linear-gradient(110deg,#061a39f2,#062b50e8);box-shadow:0 0 22px #087bff44;font-size:clamp(16px,2.4vw,21px);line-height:1.45}
+.avatar{flex-basis:58px;height:58px;font-size:11px;box-shadow:0 0 20px #078bff}
+.panel{padding:14px 16px 13px;border-radius:32px;border-color:#3dbaffbb;background:linear-gradient(120deg,#061a32eF,#06152beF);box-shadow:0 0 36px #087bff55,inset 0 0 24px #078bff22}
+.inputrow{gap:12px}
+.filebtn{flex-basis:56px;height:56px;font-size:0;background:transparent;border:0;box-shadow:none;color:#63eaff}
+.filebtn:before{content:"➤";font-size:34px;display:block;transform:rotate(-25deg);text-shadow:0 0 14px #168fff}
+.inputbox{height:72px;padding:0 20px;border:2px solid #299fff;border-radius:48px;background:#020d21eF;box-shadow:inset 0 0 18px #087bff33,0 0 14px #087bff33}
+.inputbox span{font-size:0}.inputbox span:before{content:""}
+input[type=text]{font-size:clamp(17px,2.5vw,23px)}
+.send,.mic{flex-basis:78px;height:78px;font-size:34px;box-shadow:0 0 26px #168fff99,inset 0 0 12px #c5ffff77}
+.mic{background:radial-gradient(circle,#0752a7,#020d25);border:2px solid #2cbcff;box-shadow:0 0 22px #168fff88,inset 0 0 12px #c5ffff44}
+.filehint{display:none}
+.options{gap:14px;margin-top:14px}
+.option{min-height:72px;justify-content:space-between;gap:12px;padding:10px 18px;border-radius:42px;border-color:#318fceaa;background:linear-gradient(110deg,#061b35f2,#04142af2);box-shadow:0 0 18px #087bff33;font-size:clamp(13px,1.8vw,17px)}
+.option span{font-size:26px}.option input{appearance:none;position:relative;flex:0 0 58px;width:58px;height:30px;border-radius:20px;background:#193653;border:1px solid #398cc5;margin:0;cursor:pointer}
+.option input:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#c9e8ff;box-shadow:0 0 8px #fff;transition:transform .2s}
+.option input:checked{background:#087be8;box-shadow:0 0 12px #078bff88}
+.option input:checked:after{transform:translateX(28px)}
+footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;color:#a9d8ff;text-shadow:0 0 12px #078bff}
+@media(max-width:600px){
+ .app{min-height:100svh;padding:16px 15px calc(15px + env(safe-area-inset-bottom))}
+ header{gap:8px;align-items:flex-start}.brand{font-size:clamp(23px,6vw,32px);letter-spacing:5px}.brand small{font-size:9px;letter-spacing:2px}
+ .header-right{gap:6px}.chip{padding:9px 10px;font-size:9px}
+ .hero{padding-top:8px}.orb-area{width:min(94vw,480px);height:min(94vw,480px);min-height:0;max-height:38svh}
+ .orb{width:49%;height:49%}.tagline{font-size:12px;letter-spacing:6px;margin-top:0}
+ .state{min-width:min(360px,78vw);min-height:58px;margin:17px auto 12px;padding:10px 20px;font-size:15px}
+ .chat{max-height:19svh;min-height:82px}.msg{padding:14px 15px;border-radius:22px;font-size:clamp(15px,4vw,19px);gap:12px}.avatar{flex-basis:48px;height:48px}
+ .panel{padding:10px 11px 11px;border-radius:28px}.inputrow{gap:7px}.filebtn{flex-basis:38px;height:48px}.filebtn:before{font-size:27px}
+ .inputbox{height:58px;padding:0 13px}.inputbox span{display:none}.inputbox input{font-size:17px}
+ .send,.mic{flex-basis:58px;height:58px;font-size:26px}.options{gap:8px;margin-top:10px}.option{min-height:64px;padding:8px 10px;border-radius:36px;font-size:11px;gap:7px}.option span{font-size:22px}.option input{flex-basis:48px;width:48px;height:26px}.option input:after{width:18px;height:18px}.option input:checked:after{transform:translateX(22px)}
+ footer{padding-top:14px;letter-spacing:4px;font-size:10px}
+}
+@media(max-width:380px){.chip{padding:7px;font-size:8px}.brand{font-size:21px}.options{gap:5px}.option{padding:7px 6px;font-size:10px}.option input{flex-basis:42px;width:42px}.option input:checked:after{transform:translateX(16px)}.send,.mic{flex-basis:52px;height:52px}}
+
 </style>
 </head>
 <body>
@@ -152,11 +204,11 @@ footer{letter-spacing:2px}
  <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
  <div class="options">
   <label class="option">
-   <span>☁</span>Автопамять всех диалогов
+   <span>☁</span>Облачная память
    <input id="memoryOn" type="checkbox">
   </label>
   <label class="option">
-   <span>◖))</span>Голос
+   <span>◖))</span>Голосовой ответ
    <input id="voiceOn" type="checkbox">
   </label>
   <button class="option" id="newChat" type="button">
