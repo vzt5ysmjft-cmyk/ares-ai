@@ -1583,6 +1583,34 @@ body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
 #stars{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none!important}
 main.app{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.galaxy:before,.galaxy:after,.scene:before{animation:none!important}}
+
+/* ARES REAL NASA SPACE PHOTOGRAPHY BACKDROP V8 */
+.scene{
+ z-index:-2!important;
+ background-color:#02040b!important;
+ background-image:
+  linear-gradient(180deg,rgba(1,3,10,.48),rgba(2,5,16,.30) 48%,rgba(1,3,10,.62)),
+  url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/M81andM82_Wallpaper_desktop.png")!important;
+ background-position:center center!important;
+ background-size:cover!important;
+ background-repeat:no-repeat!important;
+}
+.scene:before{
+ content:""!important;position:absolute!important;inset:0!important;
+ background-image:url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/CepheusC_CepheusB_Spitzer_desktop.png")!important;
+ background-position:center 42%!important;background-size:cover!important;background-repeat:no-repeat!important;
+ opacity:.24!important;mix-blend-mode:screen!important;filter:saturate(.82) contrast(1.08)!important;
+}
+.scene:after{
+ content:""!important;position:absolute!important;inset:0!important;
+ background:radial-gradient(ellipse at 50% 46%,transparent 0%,rgba(1,3,10,.12) 48%,rgba(1,2,8,.72) 100%)!important;
+ opacity:1!important;pointer-events:none!important;
+}
+#stars{display:none!important}
+@media(max-width:700px){
+ .scene{background-image:linear-gradient(180deg,rgba(1,3,10,.40),rgba(2,5,16,.24) 48%,rgba(1,3,10,.62)),url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/M81andM82_Wallpaper_mobile.png")!important}
+ .scene:before{background-image:url("https://svs.gsfc.nasa.gov/vis/a010000/a014800/a014866/CepheusC_CepheusB_Spitzer_mobile.png")!important;background-position:center center!important;opacity:.22!important}
+}
 </style>
 </head>
 <body>
