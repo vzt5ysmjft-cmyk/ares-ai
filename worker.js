@@ -369,7 +369,7 @@ export default {
           : documentContext)
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
-      let history=[],facts=[],factRecords=[],conversationSummary="",knowledge=[],savedTasks=[],savedGoalSnapshots=[],correctionLessons=[];
+      let history=[],facts=[],factRecords=[],conversationSummary="",knowledge=[],savedTasks=[],savedGoalSnapshots=[],savedProjectEvents=[],correctionLessons=[];
       // Независимые чтения KV выполняются одновременно, а не последовательно.
       const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue,savedTasksValue,savedGoalSnapshotsValue,savedGoalReportValue,savedCorrectionLessonsValue]=await Promise.all([
         env.ARES_MEMORY.get("knowledge:global","json"),
@@ -379,6 +379,7 @@ export default {
         memoryEnabled?env.ARES_MEMORY.get(`knowledge:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`tasks:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`goal_snapshots:${clientId}`,"json"):Promise.resolve(null),
+        memoryEnabled?env.ARES_MEMORY.get(`project_events:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`goal_report:${clientId}`,"json"):Promise.resolve(null),
         memoryEnabled?env.ARES_MEMORY.get(`correction_lessons:${clientId}`,"json"):Promise.resolve(null)
       ]);
@@ -394,6 +395,7 @@ export default {
       if(Array.isArray(savedKnowledgeValue)) knowledge=savedKnowledgeValue.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
       if(Array.isArray(savedTasksValue)) savedTasks=savedTasksValue.filter(t=>t&&typeof t.title==="string"&&["active","in_progress","done","cancelled"].includes(t.status)).slice(-50);
       if(Array.isArray(savedGoalSnapshotsValue)) savedGoalSnapshots=savedGoalSnapshotsValue.filter(item=>item&&typeof item.project==="string"&&typeof item.capturedAt==="string"&&Array.isArray(item.tasks)).slice(-120);
+      if(Array.isArray(savedProjectEventsValue)) savedProjectEvents=savedProjectEventsValue.filter(item=>item&&typeof item.project==="string"&&typeof item.occurredAt==="string"&&typeof item.eventType==="string").slice(-200);
       const savedGoalReport=savedGoalReportValue&&typeof savedGoalReportValue.report==="string"?savedGoalReportValue.report:"";
       if(Array.isArray(savedCorrectionLessonsValue)) correctionLessons=savedCorrectionLessonsValue.filter(item=>item&&typeof item.error==="string"&&typeof item.correction==="string"&&typeof item.createdAt==="string").slice(-50);
       const correctionMatch=message.match(/^\\s*(?:исправление|коррекция)\\s*[:—-]\\s*(.{3,700}?)\\s*(?:=>|->|\\bправильно\\s*:)\\s*(.{3,700})\\s*$/i);
@@ -464,6 +466,7 @@ export default {
           await env.ARES_MEMORY.delete(`knowledge:${clientId}`);
           await env.ARES_MEMORY.delete(`correction_lessons:${clientId}`);
           await env.ARES_MEMORY.delete(`goal_snapshots:${clientId}`);
+          await env.ARES_MEMORY.delete(`project_events:${clientId}`);
           await env.ARES_MEMORY.delete(`goal_report:${clientId}`);
           return json({reply:"Вся персональная память ARES для этого профиля очищена: факты, история, резюме, задачи, контрольные точки проектов, исправления и сохранённые результаты поиска."});
         }
@@ -622,6 +625,12 @@ export default {
         if(mentioned.length>1) crossProjectLinks.push("ОБЩАЯ ДОГОВОРЁННОСТЬ/ФАКТ упоминает несколько проектов ("+mentioned.map(item=>item.name).join("; ")+"): "+fact+". Это общий контекст, но не доказательство зависимости между проектами.");
       }
       const crossProjectContext=[...new Set(crossProjectLinks)].slice(0,20).join("\\n");
+      const projectTimelineContext=projectNames.map(projectName=>{
+        const key=projectName.toLocaleLowerCase("ru");
+        const events=savedProjectEvents.filter(item=>String(item.project||"").trim().toLocaleLowerCase("ru")===key).slice(-20);
+        if(!events.length) return "ХРОНОЛОГИЯ ПРОЕКТА "+projectName+": событий task_manager пока нет."; 
+        return "ХРОНОЛОГИЯ ПРОЕКТА "+projectName+" (новые события в конце):\\n"+events.map((item,index)=>(index+1)+". "+item.occurredAt+" | "+item.eventType+" | "+(item.taskTitle||"задача без названия")+" | "+(item.changes||[]).join("; ")+" | источник: "+item.source).join("\\n");
+      }).join("\\n\\n");
       const projectCardsContext=projectNames.map(projectName=>{
         const normalizedName=projectName.toLocaleLowerCase("ru");
         const projectTasks=savedTasks.filter(task=>String(task.project||"").trim().toLocaleLowerCase("ru")===normalizedName);
@@ -895,6 +904,7 @@ export default {
         {role:"system",content:"ПЛАНИРОВАНИЕ ЭТАПОВ И КОНТРОЛЬНЫХ ТОЧЕК:\\n"+(executionPlanContext||"Нет проектов с явно заданными задачами.")+"\\nКогда пользователь спрашивает «что дальше?» или обсуждает ход проекта, предложи одну-две готовые к старту задачи и объясни, почему они доступны. Не называй их следующим обязательным этапом, если зависимости не заданы. Завершённые задачи можно считать контрольными точками только в смысле уже зафиксированных результатов; не создавай вымышленные этапы, проценты, сроки или даты. Если зависимостей нет, прямо отмечай, что порядок не определён. Для полного свежего плана сначала вызови task_manager action=list. Не меняй задачи, связи, сроки или статусы без прямой просьбы; при неоднозначности уточни."},
         {role:"system",content:"ДИАГНОСТИКА ПРОЕКТОВ И СРАВНЕНИЕ ВАРИАНТОВ:\\nИспользуй диагностические сведения из плана проекта, чтобы замечать конкретные пробелы: отсутствующее следующее действие, срок, незавершённую зависимость или записанный блокер. Разделяй реальный риск и просто неполноту данных: отсутствие срока само по себе не означает просрочку, отсутствие зависимости не означает ошибочный порядок. Не выдумывай цель проекта, ресурсы, бюджет, сроки или причины. Если пользователь просит оценить проект, назови 1–3 наиболее существенных слабых места, объясни последствия и предложи практичные способы проверки или устранения. При выборе стратегии сравнивай минимум два реалистичных пути и вариант ничего не менять, когда это уместно; используй одинаковые критерии: достижение цели, время, стоимость/ресурсы, риски, обратимость и необходимые предпосылки. Отделяй факты от оценок, явно указывай неизвестные данные и не выдавай качественные оценки за расчёты. Не выбирай за пользователя необратимый вариант: дай аргументированную рекомендацию и условие, при котором альтернативный путь лучше. Если данных мало, сначала задай один ключевой вопрос."},
         {role:"system",content:"ПОСЛЕДНИЙ ЕЖЕДНЕВНЫЙ ОБЗОР ПРОЕКТОВ (автоматически сформирован по сохранённым данным):\\n"+(savedGoalReport||"Ежедневный обзор ещё не сформирован. Если пользователь просит статус, получи свежий список задач.")+"\\nИспользуй отчёт как вспомогательную сводку; текущий статус перепроверь через task_manager action=list. Не выдавай кандидатов на следующий шаг за назначенные задачи."},
+        {role:"system",content:"ХРОНОЛОГИЯ СОБЫТИЙ ПРОЕКТОВ:\\n"+(projectTimelineContext||"Журнал событий пока пуст.")+"\\nЭто журнал фактически выполненных через task_manager действий, а не полный журнал переписки. Используй точное время события и источник. Различай создание, изменение, смену статуса и удаление задачи. Удаление означает удаление из текущего списка, но не стирает саму запись журнала. Не восстанавливай отсутствующие детали и не делай вывод о причине изменения, если она не записана. Если пользователь сообщает событие в обычной переписке, не выдавай его за уже записанное событие журнала до сохранения через соответствующий инструмент."},
         {role:"system",content:"ИСТОРИЯ КОНТРОЛЬНЫХ ТОЧЕК ПО ПРОЕКТАМ:\\n"+(goalSnapshotContext||"История контрольных точек пока пуста.")+"\\nСравнивай только реально сохранённые снимки; не делай вывод о скорости прогресса без достаточного числа точек и сопоставимого интервала. При сигнале застоя сначала проверь свежий список задач, затем выясни фактическое состояние и предложи конкретный план разблокировки. Не объявляй работу остановленной только из-за отсутствия обновлений: это сигнал по данным, а не доказательство. Не меняй статусы, сроки, приоритеты или следующие шаги без прямой просьбы пользователя."},
         {role:"system",content:"СВОДКА ДОЛГОСРОЧНЫХ ЦЕЛЕЙ И ДИНАМИКИ:\\n"+(goalTrackingContext||"Нет проектов с явно заданными задачами.")+"\\nИспользуй только как предварительную сводку; для полного актуального статуса сначала получи свежий список задач."},
         {role:"system",content:"ДОЛГОСРОЧНЫЕ ЦЕЛИ И КОНТРОЛЬ ОТКЛОНЕНИЙ:\\nИспользуй блок отслеживания целей как сводку по явно сохранённым задачам и фактам. Не путай долю задач со статусом done с процентом готовности проекта. Проценты progress учитывай только если они прямо сообщены пользователем; не усредняй их без согласованной методики. Не изображай динамику, темп или тренд без исторических снимков. Отклонением от плана называй только проверяемое расхождение с явно записанными сроками или зависимостями; если сроков/связей/критериев результата нет, называй это недостатком исходных данных, а не срывом. При запросе на обзор цели, прогресса или долгосрочного статуса сначала вызови task_manager action=list для свежего полного списка и затем обнови оценку. Если видишь риск, объясни основание и предложи 1–2 реалистичных корректировки, включая сохранение текущего плана, когда это уместно. Не меняй автоматически задачи, проценты, сроки, приоритеты или зависимости. Для корректировки сначала предложи конкретное изменение и получи согласие; выполнять можно только после прямой просьбы пользователя и при однозначной задаче."},
@@ -1067,6 +1077,13 @@ export default {
               if(!Array.isArray(tasks)) tasks=[];
               const action=String(args.action||"").trim();
               const now=new Date().toISOString();
+              const appendProjectEvent=async(event)=>{
+                if(!event||!String(event.project||"").trim()) return;
+                const previous=await env.ARES_MEMORY.get("project_events:"+clientId,"json");
+                const events=Array.isArray(previous)?previous:[];
+                events.push({id:crypto.randomUUID(),occurredAt:now,source:"task_manager",...event,project:String(event.project).trim().slice(0,120),taskTitle:String(event.taskTitle||"").slice(0,180),taskId:String(event.taskId||"").slice(0,80),changes:Array.isArray(event.changes)?event.changes.slice(0,12).map(value=>String(value).slice(0,240)):[]});
+                await env.ARES_MEMORY.put("project_events:"+clientId,JSON.stringify(events.slice(-200)),{expirationTtl:31536000});
+              };
               const saveGoalSnapshots=async(currentTasks)=>{
                 const previous=await env.ARES_MEMORY.get("goal_snapshots:"+clientId,"json");
                 const snapshots=Array.isArray(previous)?previous:[];
@@ -1094,6 +1111,7 @@ export default {
                 tasks=tasks.slice(-50);
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 await saveGoalSnapshots(tasks);
+                await appendProjectEvent({eventType:"task_created",project:task.project,taskId:task.id,taskTitle:task.title,changes:["Задача создана со статусом "+task.status]});
                 toolResult={created:true,task};
               } else if(action==="list"){
                 const today=new Date().toISOString().slice(0,10);
@@ -1125,6 +1143,7 @@ export default {
                 }
                 if(index<0) throw new Error("Не нашёл однозначную задачу. Сначала покажи список задач, чтобы выбрать точную.");
                 const task=tasks[index];
+                const before={...task,dependsOn:Array.isArray(task.dependsOn)?[...task.dependsOn]:[]};
                 const nextDependencies=normalizeDependencies(args.depends_on,task.id);
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
                 if(typeof args.project==="string") task.project=args.project.trim().slice(0,120);
@@ -1143,6 +1162,11 @@ export default {
                 task.updatedAt=now;
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 await saveGoalSnapshots(tasks);
+                const changes=[];
+                for(const [field,label] of [["status","статус"],["project","проект"],["dueDate","срок"],["priority","приоритет"],["nextStep","следующий шаг"],["blocker","блокер"],["progress","готовность"],["details","описание"],["dependsOn","зависимости"]]){
+                  if(JSON.stringify(before[field]??null)!==JSON.stringify(task[field]??null)) changes.push(label+": "+String(before[field]??"не задано")+" → "+String(task[field]??"не задано"));
+                }
+                if(changes.length) await appendProjectEvent({eventType:before.status!==task.status?"task_status_or_details_updated":"task_updated",project:task.project||before.project,taskId:task.id,taskTitle:task.title,changes});
                 toolResult={updated:true,task};
               } else if(action==="delete"){
                 const id=String(args.task_id||"").trim();
@@ -1157,6 +1181,7 @@ export default {
                 const removed=tasks.splice(index,1)[0];
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 await saveGoalSnapshots(tasks);
+                await appendProjectEvent({eventType:"task_deleted",project:removed.project,taskId:removed.id,taskTitle:removed.title,changes:["Задача удалена из текущего списка; запись в журнале сохранена."]});
                 toolResult={deleted:true,task:removed};
               } else throw new Error("Неизвестное действие task_manager.");
             } else if(name==="calculate"){
