@@ -563,10 +563,8 @@ if (!clientId) {
 const localChatKey = "ares_chat_ui_v1:" + clientId;
 
 /* Настройки */
-// Автоматическое сохранение переписки включено по умолчанию.
-// Сохраняем согласие локально; пользователь может отключить память переключателем.
-memory.checked = true;
-localStorage.setItem("ares_memory_allowed_v2", "true");
+// По умолчанию память включена, но сохраняем выбор пользователя между посещениями.
+memory.checked = localStorage.getItem("ares_memory_allowed_v2") !== "false";
 
 voice.checked =
   localStorage.getItem("ares_voice_allowed") !== "false";
