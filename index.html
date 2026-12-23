@@ -2439,6 +2439,25 @@ const identityReady = (async()=>{
   return clientId;
 })();
 
+// Черновик сообщения хранится отдельно от истории переписки.
+// Это помогает восстановить набранный текст после случайного закрытия вкладки.
+const draftReady=identityReady.then(()=>{
+  const draftKey=localChatKey+":draft";
+  try{
+    const savedDraft=localStorage.getItem(draftKey);
+    if(savedDraft && !input.value) input.value=savedDraft;
+  }catch(e){}
+  const saveDraft=()=>{
+    try{
+      if(input.value) localStorage.setItem(draftKey,input.value);
+      else localStorage.removeItem(draftKey);
+    }catch(e){}
+  };
+  input.addEventListener("input",saveDraft);
+  window.addEventListener("pagehide",saveDraft);
+  return saveDraft;
+});
+
 /* Настройки */
 // По умолчанию память включена. Если хранилище браузера недоступно
 // (например, в ограниченном приватном режиме), интерфейс продолжает работать.
@@ -2669,6 +2688,7 @@ async function sendMessage() {
 
   addMessage(message || "📎 Файл: " + file.name, "user");
   input.value = "";
+  draftReady.then(saveDraft=>saveDraft());
   send.disabled = true;
 
   state("ДУМАЮ...", "thinking");
@@ -2725,6 +2745,7 @@ async function sendMessage() {
     // Не теряем текст пользователя при сетевой ошибке или тайм-ауте.
     // Если пользователь уже начал вводить новое сообщение, не перезаписываем его.
     if (message && !input.value.trim()) input.value = message;
+    draftReady.then(saveDraft=>saveDraft());
     const errorText = e && e.name === "AbortError"
       ? "ARES не успел ответить за 2 минуты. Текст сообщения сохранён — проверь соединение и попробуй ещё раз."
       : "Ошибка подключения: " + (e && e.message ? e.message : "неизвестная ошибка") + ". Текст сообщения сохранён.";
@@ -2841,7 +2862,10 @@ document.getElementById("newChat").addEventListener("click", async () => {
       if(!response.ok) throw new Error(data.error||"Не удалось очистить серверную историю");
     }catch(error){remoteCleared=false;console.warn("ARES new chat:",error);}
   }
-  try{localStorage.removeItem(localChatKey);}catch(e){}
+  try{
+    localStorage.removeItem(localChatKey);
+    localStorage.removeItem(localChatKey+":draft");
+  }catch(e){}
   chat.innerHTML = "";
   activeDocumentContext="";activeDocumentName="";fileInput.value="";
   fileHint.textContent="Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения";
