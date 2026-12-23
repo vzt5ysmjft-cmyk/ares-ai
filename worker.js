@@ -298,6 +298,43 @@ async function refreshProjectDailyReports(env) {
   console.log("ARES daily project reports processed:",processed);
 }
 
+let aresAccessJwksCache=null;
+let aresAccessJwksFetchedAt=0;
+
+async function verifyCloudflareAccess(request,env){
+  const teamDomain=String(env.ARES_ACCESS_TEAM_DOMAIN||"").trim().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
+  const audience=String(env.ARES_ACCESS_AUD||"").trim();
+  if(!teamDomain&&!audience) return {configured:false,identity:null};
+  if(!teamDomain||!audience) throw new Error("Cloudflare Access is only partially configured");
+  const token=request.headers.get("CF-Access-Jwt-Assertion");
+  if(!token) throw new Error("Cloudflare Access token is missing");
+  const parts=token.split(".");
+  if(parts.length!==3) throw new Error("Invalid Cloudflare Access token");
+  const decodePart=(value)=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(value.length/4)*4,"=")),c=>c.charCodeAt(0))));
+  const header=decodePart(parts[0]),claims=decodePart(parts[1]);
+  if(header.alg!=="RS256"||!header.kid) throw new Error("Unsupported Cloudflare Access token");
+  const now=Math.floor(Date.now()/1000);
+  if(claims.iss!=="https://"+teamDomain||!claims.sub||!claims.exp||claims.exp<=now||(claims.nbf&&claims.nbf>now+60)) throw new Error("Cloudflare Access token claims are invalid");
+  const aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+  if(!aud.includes(audience)) throw new Error("Cloudflare Access audience mismatch");
+  if(!aresAccessJwksCache||Date.now()-aresAccessJwksFetchedAt>3600000){
+    const response=await fetch("https://"+teamDomain+"/cdn-cgi/access/certs",{headers:{"Accept":"application/json"}});
+    if(!response.ok) throw new Error("Unable to retrieve Cloudflare Access signing keys");
+    aresAccessJwksCache=await response.json();
+    aresAccessJwksFetchedAt=Date.now();
+  }
+  const jwk=(aresAccessJwksCache.keys||[]).find(key=>key.kid===header.kid);
+  if(!jwk) {
+    aresAccessJwksCache=null;
+    throw new Error("Cloudflare Access signing key not found");
+  }
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const signature=Uint8Array.from(atob(parts[2].replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(parts[2].length/4)*4,"=")),c=>c.charCodeAt(0));
+  const valid=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,signature,new TextEncoder().encode(parts[0]+"."+parts[1]));
+  if(!valid) throw new Error("Cloudflare Access signature verification failed");
+  return {configured:true,identity:String(claims.sub)};
+}
+
 export default {
   async scheduled(controller,env,ctx) {
     ctx.waitUntil(Promise.allSettled([refreshGlobalKnowledge(env),refreshProjectDailyReports(env)]));
@@ -332,6 +369,14 @@ export default {
     }
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
+      let accessIdentity=null;
+      try {
+        const access=await verifyCloudflareAccess(request,env);
+        accessIdentity=access.identity;
+      } catch(accessError) {
+        console.error("ARES Cloudflare Access authentication failed:",accessError);
+        return json({error:"Требуется подтверждённый вход через Cloudflare Access."},401);
+      }
       // Early request-size guard: reject oversized payloads before parsing or AI work.
       const contentType=request.headers.get("content-type")||"";
       const maxRequestBytes=contentType.includes("multipart/form-data")?11*1024*1024:256*1024;
@@ -365,7 +410,11 @@ export default {
       }
       if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"Некорректный формат запроса."},400);
       const memoryEnabled=body.memoryEnabled===true;
-      const clientId=body.clientId;
+      let clientId=body.clientId;
+      if(accessIdentity){
+        const ownerDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(accessIdentity));
+        clientId="access_"+[...new Uint8Array(ownerDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,40);
+      }
       if(memoryEnabled&&(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId))) return json({error:"Некорректный ID памяти"},400);
       if(file&&file.size>10*1024*1024) return json({error:"Файл слишком большой. Максимальный размер — 10 МБ."},413);
       let documentContext="",documentName="";
