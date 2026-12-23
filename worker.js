@@ -599,14 +599,16 @@ export default {
         const sourceProject=String(task.project||"").trim();
         if(!sourceProject) continue;
         const sourceKey=sourceProject.toLocaleLowerCase("ru");
-        const taskText=[task.title,task.details,task.nextStep,task.blocker].filter(Boolean).join(" ").toLocaleLowerCase("ru");
+        const taskText=" "+normalizeMemoryFact([task.title,task.details,task.nextStep,task.blocker].filter(Boolean).join(" "))+" ";
         for(const target of normalizedProjectNames){
-          if(target.key===sourceKey||!taskText.includes(target.key)) continue;
+          const targetPhrase=" "+normalizeMemoryFact(target.name)+" ";
+          if(target.key===sourceKey||!taskText.includes(targetPhrase)) continue;
           crossProjectLinks.push("ЗАДАЧА ПРОЕКТА «"+sourceProject+"» («"+task.title+"») прямо упоминает проект «"+target.name+"» в своём названии/описании/следующем шаге/блокере. Это текстовая связь; тип зависимости и влияние не установлены.");
         }
       }
       for(const fact of facts){
-        const mentioned=normalizedProjectNames.filter(project=>String(fact).toLocaleLowerCase("ru").includes(project.key));
+        const normalizedFact=" "+normalizeMemoryFact(fact)+" ";
+        const mentioned=normalizedProjectNames.filter(project=>normalizedFact.includes(" "+normalizeMemoryFact(project.name)+" "));
         if(mentioned.length>1) crossProjectLinks.push("ОБЩАЯ ДОГОВОРЁННОСТЬ/ФАКТ упоминает несколько проектов ("+mentioned.map(item=>item.name).join("; ")+"): "+fact+". Это общий контекст, но не доказательство зависимости между проектами.");
       }
       const crossProjectContext=[...new Set(crossProjectLinks)].slice(0,20).join("\\n");
