@@ -865,8 +865,12 @@ export default {
             if(jsonMatch){
               const changes=JSON.parse(jsonMatch[0]);
               if(changes&&typeof changes==="object"&&!Array.isArray(changes)){
-                const removals=Array.isArray(changes.remove)?changes.remove.filter(x=>typeof x==="string"&&facts.includes(x)):[];
-                if(removals.length) facts=facts.filter(x=>!removals.includes(x));
+                // Повторно читаем KV перед записью: за время фонового анализа пользователь
+                // мог вручную добавить или удалить факт в другом запросе.
+                const latestFactsValue=await env.ARES_MEMORY.get(`facts:${clientId}`,"json");
+                const latestFacts=Array.isArray(latestFactsValue)?latestFactsValue.filter(x=>typeof x==="string").slice(0,100):facts.slice();
+                const removals=Array.isArray(changes.remove)?changes.remove.filter(x=>typeof x==="string"&&latestFacts.includes(x)):[];
+                const mergedFacts=latestFacts.filter(x=>!removals.includes(x));
                 const additions=Array.isArray(changes.add)?changes.add:[];
                 let addedCount=0;
                 for(const item of additions.slice(0,5)){
@@ -875,13 +879,14 @@ export default {
                   // Дополнительная проверка на случай, если модель всё же вернёт секрет.
                   const containsSecret=/(?:password|пароль|api[_ -]?key|ключ api|access[_ -]?token|токен доступа|bearer)\s*[:=]\s*\S+|(?:код подтверждения|одноразовый код|cvv|cvc)\s*[:=]?\s*\d{3,8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i.test(fact);
                   if(!fact||containsSecret) continue;
-                  if(facts.length<100&&!facts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
-                    facts.push(fact);
+                  if(mergedFacts.length<100&&!mergedFacts.some(existing=>normalizeMemoryFact(existing)===normalizeMemoryFact(fact))){
+                    mergedFacts.push(fact);
                     addedCount++;
                   }
                 }
                 if(removals.length||addedCount){
-                  await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
+                  facts=mergedFacts;
+                  await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(mergedFacts),{expirationTtl:31536000});
                 }
               }
             }
