@@ -135,6 +135,36 @@ function extractSearchQuery(message) {
   return null;
 }
 
+async function readResponseTextLimited(response,maxBytes) {
+  const reader=response.body?.getReader();
+  if(!reader){
+    const text=await response.text();
+    if(new TextEncoder().encode(text).byteLength>maxBytes) throw new Error("Страница слишком большая для безопасного чтения.");
+    return text;
+  }
+  const chunks=[];
+  let total=0;
+  try {
+    while(true){
+      const part=await reader.read();
+      if(part.done) break;
+      total+=part.value.byteLength;
+      if(total>maxBytes){
+        await reader.cancel();
+        throw new Error("Страница слишком большая для безопасного чтения.");
+      }
+      chunks.push(part.value);
+    }
+  } catch(error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
+  }
+  const bytes=new Uint8Array(total);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
 async function readWebPage(rawUrl) {
   let parsed;
   try { parsed=new URL(String(rawUrl||"").trim()); } catch { throw new Error("Некорректная ссылка."); }
@@ -151,8 +181,7 @@ async function readWebPage(rawUrl) {
   if(!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(type)) throw new Error("Формат источника не поддерживается: "+(type||"неизвестный тип"));
   const declared=Number(response.headers.get("content-length")||0);
   if(declared>1500000) throw new Error("Страница слишком большая для безопасного чтения.");
-  const raw=await response.text();
-  if(raw.length>1500000) throw new Error("Страница слишком большая для безопасного чтения.");
+  const raw=await readResponseTextLimited(response,1500000);
   const title=(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)||[])[1];
   const text=type.includes("text/plain")?raw:cleanHtml(raw);
   return {url:parsed.toString(),status:response.status,title:title?cleanHtml(title).slice(0,300):parsed.hostname,text:text.slice(0,14000)};
