@@ -1794,6 +1794,93 @@ body.thinking .ares-living-stage,body.listening .ares-living-stage,body.speaking
  .send,.mic{transition:none!important}
 }
 
+
+/* ARES COMFORT + COSMIC PRISM UI V1 */
+:root{
+ --aqua:#72ffe1;--ice:#8beaff;--violet:#c49aff;--pink:#ff9bd5;--gold:#ffe5a0;
+ --panel-glass:rgba(5,13,35,.82);
+}
+body{background:#030414;color:#f2f7ff}
+.scene{
+ background:
+ radial-gradient(ellipse at 18% 22%,rgba(113,64,255,.25),transparent 38%),
+ radial-gradient(ellipse at 83% 28%,rgba(0,222,255,.19),transparent 36%),
+ radial-gradient(ellipse at 52% 82%,rgba(255,73,183,.12),transparent 40%),
+ linear-gradient(145deg,#020515 0%,#09102c 48%,#100725 100%)!important;
+}
+.galaxy:before,.galaxy:after{filter:saturate(1.7) brightness(1.35)}
+.brand{
+ background:linear-gradient(100deg,#fff 5%,var(--aqua) 30%,#a8a2ff 58%,var(--pink) 82%,var(--gold));
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 15px rgba(112,225,255,.34));
+}
+.chip{border-color:rgba(133,222,255,.38);background:rgba(8,15,40,.72);backdrop-filter:blur(14px)}
+.chat{
+ border:1px solid rgba(134,191,255,.17);border-radius:22px;padding:10px 13px;
+ background:linear-gradient(135deg,rgba(6,14,39,.48),rgba(22,9,43,.4));
+ box-shadow:inset 0 0 28px rgba(125,94,255,.06);
+}
+.msg{border-color:rgba(117,227,255,.34);background:linear-gradient(120deg,rgba(8,35,64,.94),rgba(30,18,65,.92));backdrop-filter:blur(12px)}
+.msg.user{border-color:rgba(255,151,216,.42);background:linear-gradient(120deg,rgba(68,31,91,.94),rgba(31,35,91,.94))}
+.avatar{background:radial-gradient(circle at 30% 25%,#fff,#65f5ed 18%,#7058e8 56%,#17143e 100%);border-color:#a8eaff;box-shadow:0 0 18px rgba(105,225,255,.55)}
+.panel{
+ border-color:rgba(133,206,255,.42);
+ background:linear-gradient(125deg,rgba(5,21,43,.94),rgba(22,12,48,.93),rgba(6,28,44,.94));
+ box-shadow:0 12px 42px rgba(0,0,0,.24),0 0 30px rgba(91,113,255,.13),inset 0 0 24px rgba(110,239,229,.06);
+}
+.inputbox{border-color:rgba(117,238,235,.62);background:rgba(2,9,28,.88);box-shadow:inset 0 0 20px rgba(97,108,255,.12),0 0 17px rgba(88,230,224,.08)}
+input[type=text]::placeholder{color:#a9badc}
+.send,.mic{background:radial-gradient(circle at 28% 22%,#fff 0%,#8dfff0 12%,#42baff 38%,#7753e8 72%,#24134f 100%);box-shadow:0 0 18px rgba(87,224,255,.42),0 0 34px rgba(161,99,255,.22),inset 0 0 12px rgba(255,255,255,.35)}
+.mic{background:radial-gradient(circle at 35% 25%,#ffe4ff,#b26dff 38%,#30206d 78%);border-color:rgba(229,177,255,.72)}
+.mic.active{background:radial-gradient(circle at 35% 25%,#fff,#ff9bd5 28%,#e83e9b 65%,#54145d);box-shadow:0 0 25px #ff69c5,0 0 55px #a34dff}
+.filebtn{border-color:rgba(111,241,232,.62);background:linear-gradient(145deg,#123b55,#2d1b65);box-shadow:0 0 17px rgba(96,223,255,.22)}
+.option{border-color:rgba(152,176,255,.35);background:linear-gradient(135deg,rgba(14,32,63,.95),rgba(35,19,66,.94));min-width:0}
+.option:focus-within,.option:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+.option span{color:#9fffee}
+.state{border-color:rgba(129,245,236,.56);background:linear-gradient(100deg,rgba(4,35,51,.88),rgba(35,20,68,.88));color:#b4fff3;box-shadow:0 0 25px rgba(92,217,255,.17),0 0 34px rgba(186,111,255,.12)}
+.voice-dock{border-color:rgba(183,153,255,.38);background:linear-gradient(110deg,rgba(7,22,47,.88),rgba(36,15,64,.88));box-shadow:0 0 25px rgba(113,95,255,.13)}
+.filehint{line-height:1.45;color:#aabedc}
+button,.option{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:active{transform:scale(.96);filter:brightness(1.2)}
+/* Comfortable layout on phones */
+@media(max-width:600px){
+ .app{min-height:100svh;padding: max(12px,env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+ header{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .brand{font-size:19px;letter-spacing:3px}
+ .brand small{font-size:8px;letter-spacing:2px}
+ .header-right{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:6px}
+ .chip{font-size:9px;padding:7px 10px}
+ .hero{flex:0 0 auto;min-height:0;padding:0 0 8px}
+ .orb-area.ares-living-stage{height:min(78vw,330px)!important;min-height:250px!important;max-height:34vh!important;width:min(100vw,390px)!important;margin:0!important;transform:none!important}
+ .hero h1{font-size:23px;letter-spacing:5px}
+ .tagline{font-size:9px;margin-top:4px;letter-spacing:3px}
+ .state{margin-top:9px;padding:8px 15px;font-size:10px;letter-spacing:1px}
+ .bars{height:16px}
+ .chat{flex:1 1 auto;min-height:130px;max-height:34vh;padding:8px 9px;margin:6px 0;overscroll-behavior:contain}
+ .msg{max-width:100%;gap:9px;padding:10px 11px;font-size:14px;border-radius:16px}
+ .avatar{flex-basis:34px;height:34px;font-size:9px}
+ .voice-dock{margin:4px 0 8px;padding:8px 12px;border-radius:18px}
+ .panel{position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:5;padding:10px;border-radius:20px;backdrop-filter:blur(22px)}
+ .inputrow{gap:7px}
+ .filebtn{flex-basis:42px;height:42px;font-size:22px}
+ .inputbox{height:48px;padding:0 11px;gap:7px}
+ input[type=text]{font-size:16px}
+ .send{flex:0 0 46px;height:46px;font-size:20px}
+ .filehint{font-size:10px;margin:6px 5px 0}
+ .options{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+ .option{min-height:48px;flex-direction:row;gap:4px;font-size:10px;padding:6px 4px;white-space:normal;text-align:center}
+ .option span{font-size:15px}
+ .option input{width:15px;height:15px}
+ footer{padding:9px 0 2px;font-size:9px}
+}
+@media(min-width:601px){
+ .chat{max-height:28vh;min-height:110px}
+ .panel{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ button,.option{transition:none}
+}
+
 </style>
 </head>
 <body>
@@ -1853,7 +1940,6 @@ body.thinking .ares-living-stage,body.listening .ares-living-stage,body.speaking
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
  <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
  <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
- <div class="filehint" id="privacyHint" style="display:block">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация ещё не подключена.</div>
  <div class="options">
   <label class="option">
    <span>◈</span>Память ARES
