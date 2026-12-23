@@ -298,29 +298,6 @@ export default {
       if(Array.isArray(savedKnowledgeValue)) knowledge=savedKnowledgeValue.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
       if(Array.isArray(savedTasksValue)) savedTasks=savedTasksValue.filter(t=>t&&typeof t.title==="string"&&["active","in_progress","done","cancelled"].includes(t.status)).slice(-50);
       if(Array.isArray(savedGoalSnapshotsValue)) savedGoalSnapshots=savedGoalSnapshotsValue.filter(item=>item&&typeof item.project==="string"&&typeof item.capturedAt==="string"&&Array.isArray(item.tasks)).slice(-120);
-      const goalSnapshotContext=projectNames.map(projectName=>{
-        const key=projectName.toLocaleLowerCase("ru");
-        const snapshots=savedGoalSnapshots.filter(item=>item.project.toLocaleLowerCase("ru")===key).slice(-2);
-        if(!snapshots.length) return "ИСТОРИЯ ЦЕЛИ "+projectName+": контрольные точки ещё не накоплены."; 
-        const latest=snapshots[snapshots.length-1];
-        const previous=snapshots.length>1?snapshots[0]:null;
-        const latestById=new Map(latest.tasks.map(task=>[task.id,task]));
-        const changes=[];
-        if(previous){
-          const previousById=new Map(previous.tasks.map(task=>[task.id,task]));
-          for(const task of latest.tasks){
-            const old=previousById.get(task.id);
-            if(!old) changes.push("Добавлена задача: "+task.title);
-            else {
-              if(old.status!==task.status) changes.push(task.title+": статус "+old.status+" → "+task.status);
-              if(old.progress!==task.progress) changes.push(task.title+": готовность "+old.progress+"% → "+task.progress+"%");
-              if(old.dueDate!==task.dueDate) changes.push(task.title+": срок "+(old.dueDate||"не задан")+" → "+(task.dueDate||"не задан"));
-            }
-          }
-          for(const task of previous.tasks) if(!latestById.has(task.id)) changes.push("Удалена задача: "+task.title);
-        }
-        return ["ИСТОРИЯ ЦЕЛИ "+projectName+":","Последняя контрольная точка: "+latest.capturedAt,previous?"Предыдущая: "+previous.capturedAt:"Предыдущей точки пока нет.",changes.length?"Изменения между последними точками:\n"+changes.slice(0,12).map(x=>"- "+x).join("\n"):"Между последними точками изменений нет."].join("\n");
-      }).join("\n\n");
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
@@ -594,10 +571,33 @@ export default {
           overdue.length?"Отклонение по записанным срокам: просрочены "+overdue.length+" задач: "+overdue.map(task=>task.title+" ("+task.dueDate+")").join("; "):"По сохранённым срокам просроченных открытых задач не выявлено.",
           dueSoon.length?"Контроль ближайших сроков (7 дней): "+dueSoon.map(task=>task.title+" ("+task.dueDate+")").join("; "):"",
           projectFacts.length?"Факты, потенциально описывающие цель/результат (связаны только точным названием проекта):\\n"+projectFacts.map(fact=>"- "+fact).join("\\n"):"Цель и критерии результата в фактах с точным названием проекта не найдены; запроси уточнение, если это важно.",
-          "Ограничение динамики: сохранённые исторические снимки прогресса отсутствуют; нельзя достоверно вычислить темп, тренд или ускорение/замедление во времени.",
+          "Ограничение динамики: используй историю контрольных точек только при наличии нескольких сохранённых снимков; по одной точке нельзя вычислить темп или тренд.",
           "План считается проверяемым только в пределах явно записанных сроков и зависимостей; отсутствие этих данных — пробел планирования, а не доказанное отклонение."
         ].filter(Boolean).join("\\n");
       }).join("\\n\\n");
+      const goalSnapshotContext=projectNames.map(projectName=>{
+        const key=projectName.toLocaleLowerCase("ru");
+        const snapshots=savedGoalSnapshots.filter(item=>item.project.toLocaleLowerCase("ru")===key).slice(-2);
+        if(!snapshots.length) return "ИСТОРИЯ ЦЕЛИ "+projectName+": контрольные точки ещё не накоплены."; 
+        const latest=snapshots[snapshots.length-1];
+        const previous=snapshots.length>1?snapshots[0]:null;
+        const latestById=new Map(latest.tasks.map(task=>[task.id,task]));
+        const changes=[];
+        if(previous){
+          const previousById=new Map(previous.tasks.map(task=>[task.id,task]));
+          for(const task of latest.tasks){
+            const old=previousById.get(task.id);
+            if(!old) changes.push("Добавлена задача: "+task.title);
+            else {
+              if(old.status!==task.status) changes.push(task.title+": статус "+old.status+" → "+task.status);
+              if(old.progress!==task.progress) changes.push(task.title+": готовность "+old.progress+"% → "+task.progress+"%");
+              if(old.dueDate!==task.dueDate) changes.push(task.title+": срок "+(old.dueDate||"не задан")+" → "+(task.dueDate||"не задан"));
+            }
+          }
+          for(const task of previous.tasks) if(!latestById.has(task.id)) changes.push("Удалена задача: "+task.title);
+        }
+        return ["ИСТОРИЯ ЦЕЛИ "+projectName+":","Последняя контрольная точка: "+latest.capturedAt,previous?"Предыдущая: "+previous.capturedAt:"Предыдущей точки пока нет.",changes.length?"Изменения между последними точками:\n"+changes.slice(0,12).map(x=>"- "+x).join("\n"):"Между последними точками изменений нет."].join("\n");
+      }).join("\n\n");
       const messages=[
         {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
 
