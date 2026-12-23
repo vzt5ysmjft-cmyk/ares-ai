@@ -604,7 +604,7 @@ export default {
         ].filter(Boolean).join(" — ")).join("\\n");
       // Карточки строятся только по явно заданному имени проекта.
       // Факт связывается с проектом лишь при точном вхождении его имени.
-      const projectNames=[...new Set(savedTasks.map(task=>String(task.project||"").trim()).filter(Boolean))].slice(0,12);
+      const projectNames=[...new Set([...savedTasks.map(task=>String(task.project||"").trim()),...savedProjectEvents.map(item=>String(item.project||"").trim())].filter(Boolean))].slice(0,12);
       // Межпроектные связи выводим только из явных упоминаний названий, без догадки о причинности.
       const crossProjectLinks=[];
       const normalizedProjectNames=projectNames.map(name=>({name,key:name.toLocaleLowerCase("ru")}));
@@ -1166,7 +1166,11 @@ export default {
                 for(const [field,label] of [["status","статус"],["project","проект"],["dueDate","срок"],["priority","приоритет"],["nextStep","следующий шаг"],["blocker","блокер"],["progress","готовность"],["details","описание"],["dependsOn","зависимости"]]){
                   if(JSON.stringify(before[field]??null)!==JSON.stringify(task[field]??null)) changes.push(label+": "+String(before[field]??"не задано")+" → "+String(task[field]??"не задано"));
                 }
-                if(changes.length) await appendProjectEvent({eventType:before.status!==task.status?"task_status_or_details_updated":"task_updated",project:task.project||before.project,taskId:task.id,taskTitle:task.title,changes});
+                if(changes.length){
+                  const eventType=before.status!==task.status?"task_status_changed":"task_updated";
+                  if(before.project&&task.project&&before.project.toLocaleLowerCase("ru")!==task.project.toLocaleLowerCase("ru")) await appendProjectEvent({eventType:"task_moved_out",project:before.project,taskId:task.id,taskTitle:task.title,changes:["Задача перенесена в проект «"+task.project+"»."]});
+                  await appendProjectEvent({eventType,project:task.project||before.project,taskId:task.id,taskTitle:task.title,changes});
+                }
                 toolResult={updated:true,task};
               } else if(action==="delete"){
                 const id=String(args.task_id||"").trim();
