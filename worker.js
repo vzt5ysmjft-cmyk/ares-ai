@@ -380,6 +380,21 @@ export default {
           }
         },
         {
+          name: "task_manager",
+          description: "Ведёт постоянный список задач и проектов пользователя в памяти ARES. Используй, когда пользователь явно просит сохранить задачу/проект, показать дела, изменить статус или отметить завершение. Не создавай задачи из мимолётных фраз.",
+          parameters: {
+            type: "object",
+            properties: {
+              action: { type: "string", enum: ["create", "list", "update"] },
+              title: { type: "string", description: "Краткое название задачи или проекта" },
+              details: { type: "string", description: "Контекст, следующий шаг или важные детали" },
+              status: { type: "string", enum: ["active", "in_progress", "done", "cancelled"] },
+              task_id: { type: "string", description: "ID существующей задачи для обновления" }
+            },
+            required: ["action"]
+          }
+        },
+        {
           name: "calculate",
           description: "Точно вычисляет математическое выражение. Используй для арифметики, процентов и числовых расчётов.",
           parameters: {
@@ -647,6 +662,35 @@ export default {
                   console.error("ARES research archive error:",knowledgeError);
                 }
               }
+            } else if(name==="task_manager"){
+              if(!memoryEnabled) throw new Error("Включи переключатель памяти, чтобы ARES мог сохранять задачи.");
+              let tasks=await env.ARES_MEMORY.get(`tasks:${clientId}`,"json");
+              if(!Array.isArray(tasks)) tasks=[];
+              const action=String(args.action||"").trim();
+              const now=new Date().toISOString();
+              if(action==="create"){
+                const title=String(args.title||"").trim().slice(0,180);
+                if(!title) throw new Error("Укажи название задачи.");
+                const task={id:crypto.randomUUID(),title,details:String(args.details||"").trim().slice(0,1600),status:"active",createdAt:now,updatedAt:now};
+                tasks.push(task);
+                tasks=tasks.slice(-50);
+                await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                toolResult={created:true,task};
+              } else if(action==="list"){
+                toolResult={tasks:tasks.filter(t=>t&&typeof t.title==="string"),count:tasks.length};
+              } else if(action==="update"){
+                const id=String(args.task_id||"").trim();
+                const title=String(args.title||"").trim();
+                let index=id?tasks.findIndex(t=>t.id===id):-1;
+                if(index<0&&title) index=tasks.findIndex(t=>t.title.toLowerCase()===title.toLowerCase());
+                if(index<0) throw new Error("Не нашёл задачу. Сначала покажи список задач, чтобы выбрать точную.");
+                const task=tasks[index];
+                if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
+                if(typeof args.details==="string") task.details=args.details.trim().slice(0,1600);
+                task.updatedAt=now;
+                await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
+                toolResult={updated:true,task};
+              } else throw new Error("Неизвестное действие task_manager.");
             } else if(name==="calculate"){
               const expression=String(args.expression||"").trim().slice(0,200);
               if(!expression) throw new Error("Не задано выражение.");
