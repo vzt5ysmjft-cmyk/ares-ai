@@ -302,7 +302,7 @@ let aresAccessJwksCache=null;
 let aresAccessJwksFetchedAt=0;
 
 async function verifyCloudflareAccess(request,env){
-  const teamDomain=String(env.ARES_ACCESS_TEAM_DOMAIN||"").trim().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
+  const teamDomain=String(env.ARES_ACCESS_TEAM_DOMAIN||"").trim().replace(/^https?:\/\//,"").replace(/\/$/,"");
   const audience=String(env.ARES_ACCESS_AUD||"").trim();
   if(!teamDomain&&!audience) return {configured:false,identity:null};
   if(!teamDomain||!audience) throw new Error("Cloudflare Access is only partially configured");
