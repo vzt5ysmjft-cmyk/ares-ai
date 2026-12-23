@@ -358,7 +358,12 @@ export default {
         body={message:form.get("message")||"",clientId:form.get("clientId"),memoryEnabled:form.get("memoryEnabled")==="true",documentContext:form.get("documentContext")||""};
         const uploaded=form.get("file");
         if(uploaded&&typeof uploaded.arrayBuffer==="function"&&uploaded.size>0) file=uploaded;
-      } else {\n        const rawBody=await request.text();\n        if(new TextEncoder().encode(rawBody).length>maxRequestBytes) return json({error:"Запрос слишком большой."},413);\n        try { body=JSON.parse(rawBody); } catch(parseError) { return json({error:"Некорректный JSON запроса."},400); }\n      }\n      if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"Некорректный формат запроса."},400);
+      } else {
+        const rawBody=await request.text();
+        if(new TextEncoder().encode(rawBody).length>maxRequestBytes) return json({error:"Запрос слишком большой."},413);
+        try { body=JSON.parse(rawBody); } catch(parseError) { return json({error:"Некорректный JSON запроса."},400); }
+      }
+      if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"Некорректный формат запроса."},400);
       const memoryEnabled=body.memoryEnabled===true;
       const clientId=body.clientId;
       if(memoryEnabled&&(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId))) return json({error:"Некорректный ID памяти"},400);
