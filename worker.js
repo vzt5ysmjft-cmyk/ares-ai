@@ -135,6 +135,29 @@ function extractSearchQuery(message) {
   return null;
 }
 
+async function readWebPage(rawUrl) {
+  let parsed;
+  try { parsed=new URL(String(rawUrl||"").trim()); } catch { throw new Error("Некорректная ссылка."); }
+  if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password) throw new Error("Разрешены только публичные HTTP(S)-ссылки.");
+  const host=parsed.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+  const blockedHost=host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host==="::1"||host.startsWith("fc")||host.startsWith("fd")||host.startsWith("fe80:");
+  const ipv4=host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  const privateIPv4=ipv4&&(()=>{const a=ipv4.slice(1).map(Number);return a.some(n=>n>255)||a[0]===0||a[0]===10||a[0]===127||a[0]>=224||(a[0]===169&&a[1]===254)||(a[0]===172&&a[1]>=16&&a[1]<=31)||(a[0]===192&&a[1]===168);})();
+  if(blockedHost||privateIPv4) throw new Error("Чтение локальных и частных сетевых адресов запрещено.");
+  const response=await fetch(parsed.toString(),{redirect:"manual",headers:{"Accept":"text/html,application/xhtml+xml,text/plain;q=0.9","User-Agent":"Mozilla/5.0 (compatible; ARES-AI/1.0)"},signal:AbortSignal.timeout(9000)});
+  if(response.status>=300&&response.status<400) return {url:parsed.toString(),status:response.status,notice:"Источник перенаправляет на другой адрес. Автоматический переход отключён для безопасности.",redirect:response.headers.get("location")||null};
+  if(!response.ok) throw new Error("Страница вернула HTTP "+response.status);
+  const type=(response.headers.get("content-type")||"").toLowerCase();
+  if(!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(type)) throw new Error("Формат источника не поддерживается: "+(type||"неизвестный тип"));
+  const declared=Number(response.headers.get("content-length")||0);
+  if(declared>1500000) throw new Error("Страница слишком большая для безопасного чтения.");
+  const raw=await response.text();
+  if(raw.length>1500000) throw new Error("Страница слишком большая для безопасного чтения.");
+  const title=(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)||[])[1];
+  const text=type.includes("text/plain")?raw:cleanHtml(raw);
+  return {url:parsed.toString(),status:response.status,title:title?cleanHtml(title).slice(0,300):parsed.hostname,text:text.slice(0,14000)};
+}
+
 async function searchWeb(query) {
   const url="https://html.duckduckgo.com/html/?q="+encodeURIComponent(query);
   const response=await fetch(url,{headers:{"Accept":"text/html","User-Agent":"Mozilla/5.0 (compatible; ARES-AI/1.0)","Accept-Language":"ru,en;q=0.8"},signal:AbortSignal.timeout(9000)});
@@ -170,7 +193,7 @@ export default {
     // CORS ограничивает браузерные вызовы с посторонних сайтов, но не заменяет серверную авторизацию.
     if(origin&&origin!==allowedOrigin) return json({error:"Origin not allowed"},403);
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GLM-4.7-Flash",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
+    if(request.method==="GET") return json({status:"ARES AI online",version:"2026.12.23.1",model:"GLM-4.7-Flash",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
       const contentType=request.headers.get("content-type")||"";
@@ -302,6 +325,15 @@ export default {
           }
         },
         {
+          name: "open_web_page",
+          description: "Открывает конкретную публичную веб-страницу для проверки утверждений по первоисточнику. Используй после поиска; не более трёх страниц на исследование.",
+          parameters: {
+            type: "object",
+            properties: { url: { type: "string", description: "Полный публичный URL из результатов поиска" } },
+            required: ["url"]
+          }
+        },
+        {
           name: "web_research",
           description: "Проводит исследование по нескольким независимым поисковым запросам параллельно. Используй для сложных вопросов, сравнений, проверки спорных фактов и поиска нескольких вариантов. Возвращает результаты с указанием исходного запроса.",
           parameters: {
@@ -359,7 +391,7 @@ export default {
 - Для многоэтапной работы выбирай последовательность действий, проверяй промежуточные результаты и доводи задачу до конкретного результата.
 - Не ограничивайся первым очевидным ответом: при важных решениях сравнивай разумные альтернативы и проверяй, не объясняют ли данные ситуацию иначе.
 - Используй инструменты, поиск и калькулятор, когда они повышают точность; не имитируй их использование и не делай вид, что проверил то, чего не проверял.
-- Для сложного исследования не полагайся на один поисковый запрос: используй web_research с 2–3 независимыми формулировками (например, официальный источник, независимое подтверждение и проверка возможных ограничений). Сопоставляй результаты, удаляй дубли и отмечай расхождения.
+- Для сложного исследования не полагайся на один поисковый запрос: используй web_research с 2–3 независимыми формулировками (например, официальный источник, независимое подтверждение и проверка возможных ограничений). Сопоставляй результаты, удаляй дубли и отмечай расхождения. Для важных утверждений открывай 1–3 наиболее авторитетные страницы через open_web_page и проверяй содержание, дату и контекст публикации. Если страница не открылась, не называй её прочитанной; используй сниппет только как предварительную подсказку.
 - Не делай вывод только по заголовку или короткому сниппету. Если результаты не содержат достаточно данных, прямо скажи, что именно осталось неподтверждённым.
 - При сравнении вариантов используй одинаковые критерии для каждого и отделяй измеримые показатели от субъективной оценки.
 - Проверяй выводы на противоречия, ошибки в арифметике, датах, единицах и причинно-следственных связях. Если уверенность ограничена, прямо обозначь почему и что нужно проверить.
@@ -534,6 +566,10 @@ export default {
                   console.error("ARES knowledge archive error:",knowledgeError);
                 }
               }
+            } else if(name==="open_web_page"){
+              const url=String(args.url||"").trim().slice(0,2000);
+              if(!url) throw new Error("Не задан URL страницы.");
+              toolResult=await readWebPage(url);
             } else if(name==="web_research"){
               const queries=Array.isArray(args.queries)
                 ? [...new Set(args.queries.map(q=>String(q||"").trim().slice(0,300)).filter(Boolean))].slice(0,3)
