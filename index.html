@@ -261,6 +261,53 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  footer{padding-top:20px}
 }
 
+
+/* Mobile: фиксируем экран приложения, прокручивается только область сообщений */
+@media(max-width:600px){
+ html,body{
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden!important;
+  overscroll-behavior:none;
+ }
+ body{position:fixed;inset:0}
+ .app{
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  min-height:0!important;
+  max-height:100dvh;
+  overflow:hidden;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+ }
+ .hero{flex:0 0 auto;min-height:0;overflow:visible}
+ .orb-area{
+  width:min(100%,520px);
+  height:clamp(230px,36dvh,390px);
+  min-height:0!important;
+  max-height:390px;
+  margin:0 auto;
+ }
+ .tagline{flex:0 0 auto}
+ .state{flex:0 0 auto;margin-top:8px;margin-bottom:8px;min-height:48px}
+ .chat{
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:auto;
+  margin-bottom:8px!important;
+ }
+ .panel{flex:0 0 auto;max-height:none}
+ footer{flex:0 0 auto;padding-top:8px;padding-bottom:4px}
+}
+
 </style>
 </head>
 <body>
