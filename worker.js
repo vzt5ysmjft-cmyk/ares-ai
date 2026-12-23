@@ -161,7 +161,7 @@ export default {
   async scheduled(controller,env,ctx) {
     ctx.waitUntil(refreshGlobalKnowledge(env));
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
     const origin=request.headers.get("Origin");
     const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
@@ -211,16 +211,19 @@ export default {
         : suppliedContext;
       if(!message&&!file) return json({error:"Напиши вопрос или прикрепи файл."},400);
       let history=[],facts=[],conversationSummary="",knowledge=[];
-      const globalKnowledge=await env.ARES_MEMORY.get("knowledge:global","json");
-      if(memoryEnabled){
-        const saved=await env.ARES_MEMORY.get(`chat:${clientId}`,"json");
-        if(Array.isArray(saved)) history=saved.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string");
-        const savedFacts=await env.ARES_MEMORY.get(`facts:${clientId}`,"json");
-        if(Array.isArray(savedFacts)) facts=savedFacts.filter(x=>typeof x==="string").slice(0,100);
-        conversationSummary=await env.ARES_MEMORY.get(`summary:${clientId}`)||"";
-        const savedKnowledge=await env.ARES_MEMORY.get(`knowledge:${clientId}`,"json");
-        if(Array.isArray(savedKnowledge)) knowledge=savedKnowledge.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
-      }
+      // Независимые чтения KV выполняются одновременно, а не последовательно.
+      const [globalKnowledgeValue,savedHistory,savedFactsValue,savedSummary,savedKnowledgeValue]=await Promise.all([
+        env.ARES_MEMORY.get("knowledge:global","json"),
+        memoryEnabled?env.ARES_MEMORY.get(`chat:${clientId}`,"json"):Promise.resolve(null),
+        memoryEnabled?env.ARES_MEMORY.get(`facts:${clientId}`,"json"):Promise.resolve(null),
+        memoryEnabled?env.ARES_MEMORY.get(`summary:${clientId}`):Promise.resolve(""),
+        memoryEnabled?env.ARES_MEMORY.get(`knowledge:${clientId}`,"json"):Promise.resolve(null)
+      ]);
+      const globalKnowledge=globalKnowledgeValue;
+      if(Array.isArray(savedHistory)) history=savedHistory.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string");
+      if(Array.isArray(savedFactsValue)) facts=savedFactsValue.filter(x=>typeof x==="string").slice(0,100);
+      conversationSummary=savedSummary||"";
+      if(Array.isArray(savedKnowledgeValue)) knowledge=savedKnowledgeValue.filter(x=>x&&typeof x.url==="string"&&typeof x.title==="string").slice(-100);
       const rememberMatch=message.match(/^\s*(?:\/remember|запомни\s*[:—-]?)\s*(.+)$/i);
       if(rememberMatch){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
@@ -308,9 +311,8 @@ export default {
           }
         }
       ];
-      // В архиве храним до 2000 сообщений без автоматического срока удаления.
-      // В контекст модели передаём последние 30 сообщений, чтобы не переполнять окно контекста.
-      const recentHistory=history.slice(-40);
+      // Сокращаем лишний контекст для более быстрой обработки; резюме сохраняет старые важные детали.
+      const recentHistory=history.slice(-24);
       const relevantKnowledge=selectRelevantKnowledge(message+" "+context,[...(Array.isArray(globalKnowledge)?globalKnowledge:[]),...knowledge]);
       const messages=[
         {role:"system",content:`Ты ARES AI — универсальный персональный интеллектуальный помощник пользователя. Твоя задача — помогать человеку думать яснее, принимать обоснованные решения и доводить задачи до результата.
@@ -419,15 +421,18 @@ export default {
       ];
       let result;
       let reply="";
+      // Короткие повседневные реплики идут без затратного режима глубокого рассуждения.
+      // Для сложных задач и многошаговых запросов сохраняем thinking.
+      const needsDeepReasoning=message.length>320||/(проанализируй|подробно|сравни|рассчитай|спланируй|исследуй|поэтапно|почему|докажи|стратеги|юридическ|финансов|договор|несколько задач|сложн)/i.test(message);
       for(let turn=0;turn<4;turn++){
         result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
           messages,
           tools,
           tool_choice:"auto",
-          max_completion_tokens:2048,
+          max_completion_tokens:needsDeepReasoning?2048:1200,
           temperature:0.45,
           reasoning_effort:"medium",
-          chat_template_kwargs:{enable_thinking:true}
+          chat_template_kwargs:{enable_thinking:needsDeepReasoning}
         });
         const choice=result?.choices?.[0]||{};
         const assistantMessage=choice.message||{};
@@ -541,8 +546,10 @@ export default {
         const untrimmedHistory=[...history,{role:"user",content:message||`Изучен файл: ${documentName}`},{role:"assistant",content:reply}];
         const removedMessages=Math.max(0,untrimmedHistory.length-2000);
         const updatedHistory=untrimmedHistory.slice(-2000);
-        // Полная история остаётся в KV; модель получает свежие сообщения и резюме старой части.
+        // Историю чата сохраняем до ответа, чтобы следующий запрос сразу видел предыдущий.
         await env.ARES_MEMORY.put(`chat:${clientId}`,JSON.stringify(updatedHistory),{expirationTtl:31536000});
+        // Извлечение фактов и обновление резюме не задерживают ответ пользователю.
+        ctx.waitUntil((async()=>{
         // Обновляем факты с учётом уже сохранённой памяти: удаляем только явно устаревшие/исправленные сведения.
         // Короткие, но значимые факты (например, «Я в Москве») тоже передаём на проверку.
         if(message.trim().length>=5){
@@ -618,6 +625,7 @@ export default {
         }catch(summaryError){
           console.error("ARES memory summary error:",summaryError);
         }
+        })().catch(error=>console.error("ARES background memory update error:",error)));
       }
       return json({reply,...(file?{documentContext,documentName}:{})});
     } catch(error) {
