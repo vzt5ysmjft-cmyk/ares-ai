@@ -226,10 +226,15 @@ export default {
       let memoryStorage="unavailable";
       try{
         const probeKey="health:ares-memory";
-        const probeValue=String(Date.now());
-        await env.ARES_MEMORY.put(probeKey,probeValue,{expirationTtl:60});
-        const verified=await env.ARES_MEMORY.get(probeKey);
-        memoryStorage=verified===probeValue?"online":"write_read_mismatch";
+        const existingProbe=await env.ARES_MEMORY.get(probeKey);
+        if(existingProbe){
+          memoryStorage="online";
+        }else{
+          const probeValue=String(Date.now());
+          await env.ARES_MEMORY.put(probeKey,probeValue,{expirationTtl:3600});
+          const verified=await env.ARES_MEMORY.get(probeKey);
+          memoryStorage=verified===probeValue?"online":"write_read_mismatch";
+        }
       }catch(memoryError){
         console.error("ARES KV health check failed:",memoryError);
         memoryStorage="error";
