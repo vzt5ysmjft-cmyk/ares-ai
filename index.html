@@ -1411,6 +1411,80 @@ body.speaking .orb-area:after{border-color:#c3a5ffaa;box-shadow:0 0 38px #9b75ff
   .orb-area .ring:before,.orb-area .ring:after{animation:none!important}
 }
 
+
+/* ARES_LIVING_ENTITY_V3 — ядро как самостоятельная живая энергетическая форма */
+.orb-area{
+  perspective:900px;
+}
+.orb-area .ring{
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 0 7px #36dfff88);
+}
+.orb{
+  border-radius:46% 54% 51% 49% / 49% 43% 57% 51%;
+  background:
+    radial-gradient(ellipse at 34% 27%,#f4ffff 0 1.5%,#a9ffff 3%,transparent 13%),
+    radial-gradient(ellipse at 65% 72%,#b86dff66 0 3%,transparent 25%),
+    radial-gradient(ellipse at 38% 40%,#5affff 0 5%,#147eea 25%,#09245d 51%,#020817 75%);
+  box-shadow:0 0 20px #8affff,0 0 48px #22cfff,0 0 105px #315dff99,0 0 155px #7c42ff44,inset -17px -20px 34px #010613,inset 8px 7px 25px #a4ffff55;
+  animation:aresQuantumPulse 5.5s ease-in-out infinite,aresEntityBreath 8s ease-in-out infinite,aresQuantumTurn 36s linear infinite;
+}
+.orb:before{
+  inset:-11%;
+  border-width:1px;
+  border-radius:39% 61% 56% 44% / 57% 42% 58% 43%;
+  background:conic-gradient(from 25deg,transparent 0 8%,#c9ffff 12%,#37dfff66 18%,transparent 27% 39%,#b18aff 45%,transparent 54% 70%,#57faff 77%,transparent 88%);
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  filter:drop-shadow(0 0 12px #63f4ff);
+  animation:aresEntityMembrane 11s ease-in-out infinite alternate,aresPetalOrbit 19s linear infinite;
+}
+.orb:after{
+  inset:5%;
+  border:0;
+  border-radius:inherit;
+  background:
+    radial-gradient(ellipse at 27% 33%,#efffffaa 0 1%,transparent 17%),
+    radial-gradient(ellipse at 72% 61%,#d18bff77 0 2%,transparent 22%),
+    conic-gradient(from 40deg,transparent,#5ffaff55,transparent 38%,#a16aff66,transparent 75%,#5ffaff44);
+  box-shadow:inset 0 0 25px #65f8ff88,inset 0 0 48px #5b7dff55,0 0 22px #55eaff77;
+  mix-blend-mode:screen;
+  animation:aresEntitySurface 7s ease-in-out infinite alternate;
+}
+.orb-light{
+  width:13px;height:13px;
+  box-shadow:0 0 13px 6px #baffff,0 0 34px 15px #25cfff,0 0 65px 20px #6c64ff88;
+}
+.orb-label{
+  pointer-events:none;
+  text-shadow:0 0 10px #fff,0 0 25px #55efff,0 0 52px #8b67ff;
+  animation:aresEntityLabel 4.5s ease-in-out infinite;
+}
+body.thinking .orb,body.listening .orb,body.speaking .orb{
+  filter:brightness(1.55) saturate(1.55);
+}
+body.thinking .orb:before{filter:drop-shadow(0 0 18px #75faff);animation-duration:3.5s,7s}
+body.listening .orb:after{filter:hue-rotate(35deg) brightness(1.3)}
+body.speaking .orb:after{filter:hue-rotate(65deg) brightness(1.45)}
+@keyframes aresEntityBreath{
+  0%,100%{border-radius:46% 54% 51% 49% / 49% 43% 57% 51%;transform:scale(.97) rotate(-3deg)}
+  33%{border-radius:55% 45% 43% 57% / 42% 57% 43% 58%;transform:scale(1.035) rotate(2deg)}
+  68%{border-radius:42% 58% 58% 42% / 56% 44% 56% 44%;transform:scale(1.01) rotate(-1deg)}
+}
+@keyframes aresEntityMembrane{
+  0%{border-radius:39% 61% 56% 44% / 57% 42% 58% 43%;transform:rotate(-18deg) scale(.96)}
+  100%{border-radius:61% 39% 43% 57% / 42% 59% 41% 58%;transform:rotate(22deg) scale(1.1)}
+}
+@keyframes aresEntitySurface{
+  0%{transform:rotate(-22deg) scale(.91);opacity:.55}
+  100%{transform:rotate(28deg) scale(1.08);opacity:1}
+}
+@keyframes aresEntityLabel{0%,100%{opacity:.9;filter:brightness(1)}50%{opacity:1;filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){
+ .orb,.orb:before,.orb:after,.orb-label{animation:none!important}
+}
+
 </style>
 </head>
 <body>
