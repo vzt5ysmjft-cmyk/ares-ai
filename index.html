@@ -2587,7 +2587,7 @@ function restoreChat() {
     });
   } catch(e) { console.warn("Не удалось восстановить историю ARES",e); }
 }
-restoreChat();
+identityReady.then(()=>restoreChat()).catch(error=>console.warn("ARES identity restore:",error));
 
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
 async function speak(t) {
