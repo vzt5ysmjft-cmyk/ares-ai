@@ -528,7 +528,8 @@ export default {
         const waiting=open.filter(task=>(Array.isArray(task.dependsOn)?task.dependsOn:[]).some(id=>!taskById.has(id)||taskById.get(id).status!=="done"));
         const finished=projectTasks.filter(task=>task.status==="done");
         const orderDefined=open.some(task=>Array.isArray(task.dependsOn)&&task.dependsOn.length>0);
-        const sortTasks=(items)=>items.sort((a,b)=>(priorityRank[a.priority]??1)-(priorityRank[b.priority]??1)||String(a.dueDate||"9999-12-31").localeCompare(String(b.dueDate||"9999-12-31")));
+        const executionPriorityRank={high:0,normal:1,low:2};
+        const sortTasks=(items)=>items.sort((a,b)=>(executionPriorityRank[a.priority]??1)-(executionPriorityRank[b.priority]??1)||String(a.dueDate||"9999-12-31").localeCompare(String(b.dueDate||"9999-12-31")));
         return [
           "ПЛАН ИСПОЛНЕНИЯ ПРОЕКТА: "+projectName,
           "Готовы к старту (все указанные предшественники завершены): "+ready.length,
