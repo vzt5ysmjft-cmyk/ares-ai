@@ -2658,6 +2658,73 @@ async function restoreCloudChat(){
     console.warn("ARES cloud chat restore failed:",error);
   }
 }
+
+async function sendRecoveryRequest(action,recoveryKey){
+  await identityReady;
+  const response=await fetch(API_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message:"/profile-recovery",clientId,memoryEnabled:true,recoveryAction:action,recoveryKey})
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||"Не удалось выполнить операцию восстановления");
+  return data;
+}
+function makeRecoveryKey(){
+  const bytes=new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
+}
+createRecoveryKeyButton.addEventListener("click",async()=>{
+  if(!memory.checked){addMessage("Сначала включи память ARES.","bot");return;}
+  createRecoveryKeyButton.disabled=true;
+  try{
+    const recoveryKey=makeRecoveryKey();
+    await sendRecoveryRequest("create",recoveryKey);
+    window.prompt("Ключ восстановления ARES создан. Скопируй его и сохрани в надёжном месте. Он показывается только сейчас:",recoveryKey);
+    addMessage("Ключ восстановления создан. Без него восстановить профиль после полной очистки данных браузера будет невозможно. Не передавай ключ другим людям.","bot");
+  }catch(error){
+    addMessage("Не удалось создать ключ восстановления: "+error.message,"bot");
+  }finally{createRecoveryKeyButton.disabled=false;}
+});
+restoreProfileButton.addEventListener("click",async()=>{
+  if(!memory.checked){memory.checked=true;memory.dispatchEvent(new Event("change"));}
+  const recoveryKey=window.prompt("Вставь 64-значный ключ восстановления ARES:");
+  if(!recoveryKey)return;
+  restoreProfileButton.disabled=true;
+  try{
+    const data=await sendRecoveryRequest("restore",recoveryKey.trim());
+    if(!data.recovered||typeof data.clientId!=="string")throw new Error("Сервер не подтвердил восстановление профиля.");
+    clientId=data.clientId;
+    localChatKey="ares_chat_ui_v1:"+clientId;
+    try{localStorage.setItem(key,clientId);}catch(e){}
+    try{
+      const request=indexedDB.open("ares_identity_v1",1);
+      const db=await new Promise((resolve,reject)=>{
+        request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("profile"))request.result.createObjectStore("profile");};
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>reject(request.error);
+      });
+      await new Promise((resolve,reject)=>{
+        const write=db.transaction("profile","readwrite").objectStore("profile").put(clientId,"clientId");
+        write.onsuccess=()=>resolve();
+        write.onerror=()=>reject(write.error);
+      });
+      db.close();
+    }catch(storageError){console.warn("ARES profile identity could not be cached locally:",storageError);}
+    const items=(Array.isArray(data.history)?data.history:[])
+      .filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string"&&item.content.trim())
+      .map(item=>({role:item.role==="assistant"?"bot":"user",text:item.content.slice(0,6000)}));
+    chat.innerHTML="";
+    items.forEach(item=>addMessage(item.text,item.role));
+    if(!items.length)addMessage("Профиль найден. Сохранённой истории пока нет.","bot");
+    persistChat();
+    addMessage("Профиль восстановлен. Теперь этот браузер снова связан с твоей облачной историей ARES.","bot");
+  }catch(error){
+    addMessage("Не удалось восстановить профиль: "+error.message,"bot");
+  }finally{restoreProfileButton.disabled=false;}
+});
+
 identityReady.then(async()=>{restoreChat();await restoreCloudChat();}).catch(error=>console.warn("ARES identity restore:",error));
 
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
