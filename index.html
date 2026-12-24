@@ -2618,7 +2618,39 @@ function restoreChat() {
     });
   } catch(e) { console.warn("Не удалось восстановить историю ARES",e); }
 }
-identityReady.then(()=>restoreChat()).catch(error=>console.warn("ARES identity restore:",error));
+async function restoreCloudChat(){
+  if(!memory.checked) return;
+  try{
+    await identityReady;
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:"/restorechat",clientId,memoryEnabled:true})
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Не удалось восстановить облачную историю");
+    if(!data.restored||!Array.isArray(data.history)||!data.history.length) return;
+    const cloudItems=data.history
+      .filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string"&&item.content.trim())
+      .map(item=>({role:item.role==="assistant"?"bot":"user",text:item.content.slice(0,6000)}));
+    if(!cloudItems.length) return;
+    // Облачная история — источник истины для завершённых обменов.
+    // Локальные сообщения сохраняем только если облако ещё не содержит их.
+    const localItems=(()=>{try{const value=JSON.parse(localStorage.getItem(localChatKey)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}})();
+    const cloudKeys=new Set(cloudItems.map(item=>item.role+"\n"+item.text));
+    const localExtras=localItems
+      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&!cloudKeys.has(item.role+"\n"+item.text))
+      .filter(item=>/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))
+      .slice(-10);
+    chat.innerHTML="";
+    [...cloudItems,...localExtras].slice(-200).forEach(item=>addMessage(item.text,item.role));
+    persistChat();
+    console.info("ARES: облачная история восстановлена",data.totalMessages||cloudItems.length);
+  }catch(error){
+    console.warn("ARES cloud chat restore failed:",error);
+  }
+}
+identityReady.then(async()=>{restoreChat();await restoreCloudChat();}).catch(error=>console.warn("ARES identity restore:",error));
 
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
 async function speak(t) {
