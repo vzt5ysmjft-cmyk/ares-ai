@@ -2310,8 +2310,8 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
   <button class="mic" id="mic" type="button" aria-label="Начать голосовое общение" title="Голосовое общение"><svg class="mic-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="11" y="3.5" width="10" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 15.5v1a8.5 8.5 0 0 0 17 0v-1M16 25v4M11.5 29h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 12v7M28 12v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".72"/></svg></button>
  </div>
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
- <div class="filehint" id="memoryHint">Автопамять сохраняет переписку и факты в этом браузере и облачном хранилище. Между устройствами пока не синхронизируется.</div>
- <div class="filehint" id="privacyHint">Не сохраняй здесь пароли, банковские данные и другую конфиденциальную информацию: личная авторизация и защита профиля ещё не подключены.</div>
+ <div class="filehint" id="memoryHint">История хранится в облаке ARES. Создай ключ восстановления, чтобы вернуть профиль и переписку после очистки данных браузера или на другом устройстве.</div>
+ <div class="filehint" id="privacyHint">Ключ восстановления — секрет для доступа ко всей истории профиля. Храни его в надёжном месте и никому не передавай.</div>
  <div class="options">
   <label class="option">
    <span>◈</span>Память ARES
@@ -2323,6 +2323,12 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
   </label>
   <button class="option" id="newChat" type="button">
    <span>⟳</span>Новый чат
+  </button>
+  <button class="option" id="createRecoveryKey" type="button">
+   <span>◇</span>Создать ключ
+  </button>
+  <button class="option" id="restoreProfile" type="button">
+   <span>↥</span>Восстановить профиль
   </button>
  </div>
 </section>
@@ -2391,6 +2397,8 @@ const memoryStatus = document.getElementById("memoryStatus");
 const fileBtn=document.getElementById("fileBtn");
 const fileInput=document.getElementById("fileInput");
 const fileHint=document.getElementById("fileHint");
+const createRecoveryKeyButton=document.getElementById("createRecoveryKey");
+const restoreProfileButton=document.getElementById("restoreProfile");
 let activeDocumentContext="";
 let activeDocumentName="";
 try{activeDocumentContext=sessionStorage.getItem("ares_document_context")||"";}catch(e){}
