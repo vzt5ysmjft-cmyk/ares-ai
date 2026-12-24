@@ -581,6 +581,19 @@ export default {
         await env.ARES_MEMORY.put(`fact_records:${clientId}`,JSON.stringify(factRecords),{expirationTtl:31536000});
         return json({reply:"Удалил из памяти: "+removed});
       }
+      if(/^\s*\/restorechat\s*$/i.test(message)){
+        if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы восстановить облачную историю."},400);
+        const restoredHistory=history.slice(-200).map(item=>({
+          role:item.role,
+          content:String(item.content||"").slice(0,6000)
+        }));
+        return json({
+          restored:true,
+          history:restoredHistory,
+          summary:conversationSummary||"",
+          totalMessages:history.length
+        });
+      }
       if(/^\s*(?:\/newchat|новый чат|начни новый чат)\s*$/i.test(message)){
         if(memoryEnabled){
           await env.ARES_MEMORY.delete(`chat:${clientId}`);
