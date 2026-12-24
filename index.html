@@ -2679,10 +2679,12 @@ createRecoveryKeyButton.addEventListener("click",async()=>{
   if(!memory.checked){addMessage("Сначала включи память ARES.","bot");return;}
   createRecoveryKeyButton.disabled=true;
   try{
-    const recoveryKey=makeRecoveryKey();
-    await sendRecoveryRequest("create",recoveryKey);
-    window.prompt("Ключ восстановления ARES создан. Скопируй его и сохрани в надёжном месте. Он показывается только сейчас:",recoveryKey);
-    addMessage("Ключ восстановления создан. Без него восстановить профиль после полной очистки данных браузера будет невозможно. Не передавай ключ другим людям.","bot");
+    const proposedKey=makeRecoveryKey();
+    const recoveryKey=window.prompt("Скопируй ключ восстановления ARES и сохрани его в надёжном месте. После нажатия OK ключ будет зарегистрирован:",proposedKey);
+    if(recoveryKey===null)return;
+    if(!/^[a-f0-9]{64}$/i.test(recoveryKey.trim()))throw new Error("Ключ должен содержать 64 шестнадцатеричных символа без пробелов.");
+    await sendRecoveryRequest("create",recoveryKey.trim());
+    addMessage("Ключ восстановления зарегистрирован. Он не хранится в браузере и показывался только в окне создания. Без него восстановить профиль после полной очистки данных невозможно. Не передавай ключ другим людям.","bot");
   }catch(error){
     addMessage("Не удалось создать ключ восстановления: "+error.message,"bot");
   }finally{createRecoveryKeyButton.disabled=false;}
