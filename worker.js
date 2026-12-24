@@ -1158,7 +1158,39 @@ export default {
               toolResult=research.map((item,index)=>item.status==="fulfilled"
                 ? item.value
                 : {query:queries[index],error:item.reason?.message||"Поиск не удался"});
-              // Архивируем только фактически найденные ссылки и короткие выдержки.
+              // Не ограничиваем исследование сниппетами: открываем до трёх уникальных
+              // публичных источников и прикрепляем прочитанный текст к найденной записи.
+              const uniqueSources=[];
+              const seenResearchUrls=new Set();
+              for(const batch of toolResult){
+                if(!Array.isArray(batch.results)) continue;
+                for(const source of batch.results){
+                  const url=String(source.url||"").trim();
+                  if(!/^https?:\/\//i.test(url)||seenResearchUrls.has(url)) continue;
+                  seenResearchUrls.add(url);
+                  uniqueSources.push(source);
+                }
+              }
+              const selectedSources=uniqueSources.slice(0,3);
+              const opened=await Promise.allSettled(selectedSources.map(source=>readWebPage(source.url)));
+              const openedByUrl=new Map();
+              for(let i=0;i<opened.length;i++){
+                const source=selectedSources[i];
+                if(opened[i].status==="fulfilled"){
+                  const page=opened[i].value;
+                  openedByUrl.set(source.url,{status:"opened",url:page.url,title:page.title,text:page.text.slice(0,6500)});
+                }else{
+                  openedByUrl.set(source.url,{status:"unavailable",url:source.url,error:opened[i].reason?.message||"Не удалось открыть источник"});
+                }
+              }
+              for(const batch of toolResult){
+                if(!Array.isArray(batch.results)) continue;
+                batch.results=batch.results.map(source=>({
+                  ...source,
+                  page:openedByUrl.get(String(source.url||""))||{status:"not_selected",notice:"Источник найден в поиске, но не открывался"}
+                }));
+              }
+              // Архив сохраняет происхождение и реальный статус проверки каждой ссылки.
               if(memoryEnabled){
                 try{
                   const now=new Date().toISOString();
@@ -1169,7 +1201,8 @@ export default {
                       const title=String(source.title||"").slice(0,300);
                       if(!(url.startsWith("https://")||url.startsWith("http://"))||!title) continue;
                       const existing=knowledge.findIndex(x=>x.url===url);
-                      const entry={query:batch.query,title,url,snippet:String(source.snippet||"").slice(0,700),savedAt:now,sourceType:"search_result",verification:"unverified_snippet",reliability:"unassessed"};
+                      const pageOpened=source.page?.status==="opened";
+                      const entry={query:batch.query,title,url,snippet:String(source.snippet||"").slice(0,700),savedAt:now,sourceType:"search_result",verification:pageOpened?"page_opened":"unverified_snippet",reliability:"unassessed"};
                       if(existing>=0) knowledge.splice(existing,1);
                       knowledge.push(entry);
                     }
