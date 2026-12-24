@@ -404,8 +404,25 @@ export default {
         const uploaded=form.get("file");
         if(uploaded&&typeof uploaded.arrayBuffer==="function"&&uploaded.size>0) file=uploaded;
       } else {
-        const rawBody=await request.text();
-        if(new TextEncoder().encode(rawBody).length>maxRequestBytes) return json({error:"Запрос слишком большой."},413);
+        // Read JSON bodies incrementally: Content-Length may be absent or untrusted.
+        const reader=request.body?.getReader();
+        if(!reader) return json({error:"Пустое тело запроса."},400);
+        const chunks=[];
+        let totalBytes=0;
+        while(true){
+          const {done,value}=await reader.read();
+          if(done) break;
+          totalBytes+=value.byteLength;
+          if(totalBytes>maxRequestBytes){
+            await reader.cancel();
+            return json({error:"Запрос слишком большой."},413);
+          }
+          chunks.push(value);
+        }
+        const bodyBytes=new Uint8Array(totalBytes);
+        let offset=0;
+        for(const chunk of chunks){bodyBytes.set(chunk,offset);offset+=chunk.byteLength;}
+        const rawBody=new TextDecoder().decode(bodyBytes);
         try { body=JSON.parse(rawBody); } catch(parseError) { return json({error:"Некорректный JSON запроса."},400); }
       }
       if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"Некорректный формат запроса."},400);
