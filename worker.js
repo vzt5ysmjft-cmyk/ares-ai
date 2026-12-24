@@ -1171,7 +1171,26 @@ export default {
                   uniqueSources.push(source);
                 }
               }
-              const selectedSources=uniqueSources.slice(0,3);
+              // Сначала выбираем по одному результату с разных хостов:
+              // это снижает риск принять несколько страниц одного издателя за независимые подтверждения.
+              const selectedSources=[];
+              const selectedHosts=new Set();
+              for(const source of uniqueSources){
+                let host="";
+                try{host=new URL(source.url).hostname.toLowerCase().replace(/^www\\./,"");}catch{continue;}
+                if(!host||selectedHosts.has(host)) continue;
+                selectedHosts.add(host);
+                selectedSources.push(source);
+                if(selectedSources.length===3) break;
+              }
+              // Если независимых хостов меньше трёх, заполняем лимит оставшимися уникальными ссылками.
+              if(selectedSources.length<3){
+                for(const source of uniqueSources){
+                  if(selectedSources.length===3) break;
+                  if(selectedSources.some(item=>item.url===source.url)) continue;
+                  selectedSources.push(source);
+                }
+              }
               const opened=await Promise.allSettled(selectedSources.map(source=>readWebPage(source.url)));
               const openedByUrl=new Map();
               for(let i=0;i<opened.length;i++){
