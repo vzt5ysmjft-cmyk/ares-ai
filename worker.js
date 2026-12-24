@@ -433,6 +433,33 @@ export default {
         clientId="access_"+[...new Uint8Array(ownerDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,40);
       }
       if(memoryEnabled&&(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId))) return json({error:"Некорректный ID памяти"},400);
+      const recoveryAction=String(body.recoveryAction||"");
+      if(recoveryAction==="create"||recoveryAction==="restore"){
+        if(!memoryEnabled) return json({error:"Включи память ARES для управления ключом восстановления."},400);
+        const recoveryKey=String(body.recoveryKey||"").trim().toLowerCase();
+        if(!/^[a-f0-9]{64}$/.test(recoveryKey)) return json({error:"Ключ восстановления имеет неверный формат."},400);
+        const recoveryDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(recoveryKey));
+        const recoveryHash=[...new Uint8Array(recoveryDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+        if(recoveryAction==="create"){
+          if(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId)) return json({error:"Не удалось определить текущий профиль ARES."},400);
+          const existingRecovery=await env.ARES_MEMORY.get("profile-recovery:"+recoveryHash);
+          if(existingRecovery) return json({error:"Ключ уже зарегистрирован. Создай новый ключ."},409);
+          await env.ARES_MEMORY.put("profile-recovery:"+recoveryHash,clientId);
+          await env.ARES_MEMORY.put("profile-recovery-active:"+clientId,recoveryHash);
+          return json({recoveryCreated:true});
+        }
+        const recoveredClientId=await env.ARES_MEMORY.get("profile-recovery:"+recoveryHash);
+        if(!recoveredClientId) return json({error:"Ключ не найден или уже заменён. Проверь его и попробуй снова."},404);
+        const activeRecovery=await env.ARES_MEMORY.get("profile-recovery-active:"+recoveredClientId);
+        if(activeRecovery!==recoveryHash) return json({error:"Этот ключ больше не действует. Используй последний созданный ключ."},410);
+        if(accessIdentity&&clientId!==recoveredClientId) return json({error:"Этот ключ не соответствует текущей учётной записи Cloudflare Access."},403);
+        const [recoveredHistory,recoveredSummary]=await Promise.all([
+          env.ARES_MEMORY.get("chat:"+recoveredClientId,"json"),
+          env.ARES_MEMORY.get("summary:"+recoveredClientId)
+        ]);
+        const safeHistory=Array.isArray(recoveredHistory)?recoveredHistory.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string").slice(-200).map(item=>({role:item.role,content:item.content.slice(0,6000)})):[];
+        return json({recovered:true,clientId:recoveredClientId,history:safeHistory,summary:recoveredSummary||"",totalMessages:Array.isArray(recoveredHistory)?recoveredHistory.length:0});
+      }
       if(file&&file.size>10*1024*1024) return json({error:"Файл слишком большой. Максимальный размер — 10 МБ."},413);
       let documentContext="",documentName="";
       if(file){
