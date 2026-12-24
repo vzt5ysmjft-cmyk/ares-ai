@@ -1130,24 +1130,6 @@ export default {
               if(memoryEnabled&&Array.isArray(toolResult)){
                 try{
                   const now=new Date().toISOString();
-              const normalizeDependencies=(raw,currentId=null)=>{
-                if(raw===undefined) return null;
-                if(!Array.isArray(raw)) throw new Error("Зависимости должны быть списком ID задач.");
-                const ids=[...new Set(raw.map(value=>String(value||"").trim()).filter(Boolean))].slice(0,10);
-                if(currentId&&ids.includes(currentId)) throw new Error("Задача не может зависеть от самой себя.");
-                for(const id of ids) if(!tasks.some(item=>item.id===id)) throw new Error("Не найдена задача-предшественник с ID "+id+". Обнови список задач и проверь связь.");
-                if(currentId){
-                  const reachesCurrent=(id,visited=new Set())=>{
-                    if(id===currentId) return true;
-                    if(visited.has(id)) return false;
-                    visited.add(id);
-                    const item=tasks.find(entry=>entry.id===id);
-                    return Array.isArray(item?.dependsOn)&&item.dependsOn.some(parentId=>reachesCurrent(parentId,visited));
-                  };
-                  if(ids.some(id=>reachesCurrent(id))) throw new Error("Эта связь создаст циклическую зависимость. Проверь порядок задач.");
-                }
-                return ids;
-              };
                   for(const source of toolResult.slice(0,5)){
                     const url=String(source.url||"").slice(0,1000);
                     const title=String(source.title||"").slice(0,300);
@@ -1202,6 +1184,24 @@ export default {
               if(!memoryEnabled) throw new Error("Включи переключатель памяти, чтобы ARES мог сохранять задачи.");
               let tasks=await env.ARES_MEMORY.get(`tasks:${clientId}`,"json");
               if(!Array.isArray(tasks)) tasks=[];
+              const normalizeDependencies=(raw,currentId=null)=>{
+                if(raw===undefined) return null;
+                if(!Array.isArray(raw)) throw new Error("Зависимости должны быть списком ID задач.");
+                const ids=[...new Set(raw.map(value=>String(value||"").trim()).filter(Boolean))].slice(0,10);
+                if(currentId&&ids.includes(currentId)) throw new Error("Задача не может зависеть от самой себя.");
+                for(const id of ids) if(!tasks.some(item=>item.id===id)) throw new Error("Не найдена задача-предшественник с ID "+id+". Обнови список задач и проверь связь.");
+                if(currentId){
+                  const reachesCurrent=(id,visited=new Set())=>{
+                    if(id===currentId) return true;
+                    if(visited.has(id)) return false;
+                    visited.add(id);
+                    const item=tasks.find(entry=>entry.id===id);
+                    return Array.isArray(item?.dependsOn)&&item.dependsOn.some(parentId=>reachesCurrent(parentId,visited));
+                  };
+                  if(ids.some(id=>reachesCurrent(id))) throw new Error("Эта связь создаст циклическую зависимость. Проверь порядок задач.");
+                }
+                return ids;
+              };
               const action=String(args.action||"").trim();
               const now=new Date().toISOString();
               const appendProjectEvent=async(event)=>{
