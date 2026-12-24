@@ -574,6 +574,11 @@ export default {
         const target=forgetMatch[1].trim();
         if(!target||/^всё|все$/i.test(target)){
           facts=[];
+          // Отзыв ключа восстановления обязателен при полном удалении памяти:
+          // иначе старый ключ останется действующим для будущих разговоров этого профиля.
+          const activeRecoveryHash=await env.ARES_MEMORY.get(`profile-recovery-active:${clientId}`);
+          if(activeRecoveryHash) await env.ARES_MEMORY.delete(`profile-recovery:${activeRecoveryHash}`);
+          await env.ARES_MEMORY.delete(`profile-recovery-active:${clientId}`);
           await env.ARES_MEMORY.delete(`facts:${clientId}`);
           await env.ARES_MEMORY.delete(`fact_records:${clientId}`);
           await env.ARES_MEMORY.delete(`chat:${clientId}`);
