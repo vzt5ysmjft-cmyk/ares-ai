@@ -70,6 +70,11 @@ button{color:white;border:0;cursor:pointer}
 .option input{accent-color:#26baff;width:16px;height:16px}
 .option span{font-size:18px;color:#5eeaff}
 footer{text-align:center;padding:17px 0 2px;color:#9ac9ef;font-size:10px;letter-spacing:4px}
+.generated-image{display:block;width:min(100%,560px);height:auto;margin:12px 0 8px;border:1px solid #54cfff99;border-radius:18px;box-shadow:0 0 26px #078bff55}
+.image-download{display:inline-flex;margin:4px 0 8px;padding:9px 14px;border:1px solid #42bfff99;border-radius:22px;color:#9cecff;text-decoration:none;background:#061b35;font-size:13px}
+.image-create-btn{grid-column:1/-1;min-height:56px;border-color:#50d9ff;background:linear-gradient(100deg,#073b68,#09264d);box-shadow:0 0 20px #078bff55;font-size:14px;letter-spacing:.3px}
+.image-create-btn:disabled{opacity:.55;cursor:wait}
+
 body.thinking .orb{animation:breathe .7s infinite;filter:brightness(1.5)}
 body.listening .orb{animation:breathe .4s infinite;filter:brightness(1.7) hue-rotate(15deg)}
 body.speaking .orb{animation:breathe .3s infinite;filter:brightness(1.8) hue-rotate(-15deg)}
@@ -2330,6 +2335,9 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
   <button class="option" id="restoreProfile" type="button">
    <span>↥</span>Восстановить профиль
   </button>
+  <button class="option image-create-btn" id="generateImage" type="button">
+   <span>✦</span>Создать изображение из описания
+  </button>
  </div>
 </section>
 <footer>ARES AI · БОЛЬШЕ, ЧЕМ ИИ</footer>
@@ -2392,6 +2400,7 @@ const voice = document.getElementById("voiceOn");
 const input = document.getElementById("message");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
+const generateImageButton=document.getElementById("generateImage");
 const chat = document.getElementById("chat");
 const memoryStatus = document.getElementById("memoryStatus");
 const fileBtn=document.getElementById("fileBtn");
@@ -2875,6 +2884,57 @@ async function sendMessage() {
     send.disabled = false;
   }
 }
+
+/* Генерация изображения через Workers AI */
+async function generateImageFromPrompt(){
+  await identityReady;
+  const prompt=input.value.trim();
+  if(!prompt||generateImageButton.disabled)return;
+  addMessage("✦ "+prompt,"user");
+  input.value="";
+  draftReady.then(saveDraft=>saveDraft());
+  generateImageButton.disabled=true;
+  state("СОЗДАЮ ИЗОБРАЖЕНИЕ...","thinking");
+  const wait=addMessage("ARES создаёт изображение. Это может занять до минуты...","bot");
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),90000);
+  try{
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"generateImage",prompt,clientId,memoryEnabled:memory.checked}),
+      signal:controller.signal
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Не удалось создать изображение");
+    if(typeof data.imageDataUrl!=="string"||!data.imageDataUrl.startsWith("data:image/"))throw new Error("Сервер вернул некорректное изображение");
+    wait.remove();
+    const message=addMessage("Изображение готово.","bot");
+    const content=message.querySelector(".content");
+    const image=document.createElement("img");
+    image.className="generated-image";
+    image.src=data.imageDataUrl;
+    image.alt=prompt.slice(0,240);
+    image.loading="lazy";
+    const download=document.createElement("a");
+    download.className="image-download";
+    download.href=data.imageDataUrl;
+    download.download="ares-image.jpg";
+    download.textContent="↓ Сохранить изображение";
+    content.append(image,download);
+    persistChat();
+    state("ИЗОБРАЖЕНИЕ СОЗДАНО");
+  }catch(error){
+    wait.remove();
+    const message=error&&error.name==="AbortError"?"Генерация заняла слишком много времени. Попробуй ещё раз.":(error.message||"Неизвестная ошибка");
+    addMessage("Не удалось создать изображение: "+message,"bot");
+    state("ОШИБКА ГЕНЕРАЦИИ");
+  }finally{
+    clearTimeout(timeout);
+    generateImageButton.disabled=false;
+  }
+}
+generateImageButton.addEventListener("click",generateImageFromPrompt);
 
 /* Кнопка отправки */
 send.addEventListener("click", () => {
