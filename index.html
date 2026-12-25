@@ -2630,11 +2630,19 @@ async function restoreCloudChat(){
   if(!memory.checked) return;
   try{
     await identityReady;
-    const response=await fetch(API_URL,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message:"/restorechat",clientId,memoryEnabled:true})
-    });
+    const controller=new AbortController();
+    const timeoutId=window.setTimeout(()=>controller.abort(),15000);
+    let response;
+    try{
+      response=await fetch(API_URL,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({message:"/restorechat",clientId,memoryEnabled:true}),
+        signal:controller.signal
+      });
+    }finally{
+      window.clearTimeout(timeoutId);
+    }
     const data=await response.json();
     if(!response.ok) throw new Error(data.error||"Не удалось восстановить облачную историю");
     if(!data.restored||!Array.isArray(data.history)||!data.history.length) return;
