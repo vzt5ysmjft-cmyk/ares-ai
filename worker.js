@@ -365,7 +365,7 @@ export default {
         console.error("ARES KV health check failed:",memoryError);
         memoryStorage="error";
       }
-      return json({status:"ARES AI online",version:"2026.12.24.1",model:"GPT-OSS-120B primary; GLM-4.7-Flash fallback and background tasks",capabilities:{chat:true,conversationMemory:true,longTermFacts:true,memoryStorage,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
+      return json({status:"ARES AI online",version:"2026.12.24.1",model:"GPT-OSS-120B primary; GLM-4.7-Flash fallback and background tasks",capabilities:{chat:true,imageGeneration:true,conversationMemory:true,longTermFacts:true,memoryStorage,webSearch:true,webPageReading:true,multiQueryResearch:true,answerReview:true,calculator:true,fileAnalysis:true,voiceOutput:"client-side"}});
     }
     if(request.method!=="POST") return json({error:"Method not allowed"},405);
     try {
@@ -431,6 +431,32 @@ export default {
       if(accessIdentity){
         const ownerDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(accessIdentity));
         clientId="access_"+[...new Uint8Array(ownerDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,40);
+      }
+      if(body.action==="generateImage"){
+        const prompt=typeof body.prompt==="string"?body.prompt.trim():"";
+        if(!prompt) return json({error:"Напиши описание изображения."},400);
+        if(prompt.length>1800) return json({error:"Описание слишком длинное. Максимум — 1800 символов."},413);
+        if(!env.AI||typeof env.AI.run!=="function") return json({error:"Генерация изображений не подключена к Workers AI. Проверь AI binding в Cloudflare Worker."},503);
+        const imageRateKey="rate:image:"+clientId+":"+Math.floor(Date.now()/600000);
+        try{
+          const imageRequests=Number(await env.ARES_MEMORY.get(imageRateKey)||0);
+          if(imageRequests>=3) return json({error:"Лимит генерации: не более 3 изображений за 10 минут. Попробуй позже."},429);
+          await env.ARES_MEMORY.put(imageRateKey,String(imageRequests+1),{expirationTtl:1200});
+        }catch(rateError){
+          console.error("ARES image rate limit storage unavailable:",rateError);
+        }
+        try{
+          const generated=await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
+            prompt,
+            steps:4
+          });
+          if(!generated||typeof generated.image!=="string"||!generated.image.trim()) throw new Error("Модель не вернула изображение.");
+          if(generated.image.length>12*1024*1024) throw new Error("Изображение превышает допустимый размер.");
+          return json({imageDataUrl:"data:image/jpeg;base64,"+generated.image,model:"FLUX.1 schnell"});
+        }catch(imageError){
+          console.error("ARES image generation failed:",imageError);
+          return json({error:"Сервис генерации изображений временно недоступен. "+String(imageError?.message||"Попробуй ещё раз.").slice(0,220)},502);
+        }
       }
       if(memoryEnabled&&(typeof clientId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(clientId))) return json({error:"Некорректный ID памяти"},400);
       const recoveryAction=String(body.recoveryAction||"");
