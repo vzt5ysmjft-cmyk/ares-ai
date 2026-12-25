@@ -2632,7 +2632,7 @@ async function restoreCloudChat(){
     await identityReady;
     const controller=new AbortController();
     const timeoutId=window.setTimeout(()=>controller.abort(),15000);
-    let response;
+    let response,data;
     try{
       response=await fetch(API_URL,{
         method:"POST",
@@ -2640,10 +2640,10 @@ async function restoreCloudChat(){
         body:JSON.stringify({message:"/restorechat",clientId,memoryEnabled:true}),
         signal:controller.signal
       });
+      data=await response.json();
     }finally{
       window.clearTimeout(timeoutId);
     }
-    const data=await response.json();
     if(!response.ok) throw new Error(data.error||"Не удалось восстановить облачную историю");
     if(!data.restored||!Array.isArray(data.history)||!data.history.length) return;
     const cloudItems=data.history
