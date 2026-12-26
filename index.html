@@ -2597,7 +2597,7 @@ function memoryUpdate() {
     console.warn("ARES: browser storage unavailable; memory preference is temporary.");
   }
 
-  memoryStatus.dataset.syncState = "";
+  memoryStatus.dataset.syncState = memory.checked ? "" : "disabled";
   memoryStatus.textContent = memory.checked
     ? "☁ ПАМЯТЬ: ПРОВЕРКА…"
     : "☁ ПАМЯТЬ: ВЫКЛЮЧЕНА";
