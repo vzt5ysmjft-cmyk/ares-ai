@@ -40,8 +40,43 @@ function phonemesToIds(phonemes, cfg) {
   return ids;
 }
 
+// Persist the large ONNX model in the browser Cache Storage. This avoids
+// downloading tens of megabytes again on every visit; if storage is unavailable
+// or full, voice loading transparently falls back to a normal network fetch.
+const VOICE_CACHE_NAME = "ares-piper-models-v1";
+async function fetchVoiceAsset(url, asJson = false) {
+  let response = null;
+  try {
+    if ("caches" in window) {
+      const cache = await caches.open(VOICE_CACHE_NAME);
+      response = await cache.match(url);
+      if (!response) {
+        const networkResponse = await fetch(url);
+        if (!networkResponse.ok) throw new Error("Не удалось загрузить голосовую модель: HTTP " + networkResponse.status);
+        try { await cache.put(url, networkResponse.clone()); } catch (cacheError) {
+          console.warn("ARES voice cache unavailable; using downloaded model for this session:", cacheError);
+        }
+        response = networkResponse;
+      }
+    }
+  } catch (cacheOrNetworkError) {
+    if (response) throw cacheOrNetworkError;
+    // Cache API may be disabled in private browsing or under storage pressure.
+    if (cacheOrNetworkError instanceof TypeError || /cache|storage|quota/i.test(String(cacheOrNetworkError))) {
+      console.warn("ARES voice persistent cache unavailable; using network:", cacheOrNetworkError);
+    } else {
+      throw cacheOrNetworkError;
+    }
+  }
+  if (!response) {
+    response = await fetch(url);
+    if (!response.ok) throw new Error("Не удалось загрузить голосовую модель: HTTP " + response.status);
+  }
+  return asJson ? response.json() : response.arrayBuffer();
+}
+
 async function createEngine(onnxUrl, cfgUrl) {
-  const [buf, cfg] = await Promise.all([fetch(onnxUrl).then(r => r.arrayBuffer()), fetch(cfgUrl).then(r => r.json())]);
+  const [buf, cfg] = await Promise.all([fetchVoiceAsset(onnxUrl), fetchVoiceAsset(cfgUrl, true)]);
   const session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
   const inf = cfg.inference ?? {};
   const sampleRate = cfg.audio?.sample_rate ?? 22050;
