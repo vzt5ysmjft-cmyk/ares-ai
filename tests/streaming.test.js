@@ -164,3 +164,27 @@ test("matches older Russian conversation despite grammatical word endings", asyn
   assert.equal(recalled.length, 1);
   assert.match(recalled[0].assistant, /непрерывным/);
 });
+
+
+test("marks old temporary facts as stale but leaves stable preferences alone", async () => {
+  const { formatMemoryFactsWithFreshness } = await import("../conversation-context.js");
+  const now = Date.parse("2026-12-27T00:00:00.000Z");
+  const facts = [
+    "[Временно, дата: 2026-09-01] Текущая рабочая ситуация",
+    "[Постоянное] Предпочитает русский язык"
+  ];
+  const records = [
+    { fact: facts[0], lastConfirmedAt: "2026-09-01T00:00:00.000Z" },
+    { fact: facts[1], lastConfirmedAt: "2026-09-01T00:00:00.000Z" }
+  ];
+  const formatted = formatMemoryFactsWithFreshness(facts, records, now);
+  assert.match(formatted, /актуальность требует проверки/);
+  assert.doesNotMatch(formatted, /Предпочитает русский язык.*актуальность требует проверки/);
+});
+
+test("does not assume legacy temporary facts are current when confirmation date is unknown", async () => {
+  const { formatMemoryFactsWithFreshness } = await import("../conversation-context.js");
+  const fact = "[Временно] Текущая рабочая задача";
+  const formatted = formatMemoryFactsWithFreshness([fact], [], Date.parse("2026-12-27T00:00:00.000Z"));
+  assert.match(formatted, /дата последнего подтверждения неизвестна/);
+});
