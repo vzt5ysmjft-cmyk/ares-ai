@@ -2804,6 +2804,42 @@ async function speak(t) {
   }
 }
 
+/* Read the server-sent events used by ARES. UTF-8 and event boundaries may split across chunks. */
+async function readAresStream(response,onDelta){
+  if(!response.body) throw new Error("Потоковый ответ ARES пуст.");
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer="";
+  let result={};
+  let finished=false;
+  const processFrame=frame=>{
+    const data=frame.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trimStart()).join("\n");
+    if(!data)return;
+    let event;
+    try{event=JSON.parse(data);}catch{return;}
+    if(event.text) onDelta(event.text);
+    if(frame.startsWith("event: error")||frame.includes("\nevent: error")) throw new Error(event.error||"Ошибка потокового ответа");
+    if(frame.startsWith("event: done")||frame.includes("\nevent: done")){result=event;finished=true;}
+  };
+  try{
+    while(true){
+      const part=await reader.read();
+      if(part.done)break;
+      buffer+=decoder.decode(part.value,{stream:true}).replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+      let boundary;
+      while((boundary=buffer.indexOf("\n\n"))!==-1){
+        const frame=buffer.slice(0,boundary);
+        buffer=buffer.slice(boundary+2);
+        processFrame(frame);
+      }
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim())processFrame(buffer);
+  }finally{reader.releaseLock();}
+  if(!finished) throw new Error("Потоковый ответ ARES завершился без финального события.");
+  return result;
+}
+
 /* Отправка сообщения */
 async function sendMessage() {
   await identityReady;
@@ -2841,14 +2877,22 @@ async function sendMessage() {
       headers["Content-Type"]="application/json";
       requestBody=JSON.stringify({message,clientId,memoryEnabled:memory.checked,documentContext:activeDocumentContext});
     }
+    if(!file) headers["Accept"]="text/event-stream";
     const res=await fetch(API_URL,{method:"POST",headers,body:requestBody,signal:requestController.signal});
-
-    const data = await res.json();
-    wait.remove();
-
-    if (!res.ok) {
-      throw new Error(data.error || "Ошибка сервера");
+    let data;
+    if(res.headers.get("Content-Type")?.includes("text/event-stream")){
+      const content=wait.querySelector(".content");
+      content.textContent="";
+      data=await readAresStream(res,part=>{
+        content.textContent+=part;
+        chat.scrollTop=chat.scrollHeight;
+      });
+    }else{
+      data=await res.json();
+      if(!res.ok) throw new Error(data.error||"Ошибка сервера");
+      wait.querySelector(".content").textContent=data.reply||"Не удалось получить ответ.";
     }
+    if (!res.ok) throw new Error(data.error || "Ошибка сервера");
 
     if(data.documentContext){
       activeDocumentContext=data.documentContext;
@@ -2857,8 +2901,9 @@ async function sendMessage() {
       fileInput.value="";
       fileHint.textContent="Изучен файл: "+activeDocumentName+" · можно задавать вопросы";
     }
-    const reply=data.reply||"Не удалось получить ответ.";
-    addMessage(reply,"bot");
+    const reply=wait.querySelector(".content").textContent||data.reply||"Не удалось получить ответ.";
+    if(!wait.isConnected) addMessage(reply,"bot");
+    else persistChat();
 
     if (voice.checked) {
       speak(reply);

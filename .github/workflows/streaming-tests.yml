@@ -1,0 +1,37 @@
+name: ARES streaming transport tests
+
+on:
+  push:
+    branches:
+      - feature/ares-streaming-transport
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "streaming.js"
+      - "worker.js"
+      - "index.html"
+      - "tests/streaming.test.js"
+      - ".github/workflows/streaming-tests.yml"
+
+jobs:
+  streaming-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker module syntax
+        run: node --experimental-default-type=module --check worker.js
+      - name: Check browser script syntax
+        run: >-
+          node --input-type=module -e 'import fs from "node:fs";
+          const html=fs.readFileSync("index.html","utf8");
+          const scripts=html.split("<script").slice(1).map(part=>part.slice(part.indexOf(">")+1,part.indexOf("</script>"))).filter(s=>s.trim());
+          if(!scripts.length) throw new Error("No inline scripts found");
+          for(const script of scripts) new Function(script);'
+      - name: Run streaming parser tests
+        run: node --experimental-default-type=module --test tests/streaming.test.js

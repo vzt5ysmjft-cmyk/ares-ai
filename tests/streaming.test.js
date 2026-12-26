@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { collectOpenAIEventStream } from "../streaming.js";
+
+function byteStream(chunks) {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
+      controller.close();
+    }
+  });
+}
+
+test("decodes text split across arbitrary network chunks and ignores keep-alives", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"content":"Привет"}}]}\r\n\r\n',
+    'data: {"choices":[]}\n\n',
+    'data: {"choices":[{"delta":{"content":" мир"},"finish_reason":"stop"}]}\n\n',
+    'data: [DONE]\n\n'
+  ].join("");
+  const chunks = [frames.slice(0, 17), frames.slice(17, 69), frames.slice(69)];
+  const visible = [];
+  const result = await collectOpenAIEventStream(byteStream(chunks), {
+    onText: part => visible.push(part)
+  });
+  assert.equal(result.choices[0].message.content, "Привет мир");
+  assert.deepEqual(visible, ["Привет", " мир"]);
+  assert.equal(result.choices[0].finish_reason, "stop");
+});
+
+test("reassembles fragmented tool calls without treating arguments as answer text", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_","type":"function","function":{"name":"web_","arguments":"{\\"q\\""}}]}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"1","function":{"name":"search","arguments":":\\"ARES\\"}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+    'data: [DONE]\n\n'
+  ];
+  const visible = [];
+  const result = await collectOpenAIEventStream(byteStream(frames), {
+    onText: part => visible.push(part)
+  });
+  const call = result.choices[0].message.tool_calls[0];
+  assert.equal(call.id, "call_1");
+  assert.equal(call.function.name, "web_search");
+  assert.equal(call.function.arguments, '{"q":"ARES"}');
+  assert.deepEqual(visible, []);
+});
+
+test("retains usage-only tail frames", async () => {
+  const stream = byteStream([
+    'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+    'data: {"choices":[],"usage":{"total_tokens":12}}\n\n'
+  ]);
+  const result = await collectOpenAIEventStream(stream);
+  assert.equal(result.choices[0].message.content, "ok");
+  assert.equal(result.usage.total_tokens, 12);
+});
+
+
+test("handles CRLF pairs split between network chunks", async () => {
+  const frame = 'data: {"choices":[{"delta":{"content":"stream"}}]}\r\n\r\n';
+  const split = frame.indexOf("\r\n") + 1;
+  const stream = byteStream([frame.slice(0, split), frame.slice(split)]);
+  const result = await collectOpenAIEventStream(stream);
+  assert.equal(result.choices[0].message.content, "stream");
+});
+
+
+test("preserves UTF-8 characters when a multibyte code point crosses byte chunks", async () => {
+  const frame = 'data: {"choices":[{"delta":{"content":"Привет 🌌"}}]}\n\n';
+  const bytes = new TextEncoder().encode(frame);
+  const splitAt = bytes.findIndex((byte, index) => byte >= 0x80 && index > 0) + 1;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, splitAt));
+      controller.enqueue(bytes.slice(splitAt, splitAt + 1));
+      controller.enqueue(bytes.slice(splitAt + 1));
+      controller.close();
+    }
+  });
+  const result = await collectOpenAIEventStream(stream);
+  assert.equal(result.choices[0].message.content, "Привет 🌌");
+});
+
+test("ignores malformed SSE frames without leaking payloads to visible text", async () => {
+  const visible = [];
+  const result = await collectOpenAIEventStream(byteStream([
+    "event: ping\n",
+    "data: not-json\n\n",
+    'data: {"choices":[{"delta":{"content":"готово"}}]}\n\n',
+    "data: [DONE]\n\n"
+  ]), { onText: part => visible.push(part) });
+  assert.equal(result.choices[0].message.content, "готово");
+  assert.deepEqual(visible, ["готово"]);
+});
+
+test("encodes SSE events with actual line breaks and JSON-safe text", async () => {
+  const { encodeSSEEvent } = await import("../streaming.js");
+  assert.equal(encodeSSEEvent("delta", { text: "Привет 🌌" }), 'event: delta\ndata: {"text":"Привет 🌌"}\n\n');
+  assert.equal(encodeSSEEvent("done", { documentName: "файл.pdf" }), 'event: done\ndata: {"documentName":"файл.pdf"}\n\n');
+});
