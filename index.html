@@ -3165,6 +3165,7 @@ async function sendMessage() {
       userMessage.dataset.mediaStored="true";
       fileHint.textContent="Вложение сохранено в памяти устройства и отправляется ARES";
     }catch(storageError){
+      attachmentSavedLocally=false;
       userMessage.dataset.mediaStored="false";
       fileHint.textContent="Файл отправится ARES, но копию не удалось сохранить на устройстве. Не закрывай страницу до ответа.";
       console.warn("ARES: не удалось сохранить вложение локально",storageError);
