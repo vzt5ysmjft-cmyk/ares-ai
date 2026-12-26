@@ -348,7 +348,7 @@ const worker = {
       const streamHeaders={"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Content-Type-Options":"nosniff","Vary":"Origin"};
       if(origin==="https://vzt5ysmjft-cmyk.github.io") streamHeaders["Access-Control-Allow-Origin"]=origin;
       const {readable,writable}=new TransformStream();
-      const streamState={writer:writable.getWriter(),streamed:false,disconnected:false,sendText:async text=>{if(streamState.disconnected)return;try{await streamState.writer.write(new TextEncoder().encode("event: delta\\ndata: "+JSON.stringify({text})+"\\n\\n"));streamState.streamed=true;}catch{streamState.disconnected=true;}}};
+      const streamState={writer:writable.getWriter(),streamed:false,disconnected:false,sendText:async text=>{if(streamState.disconnected)return;try{await streamState.writer.write(new TextEncoder().encode("event: delta\ndata: "+JSON.stringify({text})+"\n\n"));streamState.streamed=true;}catch{streamState.disconnected=true;}}};
       const encoder=new TextEncoder();
       const writeEvent=async(type,data)=>streamState.writer.write(encoder.encode("event: "+type+"\ndata: "+JSON.stringify(data)+"\n\n"));
       const task=(async()=>{
