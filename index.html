@@ -2706,6 +2706,27 @@ voice.addEventListener("change", () => {
   }
 });
 
+// Если голос включён, заранее подготавливаем Ruslan в фоне.
+// Это переносит скачивание/инициализацию с момента первого ответа на время простоя.
+function scheduleVoiceWarmup() {
+  if (!voice.checked || document.visibilityState !== "visible") return;
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (connection && connection.saveData) return;
+  const warmup = () => {
+    if (!voice.checked || document.visibilityState !== "visible" || piperEngine || piperLoading) return;
+    initPiper().catch(error => console.warn("ARES background voice warm-up:", error));
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warmup, { timeout: 5000 });
+  } else {
+    window.setTimeout(warmup, 1800);
+  }
+}
+const startVoiceWarmup = () => window.setTimeout(scheduleVoiceWarmup, 1200);
+if (document.readyState === "complete") startVoiceWarmup();
+else window.addEventListener("load", startVoiceWarmup, { once: true });
+
+
 /* Статус */
 function state(t, mode = "") {
   document.getElementById("stateText").textContent = t;
