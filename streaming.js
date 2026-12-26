@@ -69,11 +69,11 @@ export async function collectOpenAIEventStream(source, options = {}) {
   const drainFrames = async final => {
     // A network chunk may end between CR and LF. Keep a trailing CR pending
     // until the next chunk so one CRLF pair cannot become two line breaks.
-    const trailingCR = !final && buffer.endsWith("\\r");
+    const trailingCR = !final && buffer.endsWith("\r");
     const complete = trailingCR ? buffer.slice(0, -1) : buffer;
-    buffer = complete.replace(/\\r\\n/g, "\\n").replace(/\\r/g, "\\n");
+    buffer = complete.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
     let boundary;
-    while ((boundary = buffer.indexOf("\\n\\n")) !== -1) {
+    while ((boundary = buffer.indexOf("\n\n")) !== -1) {
       const frame = buffer.slice(0, boundary);
       buffer = buffer.slice(boundary + 2);
       await emitFrame(frame);
@@ -82,7 +82,7 @@ export async function collectOpenAIEventStream(source, options = {}) {
       await emitFrame(buffer);
       buffer = "";
     } else if (trailingCR) {
-      buffer += "\\r";
+      buffer += "\r";
     }
   };
 
