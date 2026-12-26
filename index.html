@@ -2812,21 +2812,21 @@ async function readAresStream(response,onDelta){
   let buffer="";
   let result={};
   const processFrame=frame=>{
-    const data=frame.split(/\\r?\\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trimStart()).join("\\n");
+    const data=frame.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trimStart()).join("\n");
     if(!data)return;
     let event;
     try{event=JSON.parse(data);}catch{return;}
     if(event.text) onDelta(event.text);
-    if(frame.startsWith("event: error")||frame.includes("\\nevent: error")) throw new Error(event.error||"Ошибка потокового ответа");
-    if(frame.startsWith("event: done")||frame.includes("\\nevent: done")) result=event;
+    if(frame.startsWith("event: error")||frame.includes("\nevent: error")) throw new Error(event.error||"Ошибка потокового ответа");
+    if(frame.startsWith("event: done")||frame.includes("\nevent: done")) result=event;
   };
   try{
     while(true){
       const part=await reader.read();
       if(part.done)break;
-      buffer+=decoder.decode(part.value,{stream:true}).replace(/\\r\\n/g,"\\n").replace(/\\r/g,"\\n");
+      buffer+=decoder.decode(part.value,{stream:true}).replace(/\r\n/g,"\n").replace(/\r/g,"\n");
       let boundary;
-      while((boundary=buffer.indexOf("\\n\\n"))!==-1){
+      while((boundary=buffer.indexOf("\n\n"))!==-1){
         const frame=buffer.slice(0,boundary);
         buffer=buffer.slice(boundary+2);
         processFrame(frame);
