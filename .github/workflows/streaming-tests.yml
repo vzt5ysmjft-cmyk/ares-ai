@@ -28,7 +28,7 @@ jobs:
         run: >-
           node --input-type=module -e 'import fs from "node:fs";
           const html=fs.readFileSync("index.html","utf8");
-          const scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
+          const scripts=[...html.matchAll(/<script[^>]*>([\d\D]*?)<\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
           if(!scripts.length) throw new Error("No inline scripts found");
           for(const script of scripts) new Function(script);'
       - name: Run streaming parser tests
