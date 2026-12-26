@@ -2883,7 +2883,7 @@ function restoreChat() {
     saved.slice(-200).forEach(item=>{
       if(item&&typeof item.text==="string"&&["user","bot"].includes(item.role)){
         const el=addMessage(item.text,item.role);
-        for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(item[key])el.dataset[key]=item[key];
+        for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(item[key])el.dataset[key]=item[key];
         if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
       }
     });
@@ -2929,7 +2929,7 @@ async function restoreCloudChat(){
     chat.innerHTML="";
     [...cloudItems,...localExtras].slice(-200).forEach(item=>{
       const el=addMessage(item.text,item.role);
-      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(item[key])el.dataset[key]=item[key];
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(item[key])el.dataset[key]=item[key];
       if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
     });
     persistChat();
