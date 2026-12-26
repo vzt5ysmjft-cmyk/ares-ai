@@ -337,7 +337,7 @@ async function verifyCloudflareAccess(request,env){
   return {configured:true,identity:String(claims.sub)};
 }
 
-export default {
+const worker = {
   async scheduled(controller,env,ctx) {
     ctx.waitUntil(Promise.allSettled([refreshGlobalKnowledge(env),refreshProjectDailyReports(env)]));
   },
@@ -353,7 +353,7 @@ export default {
       const writeEvent=async(type,data)=>streamState.writer.write(encoder.encode("event: "+type+"\ndata: "+JSON.stringify(data)+"\n\n"));
       const task=(async()=>{
         try{
-          const response=await this.handle(request,env,ctx,streamState);
+          const response=await worker.handle(request,env,ctx,streamState);
           const data=await response.clone().json().catch(()=>({error:"Не удалось прочитать ответ ARES"}));
           if(!response.ok||data.error){
             await writeEvent("error",{error:data.error||"Ошибка сервера"});
@@ -370,7 +370,7 @@ export default {
       ctx.waitUntil(task);
       return new Response(readable,{status:200,headers:streamHeaders});
     }
-    return this.handle(request,env,ctx,null);
+    return worker.handle(request,env,ctx,null);
   },
   async handle(request, env, ctx, streamState=null) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
@@ -1779,3 +1779,5 @@ export default {
     }
   }
 };
+
+export default worker;
