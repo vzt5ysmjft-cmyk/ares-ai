@@ -1,0 +1,26 @@
+name: ARES streaming transport tests
+
+on:
+  push:
+    branches:
+      - feature/ares-streaming-transport
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "streaming.js"
+      - "tests/streaming.test.js"
+      - ".github/workflows/streaming-tests.yml"
+
+jobs:
+  streaming-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run streaming parser tests
+        run: node --experimental-default-type=module --test tests/streaming.test.js
