@@ -2263,6 +2263,29 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
  }
 }
 
+
+.reply-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch}.reply-body .content{width:100%;min-width:0}
+/* Compact copy control for assistant replies */
+.msg .copy-reply{
+ margin:7px 0 0 auto;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ min-height:27px;
+ padding:4px 9px;
+ border:1px solid rgba(151,190,224,.22);
+ border-radius:9px;
+ background:rgba(22,42,63,.38);
+ color:rgba(202,224,244,.78);
+ font:inherit;
+ font-size:11px;
+ line-height:1;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+.msg .copy-reply:active{background:rgba(49,105,151,.42)}
+.msg .copy-reply:focus-visible{outline:2px solid rgba(123,190,245,.75);outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -2601,7 +2624,39 @@ function addMessage(t, type) {
     c.className = "content";
     c.textContent = t;
 
-    el.append(av, c);
+    const copy=document.createElement("button");
+    copy.type="button";
+    copy.className="copy-reply";
+    copy.textContent="Копировать";
+    copy.setAttribute("aria-label","Скопировать ответ ARES");
+    copy.addEventListener("click",async()=>{
+      const textToCopy=c.textContent||"";
+      try{
+        if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(textToCopy);
+        }else{
+          const area=document.createElement("textarea");
+          area.value=textToCopy;
+          area.setAttribute("readonly","");
+          area.style.position="fixed";
+          area.style.opacity="0";
+          document.body.append(area);
+          area.select();
+          const copied=document.execCommand("copy");
+          area.remove();
+          if(!copied) throw new Error("Clipboard unavailable");
+        }
+        copy.textContent="Скопировано ✓";
+        window.setTimeout(()=>{copy.textContent="Копировать";},1600);
+      }catch(error){
+        copy.textContent="Не удалось";
+        window.setTimeout(()=>{copy.textContent="Копировать";},1800);
+      }
+    });
+    const body=document.createElement("div");
+    body.className="reply-body";
+    body.append(c,copy);
+    el.append(av,body);
   } else {
     const c = document.createElement("div");
     c.className = "content";
