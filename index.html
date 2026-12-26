@@ -3552,7 +3552,8 @@ function listen() {
   const activeRecognition = new Recognition();
   recognition = activeRecognition;
   activeRecognition.lang = "ru-RU";
-  activeRecognition.interimResults = false;
+  // Показываем черновую расшифровку прямо во время речи.
+  activeRecognition.interimResults = true;
   activeRecognition.maxAlternatives = 1;
 
   let spokenText = "";
@@ -3565,10 +3566,18 @@ function listen() {
 
   activeRecognition.onresult = e => {
     if (sessionId !== recognitionSessionId) return;
-    spokenText =
-      (e.results[0][0].transcript || "").trim();
-
-    input.value = spokenText;
+    let interimText = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const transcript = (e.results[i][0]?.transcript || "").trim();
+      if (!transcript) continue;
+      if (e.results[i].isFinal) {
+        spokenText = [spokenText, transcript].filter(Boolean).join(" ");
+      } else {
+        interimText = [interimText, transcript].filter(Boolean).join(" ");
+      }
+    }
+    // В поле виден и подтверждённый текст, и текущая предварительная фраза.
+    input.value = [spokenText, interimText].filter(Boolean).join(" ");
   };
 
   activeRecognition.onerror = () => {
@@ -3587,6 +3596,8 @@ function listen() {
     mic.classList.remove("active");
     if (recognition === activeRecognition) recognition = null;
 
+    // Убираем неподтверждённый фрагмент, если браузер завершил распознавание.
+    input.value = spokenText;
     if (spokenText) {
       state("ОТПРАВЛЯЮ СООБЩЕНИЕ...");
       setTimeout(() => {
