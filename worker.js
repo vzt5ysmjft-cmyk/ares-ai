@@ -350,7 +350,7 @@ export default {
       const {readable,writable}=new TransformStream();
       const streamState={writer:writable.getWriter(),streamed:false};
       const encoder=new TextEncoder();
-      const writeEvent=async(type,data)=>streamState.writer.write(encoder.encode("event: "+type+"\\ndata: "+JSON.stringify(data)+"\\n\\n"));
+      const writeEvent=async(type,data)=>streamState.writer.write(encoder.encode("event: "+type+"\ndata: "+JSON.stringify(data)+"\n\n"));
       const task=(async()=>{
         try{
           const response=await this.handle(request,env,ctx,streamState);
@@ -1555,7 +1555,7 @@ export default {
               review=await collectOpenAIEventStream(reviewStream,{
                 onText:async text=>{
                   streamState.streamed=true;
-                  await streamState.writer.write(new TextEncoder().encode("event: delta\\ndata: "+JSON.stringify({text})+"\\n\\n"));
+                  await streamState.writer.write(new TextEncoder().encode("event: delta\ndata: "+JSON.stringify({text})+"\n\n"));
                 }
               });
             }else{
@@ -1581,7 +1581,7 @@ export default {
               review=await collectOpenAIEventStream(reviewStream,{
                 onText:async text=>{
                   streamState.streamed=true;
-                  await streamState.writer.write(new TextEncoder().encode("event: delta\\ndata: "+JSON.stringify({text})+"\\n\\n"));
+                  await streamState.writer.write(new TextEncoder().encode("event: delta\ndata: "+JSON.stringify({text})+"\n\n"));
                 }
               });
             }else{
