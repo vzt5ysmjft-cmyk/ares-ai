@@ -218,10 +218,10 @@ test("reconfirming a remembered fact refreshes its date but preserves its origin
   assert.equal(updated[0].evidence, "Пользователь подтвердил задачу повторно");
 });
 
-test("reconfirming a fact with a morphological variant updates its existing record", async () => {
+test("reconfirming a fact with different casing and punctuation updates its existing record", async () => {
   const { refreshMemoryFactConfirmation } = await import("../conversation-context.js");
   const updated = refreshMemoryFactConfirmation(
-    "Голосовой режим проекта",
+    "ГОЛОСОВОЙ РЕЖИМ ПРОЕКТА!",
     [{ fact: "Голосовой режим проекта", firstSeenAt: "2026-01-01", lastConfirmedAt: "2026-01-01" }],
     "Повторное подтверждение",
     "2026-12-27T00:00:00.000Z"
