@@ -2978,9 +2978,9 @@ createRecoveryKeyButton.addEventListener("click",async()=>{
   }finally{createRecoveryKeyButton.disabled=false;}
 });
 restoreProfileButton.addEventListener("click",async()=>{
-  if(!memory.checked){memory.checked=true;memory.dispatchEvent(new Event("change"));}
+  if(!memory.checked){memory.checked=true;memoryUpdate();}
   const recoveryKey=window.prompt("Вставь 64-значный ключ восстановления ARES:");
-  if(!recoveryKey)return;
+  if(!recoveryKey||!recoveryKey.trim())return;
   restoreProfileButton.disabled=true;
   try{
     const data=await sendRecoveryRequest("restore",recoveryKey.trim());
@@ -3009,6 +3009,8 @@ restoreProfileButton.addEventListener("click",async()=>{
     items.forEach(item=>addMessage(item.text,item.role));
     if(!items.length)addMessage("Профиль найден. Сохранённой истории пока нет.","bot");
     persistChat();
+    memoryStatus.dataset.syncState=items.length?"synced":"empty";
+    memoryStatus.textContent=items.length?"☁ ПРОФИЛЬ ВОССТАНОВЛЕН":"☁ ПРОФИЛЬ ВОССТАНОВЛЕН · ИСТОРИЯ ПУСТА";
     addMessage("Профиль восстановлен. Теперь этот браузер снова связан с твоей облачной историей ARES.","bot");
   }catch(error){
     addMessage("Не удалось восстановить профиль: "+error.message,"bot");
