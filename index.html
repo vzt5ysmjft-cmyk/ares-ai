@@ -2926,6 +2926,11 @@ async function generateImageFromPrompt(){
     state("ИЗОБРАЖЕНИЕ СОЗДАНО");
   }catch(error){
     wait.remove();
+    // Не теряем описание изображения при ошибке; не затираем текст, который пользователь уже успел ввести.
+    if(!input.value.trim()){
+      input.value=prompt;
+      draftReady.then(saveDraft=>saveDraft());
+    }
     const message=error&&error.name==="AbortError"?"Генерация заняла слишком много времени. Попробуй ещё раз.":(error.message||"Неизвестная ошибка");
     addMessage("Не удалось создать изображение: "+message,"bot");
     state("ОШИБКА ГЕНЕРАЦИИ");
