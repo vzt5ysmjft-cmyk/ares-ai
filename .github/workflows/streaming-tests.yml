@@ -9,6 +9,8 @@ on:
       - main
     paths:
       - "streaming.js"
+      - "worker.js"
+      - "index.html"
       - "tests/streaming.test.js"
       - ".github/workflows/streaming-tests.yml"
 
