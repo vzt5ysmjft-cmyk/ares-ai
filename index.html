@@ -2703,13 +2703,17 @@ async function initPiper() {
       try {
         const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/" + model.path + "/medium/";
         state("ПОДКЛЮЧАЮ ГОЛОС " + model.name + "…", "thinking");
-        const engine = await Piper.createEngine(
-          base + "ru_RU-" + model.path + "-medium.onnx",
-          base + "ru_RU-" + model.path + "-medium.onnx.json",
-          message => state(message, "thinking")
-        );
-        state("ГОТОВЛЮ РЕЧЕВОЙ МОДУЛЬ…", "thinking");
-        await Piper.getPhonemizer();
+        // Загружаем ONNX-модель и инициализируем фонемизатор одновременно:
+        // раньше эти две тяжёлые операции выполнялись последовательно.
+        state("ОДНОВРЕМЕННО ПОДГОТАВЛИВАЮ МОДЕЛЬ И РЕЧЕВОЙ МОДУЛЬ…", "thinking");
+        const [engine] = await Promise.all([
+          Piper.createEngine(
+            base + "ru_RU-" + model.path + "-medium.onnx",
+            base + "ru_RU-" + model.path + "-medium.onnx.json",
+            message => state(message, "thinking")
+          ),
+          Piper.getPhonemizer()
+        ]);
         if (piperAudioContext) Piper.setPlaybackContext(piperAudioContext);
         piperEngine = engine;
         state(model.name === "RUSLAN" ? "ГОЛОС ARES · RUSLAN ГОТОВ" : "ГОЛОС ARES · РЕЗЕРВНЫЙ ТЕМБР");
