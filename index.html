@@ -2611,18 +2611,18 @@ let voiceUnlocked = false;
 let piperEngine = null;
 let piperLoading = null;
 let piperAudioContext = null;
-let piperAudioSource = null;
+let piperAudioSources = [];
 let piperSpeechRequestId = 0;
 
-// Немедленно останавливает текущую речь и делает недействительной
-// ещё генерируемую фразу, чтобы старый звук не включился позже.
+// Немедленно останавливает все уже запланированные фрагменты речи
+// и делает недействительной ещё рассчитываемую фразу.
 function stopVoiceSpeech() {
   piperSpeechRequestId++;
-  if (piperAudioSource) {
-    try { piperAudioSource.onended = null; piperAudioSource.stop(); } catch (e) {}
-    try { piperAudioSource.disconnect(); } catch (e) {}
-    piperAudioSource = null;
+  for (const source of piperAudioSources) {
+    try { source.onended = null; source.stop(); } catch (e) {}
+    try { source.disconnect(); } catch (e) {}
   }
+  piperAudioSources = [];
   if ("speechSynthesis" in window) {
     try { speechSynthesis.cancel(); } catch (e) {}
   }
@@ -3089,24 +3089,10 @@ async function speak(t) {
       .replace(/\n/g, ", ")
       .replace(/\s+/g, " ")
       .trim();
-    const pcm = await engine.speak(speechText, {
-      lengthScale: 1.06,
-      sentenceSilence: 0.28
-    });
-    // Пользователь мог нажать микрофон или выключить голос,
-    // пока Piper рассчитывал аудио. В таком случае звук не запускаем.
-    if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
-    if (!pcm || !pcm.length) throw new Error("Piper не создал аудиоданные");
     if (piperAudioContext.state !== "running") await piperAudioContext.resume();
     if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
-    const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
-    buffer.getChannelData(0).set(pcm);
-    const source = piperAudioContext.createBufferSource();
-    source.buffer = buffer;
 
-    // ARES Signature: мягкое тёплое основание, ясная середина,
-    // лёгкая компрессия и едва заметное короткое пространство.
-    // Это не меняет текст/распознавание и не требует внешнего сервиса.
+    // ARES Signature: единая мягкая обработка всех фрагментов голоса.
     const low = piperAudioContext.createBiquadFilter();
     low.type = "lowshelf";
     low.frequency.value = 155;
@@ -3129,19 +3115,39 @@ async function speak(t) {
     compressor.ratio.value = 2.1;
     compressor.attack.value = 0.012;
     compressor.release.value = 0.16;
-
     low.connect(presence);
     presence.connect(air);
     air.connect(compressor);
     compressor.connect(piperAudioContext.destination);
 
-    source.connect(low);
-    piperAudioSource = source;
-    source.onended = () => {
-      if (piperAudioSource === source) piperAudioSource = null;
-      if (speechRequestId === piperSpeechRequestId) state("ГОТОВ К ОБЩЕНИЮ");
-    };
-    source.start();
+    let nextStart = piperAudioContext.currentTime + 0.04;
+    let chunkCount = 0;
+    await engine.speak(speechText, {
+      lengthScale: 1.06,
+      sentenceSilence: 0.28,
+      onChunk: (pcm, isLast) => {
+        if (speechRequestId !== piperSpeechRequestId || !voice.checked) return false;
+        if (!pcm || !pcm.length) return true;
+        const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
+        buffer.getChannelData(0).set(pcm);
+        const source = piperAudioContext.createBufferSource();
+        source.buffer = buffer;
+        source.connect(low);
+        piperAudioSources.push(source);
+        source.onended = () => {
+          piperAudioSources = piperAudioSources.filter(item => item !== source);
+          if (isLast && speechRequestId === piperSpeechRequestId && !piperAudioSources.length) {
+            state("ГОТОВ К ОБЩЕНИЮ");
+          }
+        };
+        source.start(nextStart);
+        nextStart += pcm.length / engine.sampleRate + 0.28;
+        chunkCount++;
+        return true;
+      }
+    });
+    if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
+    if (!chunkCount) throw new Error("Piper не создал аудиофрагменты");
   } catch (err) {
     if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
     console.error("Piper TTS error:", err);
