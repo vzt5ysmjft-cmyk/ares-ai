@@ -54,3 +54,12 @@ test("retains usage-only tail frames", async () => {
   assert.equal(result.choices[0].message.content, "ok");
   assert.equal(result.usage.total_tokens, 12);
 });
+
+
+test("handles CRLF pairs split between network chunks", async () => {
+  const frame = 'data: {"choices":[{"delta":{"content":"stream"}}]}\r\n\r\n';
+  const split = frame.indexOf("\r\n") + 1;
+  const stream = byteStream([frame.slice(0, split), frame.slice(split)]);
+  const result = await collectOpenAIEventStream(stream);
+  assert.equal(result.choices[0].message.content, "stream");
+});
