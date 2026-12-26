@@ -115,7 +115,15 @@ async function createEngine(onnxUrl, cfgUrl, onStatus = null) {
       if (cur.length) sentences.push(cur);
       const gap = new Float32Array(Math.round(sampleRate * (opts.sentenceSilence ?? 0.2)));
       const chunks = [];
-      for (const ids of sentences) chunks.push(await this.infer(ids, opts.speakerId, opts), gap);
+      for (let i = 0; i < sentences.length; i++) {
+        const pcm = await this.infer(sentences[i], opts.speakerId, opts);
+        if (typeof opts.onChunk === "function") {
+          if (opts.onChunk(pcm, i === sentences.length - 1) === false) break;
+        } else {
+          chunks.push(pcm, gap);
+        }
+      }
+      if (typeof opts.onChunk === "function") return null;
       const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
       let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
       return out;
