@@ -72,6 +72,8 @@ button{color:white;border:0;cursor:pointer}
 footer{text-align:center;padding:17px 0 2px;color:#9ac9ef;font-size:10px;letter-spacing:4px}
 .media-card{display:flex;align-items:center;gap:12px;max-width:min(100%,560px);margin:10px 0;padding:10px 12px;border:1px solid #45bfff88;border-radius:15px;background:linear-gradient(110deg,#082543dd,#06152be8);box-shadow:0 0 18px #078bff22;overflow:hidden}
 .media-card .media-thumb{width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:10px;border:1px solid #50cfff77;background:#061b35}
+.media-card.media-generated{display:block}
+.media-card.media-generated .generated-image{display:block;width:min(100%,560px);height:auto;margin:0 0 8px}
 .media-card .media-icon{width:48px;height:52px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #42bfff77;border-radius:10px;color:#75e8ff;font-size:25px;background:#08294a}
 .media-card .media-info{min-width:0;flex:1}
 .media-card .media-name{display:block;color:#e0f6ff;font-size:13px;font-weight:600;overflow-wrap:anywhere}
@@ -2764,9 +2766,10 @@ function renderMediaCard(messageEl,meta,blob=null){
  const card=document.createElement("div");card.className="media-card";
  const isImage=meta.mediaKind==="generated"||(meta.mediaType||"").startsWith("image/");
  let objectUrl="";
+ if(meta.mediaKind==="generated")card.classList.add("media-generated");
  if(isImage&&blob){
   objectUrl=URL.createObjectURL(blob);
-  const img=document.createElement("img");img.className="media-thumb";img.src=objectUrl;img.alt=meta.attachmentName||"Изображение ARES";card.append(img);
+  const img=document.createElement("img");img.className=meta.mediaKind==="generated"?"generated-image":"media-thumb";img.src=objectUrl;img.alt=meta.attachmentName||"Изображение ARES";card.append(img);
  }else{
   const icon=document.createElement("div");icon.className="media-icon";icon.textContent=isImage?"✦":"▤";card.append(icon);
  }
@@ -2844,9 +2847,14 @@ async function restoreCloudChat(){
     const localItems=(()=>{try{const value=JSON.parse(localStorage.getItem(localChatKey)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}})();
     const cloudKeys=new Set(cloudItems.map(item=>item.role+"\n"+item.text));
     const localExtras=localItems
-      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&
-        ((!cloudKeys.has(item.role+"\n"+item.text)&&/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))||item.mediaId))
-      .slice(-30);
+      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&!cloudKeys.has(item.role+"\n"+item.text)&&/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))
+      .slice(-10);
+    const localMediaItems=localItems.filter(item=>item&&item.mediaId&&["user","bot"].includes(item.role));
+    for(const mediaItem of localMediaItems){
+      const match=cloudItems.find(item=>item.role===mediaItem.role&&item.text===mediaItem.text);
+      if(match)Object.assign(match,mediaItem);
+      else localExtras.push(mediaItem);
+    }
     chat.innerHTML="";
     [...cloudItems,...localExtras].slice(-200).forEach(item=>{
       const el=addMessage(item.text,item.role);
