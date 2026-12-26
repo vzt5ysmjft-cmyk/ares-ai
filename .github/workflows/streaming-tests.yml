@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
       - name: Check Worker module syntax
-        run: node --experimental-default-type=module --check worker.js
+        run: node --experimental-default-type=module --check worker.js && node --experimental-default-type=module --check conversation-context.js && node --check piper-engine.js
       - name: Check browser script syntax
         run: >-
           node --input-type=module -e 'import fs from "node:fs";
