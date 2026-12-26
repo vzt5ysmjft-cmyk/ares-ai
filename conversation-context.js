@@ -84,7 +84,8 @@ export function formatMemoryFactsWithFreshness(selectedFacts, factRecords, now =
   const records = Array.isArray(factRecords) ? factRecords : [];
   return selectedFacts.map((fact, index) => {
     const record = records.find(item => item && item.fact === fact);
-    const factText = String(fact);\n    const kind = factText.startsWith("[") && factText.includes("]") ? factText.slice(1, factText.indexOf("]")) : "";
+    const factText = String(fact);
+    const kind = factText.startsWith("[") && factText.includes("]") ? factText.slice(1, factText.indexOf("]")) : "";
     const confirmedAt = Date.parse(record?.lastConfirmedAt || "");
     let freshness = "";
     if (!Number.isFinite(confirmedAt)) {
