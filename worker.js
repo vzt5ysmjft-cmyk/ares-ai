@@ -1567,6 +1567,7 @@ export default {
               });
             }
           }catch(primaryReviewError){
+            if(streamState?.streamed) throw primaryReviewError;
             console.error("ARES GPT-OSS review unavailable; falling back to GLM-4.7-Flash:",primaryReviewError);
             if(streamState){
               const reviewStream=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
@@ -1598,6 +1599,7 @@ export default {
           const reviewedText=typeof reviewed==="string"?reviewed:(Array.isArray(reviewed)?reviewed.map(part=>part?.text||"").join(""):"");
           if(reviewedText.trim()) reply=reviewedText.trim();
         }catch(reviewError){
+          if(streamState?.streamed) throw reviewError;
           console.error("ARES answer verification error:",reviewError);
           // Если проверка временно недоступна, сохраняем исходный ответ.
         }
