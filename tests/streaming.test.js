@@ -92,3 +92,9 @@ test("ignores malformed SSE frames without leaking payloads to visible text", as
   assert.equal(result.choices[0].message.content, "готово");
   assert.deepEqual(visible, ["готово"]);
 });
+
+test("encodes SSE events with actual line breaks and JSON-safe text", async () => {
+  const { encodeSSEEvent } = await import("../streaming.js");
+  assert.equal(encodeSSEEvent("delta", { text: "Привет 🌌" }), "event: delta\\ndata: {\\"text\\":\\"Привет 🌌\\"}\\n\\n");
+  assert.equal(encodeSSEEvent("done", { documentName: "файл.pdf" }), "event: done\\ndata: {\\"documentName\\":\\"файл.pdf\\"}\\n\\n");
+});
