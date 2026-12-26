@@ -98,3 +98,53 @@ test("encodes SSE events with actual line breaks and JSON-safe text", async () =
   assert.equal(encodeSSEEvent("delta", { text: "Привет 🌌" }), 'event: delta\ndata: {"text":"Привет 🌌"}\n\n');
   assert.equal(encodeSSEEvent("done", { documentName: "файл.pdf" }), 'event: done\ndata: {"documentName":"файл.pdf"}\n\n');
 });
+
+
+test("recalls relevant older exchanges while excluding the recent prompt window", async () => {
+  const { selectRelevantConversationHistory } = await import("../conversation-context.js");
+  const history = [
+    { role: "user", content: "Обсудим проект ARES: непрерывный голосовой диалог и память" },
+    { role: "assistant", content: "Мы решили сначала улучшить голосовой режим." },
+    { role: "user", content: "Поговорим о погоде и поездке в Стокгольм" },
+    { role: "assistant", content: "Можно проверить прогноз перед поездкой." },
+    ...Array.from({ length: 24 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "Свежая нейтральная реплика номер " + i
+    }))
+  ];
+  const recalled = selectRelevantConversationHistory("Что мы решили про ARES и голосовой диалог?", history);
+  assert.equal(recalled.length, 1);
+  assert.match(recalled[0].user, /непрерывный голосовой диалог/);
+  assert.match(recalled[0].assistant, /улучшить голосовой режим/);
+});
+
+test("does not recall unrelated history or one-word confirmations", async () => {
+  const { selectRelevantConversationHistory } = await import("../conversation-context.js");
+  const history = [
+    { role: "user", content: "Обсудим проект ARES: непрерывный голосовой диалог" },
+    { role: "assistant", content: "Сделаем режим по желанию пользователя." },
+    ...Array.from({ length: 24 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "Свежая нейтральная реплика номер " + i
+    }))
+  ];
+  assert.deepEqual(selectRelevantConversationHistory("Погода в Стокгольме и прогноз", history), []);
+  assert.deepEqual(selectRelevantConversationHistory("да", history), []);
+});
+
+test("keeps the most relevant older matches and returns them in chronological order", async () => {
+  const { selectRelevantConversationHistory } = await import("../conversation-context.js");
+  const history = [
+    { role: "user", content: "Вопрос про ARES и облачную память" },
+    { role: "assistant", content: "Для облачной памяти используется профиль." },
+    { role: "user", content: "Вопрос про ARES и голосовой синтез" },
+    { role: "assistant", content: "Голосовой синтез выполняет Piper." },
+    ...Array.from({ length: 24 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "Текущая переписка " + i
+    }))
+  ];
+  const recalled = selectRelevantConversationHistory("Напомни про ARES облачную память и голосовой синтез", history);
+  assert.equal(recalled.length, 2);
+  assert.ok(recalled[0].index < recalled[1].index);
+});
