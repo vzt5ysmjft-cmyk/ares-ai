@@ -122,5 +122,5 @@ export async function collectOpenAIEventStream(source, options = {}) {
 /** Encode one user-facing SSE event with real event and data line separators. */
 export function encodeSSEEvent(type, data) {
   if (typeof type !== "string" || !/^[a-z][a-z0-9_-]*$/i.test(type)) throw new TypeError("Invalid SSE event type.");
-  return "event: " + type + "\\ndata: " + JSON.stringify(data) + "\\n\\n";
+  return "event: " + type + "\ndata: " + JSON.stringify(data) + "\n\n";
 }
