@@ -188,3 +188,10 @@ test("does not assume legacy temporary facts are current when confirmation date 
   const formatted = formatMemoryFactsWithFreshness([fact], [], Date.parse("2026-12-27T00:00:00.000Z"));
   assert.match(formatted, /дата последнего подтверждения неизвестна/);
 });
+
+test("formats memory facts as separate readable lines", async () => {
+  const { formatMemoryFactsWithFreshness } = await import("../conversation-context.js");
+  const formatted = formatMemoryFactsWithFreshness(["[Постоянное] Первый факт", "[Постоянное] Второй факт"], [], Date.parse("2026-12-27T00:00:00.000Z"));
+  assert.equal(formatted.split("\n").length, 2);
+  assert.match(formatted, /1\. \[Постоянное\] Первый факт\n2\. \[Постоянное\] Второй факт/);
+});

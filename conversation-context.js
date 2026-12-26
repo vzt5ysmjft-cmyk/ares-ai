@@ -100,5 +100,5 @@ export function formatMemoryFactsWithFreshness(selectedFacts, factRecords, now =
       }
     }
     return (index + 1) + ". " + fact + freshness;
-  }).join("\\n");
+  }).join("\n");
 }
