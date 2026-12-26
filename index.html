@@ -2741,6 +2741,15 @@ voice.addEventListener("change", () => {
     unlockVoice();
     speak("Голосовой режим включён. Ты слышишь мой особенный голос ARES.");
   } else {
+    conversationMode.checked = false;
+    localStorage.setItem("ares_continuous_dialogue", "false");
+    cancelConversationListening();
+    if (recognition) {
+      ++recognitionSessionId;
+      try { recognition.abort(); } catch (e) {}
+      recognition = null;
+      mic.classList.remove("active");
+    }
     stopVoiceSpeech();
     if (piperAudioContext) {
       try { piperAudioContext.suspend(); } catch (e) {}
