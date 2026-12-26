@@ -2819,7 +2819,7 @@ async function readAresStream(response,onDelta){
     try{event=JSON.parse(data);}catch{return;}
     if(event.text) onDelta(event.text);
     if(frame.startsWith("event: error")||frame.includes("\nevent: error")) throw new Error(event.error||"Ошибка потокового ответа");
-    if(frame.startsWith("event: done")||frame.includes("\nevent: done")) result=event;
+    if(frame.startsWith("event: done")||frame.includes("\nevent: done")){result=event;finished=true;}
   };
   try{
     while(true){
