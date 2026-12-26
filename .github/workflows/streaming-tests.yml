@@ -9,6 +9,8 @@ on:
       - main
     paths:
       - "streaming.js"
+      - "image-rate-limit.js"
+      - "tests/image-rate-limit.test.js"
       - "worker.js"
       - "index.html"
       - "sw.js"
@@ -38,5 +40,5 @@ jobs:
           for(const script of scripts) new Function(script);'
       - name: Check service worker syntax
         run: node --check sw.js
-      - name: Run streaming parser tests
-        run: node --experimental-default-type=module --test tests/streaming.test.js
+      - name: Run streaming and image rate-limit tests
+        run: node --experimental-default-type=module --test tests/*.test.js
