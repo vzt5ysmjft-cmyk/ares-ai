@@ -2655,16 +2655,32 @@ async function initPiper() {
       throw new Error("Не загрузились библиотеки голосового движка");
     }
     state("СОЗДАЮ ГОЛОСОВОЙ ОБРАЗ ARES…", "thinking");
-    const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/dmitri/medium/";
-    const engine = await Piper.createEngine(
-      base + "ru_RU-dmitri-medium.onnx",
-      base + "ru_RU-dmitri-medium.onnx.json"
-    );
-    await Piper.getPhonemizer();
-    if (piperAudioContext) Piper.setPlaybackContext(piperAudioContext);
-    piperEngine = engine;
-    state("ЭКСКЛЮЗИВНЫЙ ГОЛОС ARES ГОТОВ");
-    return engine;
+    // Основной тембр ARES — отдельная русская модель Ruslan.
+    // Если загрузка новой модели недоступна, сохраняем совместимость
+    // через прежний Dmitri, чтобы голосовой режим не перестал работать.
+    const voiceModels = [
+      { name: "RUSLAN", path: "ruslan" },
+      { name: "DMITRI", path: "dmitri" }
+    ];
+    let lastVoiceError;
+    for (const model of voiceModels) {
+      try {
+        const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/" + model.path + "/medium/";
+        const engine = await Piper.createEngine(
+          base + "ru_RU-" + model.path + "-medium.onnx",
+          base + "ru_RU-" + model.path + "-medium.onnx.json"
+        );
+        await Piper.getPhonemizer();
+        if (piperAudioContext) Piper.setPlaybackContext(piperAudioContext);
+        piperEngine = engine;
+        state(model.name === "RUSLAN" ? "ГОЛОС ARES · RUSLAN ГОТОВ" : "ГОЛОС ARES · РЕЗЕРВНЫЙ ТЕМБР");
+        return engine;
+      } catch (voiceError) {
+        lastVoiceError = voiceError;
+        console.warn("ARES voice model unavailable:", model.name, voiceError);
+      }
+    }
+    throw lastVoiceError || new Error("Не удалось загрузить голос ARES");
   })().catch(err => {
     piperLoading = null;
     throw err;
