@@ -2369,6 +2369,7 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
    <input id="voiceOn" type="checkbox">
   </label>
   <button class="option" id="historySearch" type="button" aria-label="Найти сообщение в облачной истории" title="Поиск по сохранённой переписке"><span>⌕</span>Поиск по истории</button>
+  <button class="option" id="exportChat" type="button" title="Сохранить текущую переписку в текстовый файл"><span>↓</span>Экспорт переписки</button>
   <button class="option" id="newChat" type="button">
    <span>⟳</span>Новый чат
   </button>
@@ -2445,6 +2446,7 @@ const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const generateImageButton=document.getElementById("generateImage");
 const historySearchButton=document.getElementById("historySearch");
+const exportChatButton=document.getElementById("exportChat");
 const stopGenerationButton=document.getElementById("stopGeneration");
 let activeRequestController=null;
 let userRequestedStop=false;
@@ -3087,6 +3089,30 @@ async function generateImageFromPrompt(){
   }
 }
 generateImageButton.addEventListener("click",generateImageFromPrompt);
+function exportCurrentChat(){
+  const messages=[...chat.querySelectorAll(".msg")].map(el=>{
+    const role=el.classList.contains("user")?"Ты":"ARES";
+    const content=el.querySelector(".content")?.textContent?.trim()||"";
+    return content?role+":\n"+content:"";
+  }).filter(Boolean);
+  if(!messages.length){
+    addMessage("Пока нечего экспортировать.","bot");
+    return;
+  }
+  const header="ARES AI — текущая переписка\nЭкспортировано: "+new Date().toLocaleString("ru-RU")+"\n\n";
+  const blob=new Blob([header+messages.join("\n\n")+"\n"],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="ARES-переписка-"+new Date().toISOString().slice(0,10)+".txt";
+  link.style.display="none";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+exportChatButton.addEventListener("click",exportCurrentChat);
+
 historySearchButton.addEventListener("click",()=>{
   if(!memory.checked){addMessage("Включи память ARES, чтобы искать по облачной истории.","bot");return;}
   input.value="/поиск ";
