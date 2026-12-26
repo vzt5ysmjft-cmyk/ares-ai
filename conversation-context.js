@@ -74,3 +74,30 @@ export function selectRelevantConversationHistory(query, history, recentLimit = 
   }
   return selected.sort((a, b) => a.index - b.index);
 }
+
+/**
+ * Adds cautious freshness notes to selected facts without changing or deleting
+ * the stored memory. Unknown dates remain explicitly unknown.
+ */
+export function formatMemoryFactsWithFreshness(selectedFacts, factRecords, now = Date.now()) {
+  if (!Array.isArray(selectedFacts)) return "";
+  const records = Array.isArray(factRecords) ? factRecords : [];
+  return selectedFacts.map((fact, index) => {
+    const record = records.find(item => item && item.fact === fact);
+    const kind = String(fact).match(/^\\[([^\\]]+)\\]/)?.[1] || "";
+    const confirmedAt = Date.parse(record?.lastConfirmedAt || "");
+    let freshness = "";
+    if (!Number.isFinite(confirmedAt)) {
+      if (/^Временно/i.test(kind) || /^Проект/i.test(kind)) {
+        freshness = " [дата последнего подтверждения неизвестна; не считать автоматически текущим]";
+      }
+    } else {
+      const ageDays = Math.max(0, Math.floor((now - confirmedAt) / 86400000));
+      const threshold = /^Временно/i.test(kind) ? 30 : /^Проект/i.test(kind) ? 60 : Infinity;
+      if (ageDays > threshold) {
+        freshness = " [последнее подтверждение " + ageDays + " дн. назад; актуальность требует проверки]";
+      }
+    }
+    return (index + 1) + ". " + fact + freshness;
+  }).join("\\n");
+}
