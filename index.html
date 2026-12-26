@@ -2483,6 +2483,7 @@ let userRequestedStop=false;
 stopGenerationButton.addEventListener("click",()=>{
   if(!activeRequestController)return;
   userRequestedStop=true;
+  stopVoiceSpeech();
   stopGenerationButton.disabled=true;
   stopGenerationButton.textContent="Останавливаю…";
   activeRequestController.abort();
@@ -3390,6 +3391,7 @@ async function sendMessage() {
 
   } catch (e) {
     if(userRequestedStop){
+      stopVoiceSpeech();
       const partial=wait.querySelector(".content")?.textContent||"";
       if(!partial.trim()) wait.querySelector(".content").textContent="Ответ остановлен пользователем.";
       persistChat();
