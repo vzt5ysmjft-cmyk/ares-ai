@@ -437,8 +437,19 @@ export default {
         if(!prompt) return json({error:"Напиши описание изображения."},400);
         if(prompt.length>1800) return json({error:"Описание слишком длинное. Максимум — 1800 символов."},413);
         if(!env.AI||typeof env.AI.run!=="function") return json({error:"Генерация изображений не подключена к Workers AI. Проверь AI binding в Cloudflare Worker."},503);
-        const imageRateKey="rate:image:"+clientId+":"+Math.floor(Date.now()/600000);
+        const imageWindow=Math.floor(Date.now()/600000);
         try{
+          // Клиент может менять clientId, поэтому отдельный предел по IP не даёт обходить
+          // пользовательский лимит простым перебором идентификаторов. Сам IP не сохраняется.
+          const sourceIp=request.headers.get("CF-Connecting-IP");
+          if(sourceIp){
+            const ipDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sourceIp));
+            const ipKey="rate:image:ip:"+[...new Uint8Array(ipDigest)].map(byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,32)+":"+imageWindow;
+            const ipRequests=Number(await env.ARES_MEMORY.get(ipKey)||0);
+            if(ipRequests>=20) return json({error:"Превышен временный лимит генерации с этого подключения. Попробуй позже."},429);
+            await env.ARES_MEMORY.put(ipKey,String(ipRequests+1),{expirationTtl:1200});
+          }
+          const imageRateKey="rate:image:"+clientId+":"+imageWindow;
           const imageRequests=Number(await env.ARES_MEMORY.get(imageRateKey)||0);
           if(imageRequests>=3) return json({error:"Лимит генерации: не более 3 изображений за 10 минут. Попробуй позже."},429);
           await env.ARES_MEMORY.put(imageRateKey,String(imageRequests+1),{expirationTtl:1200});
