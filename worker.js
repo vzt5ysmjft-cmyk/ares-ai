@@ -470,6 +470,7 @@ const worker = {
           await env.ARES_MEMORY.put(imageRateKey,String(imageRequests+1),{expirationTtl:1200});
         }catch(rateError){
           console.error("ARES image rate limit storage unavailable:",rateError);
+          return json({error:"Сервис ограничения частоты генерации временно недоступен. Изображение не создано; попробуй позже."},503);
         }
         try{
           const generated=await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
