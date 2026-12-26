@@ -70,6 +70,16 @@ button{color:white;border:0;cursor:pointer}
 .option input{accent-color:#26baff;width:16px;height:16px}
 .option span{font-size:18px;color:#5eeaff}
 footer{text-align:center;padding:17px 0 2px;color:#9ac9ef;font-size:10px;letter-spacing:4px}
+.media-card{display:flex;align-items:center;gap:12px;max-width:min(100%,560px);margin:10px 0;padding:10px 12px;border:1px solid #45bfff88;border-radius:15px;background:linear-gradient(110deg,#082543dd,#06152be8);box-shadow:0 0 18px #078bff22;overflow:hidden}
+.media-card .media-thumb{width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:10px;border:1px solid #50cfff77;background:#061b35}
+.media-card .media-icon{width:48px;height:52px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #42bfff77;border-radius:10px;color:#75e8ff;font-size:25px;background:#08294a}
+.media-card .media-info{min-width:0;flex:1}
+.media-card .media-name{display:block;color:#e0f6ff;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.media-card .media-details{display:block;margin-top:4px;color:#8fbfe0;font-size:10px;overflow-wrap:anywhere}
+.media-card .media-download{display:inline-flex;margin-top:6px;color:#79e3ff;font-size:11px;text-decoration:none}
+.media-card .media-note{display:block;margin-top:5px;color:#86a9c5;font-size:10px}
+.file-preview{display:flex;align-items:center;gap:9px;margin:8px 8px 0;padding:8px 10px;border:1px solid #45bfff88;border-radius:13px;background:#061a32dd;color:#d9f4ff;font-size:11px;overflow-wrap:anywhere}
+.file-preview img{width:42px;height:42px;object-fit:cover;border-radius:8px}
 .generated-image{display:block;width:min(100%,560px);height:auto;margin:12px 0 8px;border:1px solid #54cfff99;border-radius:18px;box-shadow:0 0 26px #078bff55}
 .image-download{display:inline-flex;margin:4px 0 8px;padding:9px 14px;border:1px solid #42bfff99;border-radius:22px;color:#9cecff;text-decoration:none;background:#061b35;font-size:13px}
 .image-create-btn{grid-column:1/-1;min-height:56px;border-color:#50d9ff;background:linear-gradient(100deg,#073b68,#09264d);box-shadow:0 0 20px #078bff55;font-size:14px;letter-spacing:.3px}
@@ -2468,11 +2478,25 @@ let activeDocumentContext="";
 let activeDocumentName="";
 try{activeDocumentContext=sessionStorage.getItem("ares_document_context")||"";}catch(e){}
 fileBtn.addEventListener("click",()=>fileInput.click());
+let filePreviewUrl="";
 fileInput.addEventListener("change",()=>{
  const file=fileInput.files&&fileInput.files[0];
  if(!file)return;
  if(file.size>10*1024*1024){addMessage("Файл больше 10 МБ. Выбери файл меньшего размера.","bot");fileInput.value="";return;}
- fileHint.textContent="Прикреплён: "+file.name;
+ fileHint.textContent="Файл подготовлен к отправке";
+ let preview=document.getElementById("filePreview");
+ if(!preview){preview=document.createElement("div");preview.id="filePreview";preview.className="file-preview";fileHint.after(preview);}
+ preview.replaceChildren();
+ if(filePreviewUrl){URL.revokeObjectURL(filePreviewUrl);filePreviewUrl="";}
+ if(file.type.startsWith("image/")){
+   filePreviewUrl=URL.createObjectURL(file);
+   const img=document.createElement("img");img.src=filePreviewUrl;img.alt="Предпросмотр "+file.name;preview.append(img);
+ }else{
+   const icon=document.createElement("span");icon.textContent="▤";icon.style.cssText="font-size:23px;color:#70e5ff";preview.append(icon);
+ }
+ const label=document.createElement("span");
+ label.textContent=file.name+" · "+formatMediaSize(file.size);
+ preview.append(label);
 });
 
 const key = "ares_client_id";
@@ -2701,12 +2725,78 @@ function addMessage(t, type) {
   return el;
 }
 
+function formatMediaSize(bytes){
+ const n=Number(bytes)||0;
+ return n>=1024*1024?(n/1024/1024).toFixed(1)+" МБ":Math.max(1,Math.round(n/1024))+" КБ";
+}
+let mediaDbPromise=null;
+function openAresMediaDb(){
+ if(mediaDbPromise)return mediaDbPromise;
+ mediaDbPromise=new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(new Error("IndexedDB недоступна"));return;}
+  const req=indexedDB.open("ares_media_v1",1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("media"))req.result.createObjectStore("media");};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error("Не удалось открыть хранилище медиа"));
+ }).catch(error=>{mediaDbPromise=null;throw error;});
+ return mediaDbPromise;
+}
+async function saveAresMedia(id,blob){
+ const db=await openAresMediaDb();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction("media","readwrite");
+  tx.objectStore("media").put(blob,id);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });
+}
+async function loadAresMedia(id){
+ const db=await openAresMediaDb();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("media","readonly").objectStore("media").get(id);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });
+}
+function mediaId(){return (crypto.randomUUID?crypto.randomUUID():"ares-media-"+Date.now()+"-"+Math.random().toString(36).slice(2));}
+function renderMediaCard(messageEl,meta,blob=null){
+ const content=messageEl.querySelector(".content");
+ if(!content)return;
+ content.querySelector(".media-card")?.remove();
+ const card=document.createElement("div");card.className="media-card";
+ const isImage=meta.mediaKind==="generated"||(meta.mediaType||"").startsWith("image/");
+ let objectUrl="";
+ if(isImage&&blob){
+  objectUrl=URL.createObjectURL(blob);
+  const img=document.createElement("img");img.className="media-thumb";img.src=objectUrl;img.alt=meta.attachmentName||"Изображение ARES";card.append(img);
+ }else{
+  const icon=document.createElement("div");icon.className="media-icon";icon.textContent=isImage?"✦":"▤";card.append(icon);
+ }
+ const info=document.createElement("div");info.className="media-info";
+ const name=document.createElement("span");name.className="media-name";name.textContent=meta.attachmentName||(meta.mediaKind==="generated"?"Изображение ARES":"Вложение");info.append(name);
+ const details=document.createElement("span");details.className="media-details";
+ details.textContent=(meta.mediaKind==="generated"?"Создано ARES":(meta.mediaType||"Файл"))+(meta.attachmentSize?" · "+formatMediaSize(meta.attachmentSize):"");
+ info.append(details);
+ if(blob){
+  const link=document.createElement("a");link.className="media-download";link.href=objectUrl;link.download=meta.attachmentName||"ares-image.png";link.textContent="↓ Открыть / сохранить";info.append(link);
+ }else{
+  const note=document.createElement("span");note.className="media-note";note.textContent="Файл отображён в истории; для повторного открытия нужен исходный файл на этом устройстве.";info.append(note);
+ }
+ card.append(info);content.append(card);
+}
+async function hydrateMediaCard(messageEl,meta){
+ if(!meta.mediaId)return;
+ try{const blob=await loadAresMedia(meta.mediaId);if(blob)renderMediaCard(messageEl,meta,blob);}
+ catch(error){console.warn("ARES media restore:",error);}
+}
 function persistChat() {
   try {
-    const items=[...chat.querySelectorAll(".msg")].map(el=>({
-      role:el.classList.contains("user")?"user":"bot",
-      text:(el.querySelector(".content")?.textContent||"").slice(0,6000)
-    })).filter(item=>item.text).slice(-200);
+    const items=[...chat.querySelectorAll(".msg")].map(el=>{
+      const item={
+        role:el.classList.contains("user")?"user":"bot",
+        text:(el.querySelector(".content")?.childNodes[0]?.textContent||el.querySelector(".content")?.textContent||"").slice(0,6000)
+      };
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(el.dataset[key])item[key]=el.dataset[key];
+      return item;
+    }).filter(item=>item.text||item.mediaId).slice(-200);
     localStorage.setItem(localChatKey,JSON.stringify(items));
   } catch(e) { console.warn("Не удалось сохранить локальную историю ARES",e); }
 }
@@ -2718,7 +2808,9 @@ function restoreChat() {
     chat.innerHTML="";
     saved.slice(-200).forEach(item=>{
       if(item&&typeof item.text==="string"&&["user","bot"].includes(item.role)){
-        addMessage(item.text,item.role);
+        const el=addMessage(item.text,item.role);
+        for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(item[key])el.dataset[key]=item[key];
+        if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
       }
     });
   } catch(e) { console.warn("Не удалось восстановить историю ARES",e); }
@@ -2752,11 +2844,15 @@ async function restoreCloudChat(){
     const localItems=(()=>{try{const value=JSON.parse(localStorage.getItem(localChatKey)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}})();
     const cloudKeys=new Set(cloudItems.map(item=>item.role+"\n"+item.text));
     const localExtras=localItems
-      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&!cloudKeys.has(item.role+"\n"+item.text))
-      .filter(item=>/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))
-      .slice(-10);
+      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&
+        ((!cloudKeys.has(item.role+"\n"+item.text)&&/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))||item.mediaId))
+      .slice(-30);
     chat.innerHTML="";
-    [...cloudItems,...localExtras].slice(-200).forEach(item=>addMessage(item.text,item.role));
+    [...cloudItems,...localExtras].slice(-200).forEach(item=>{
+      const el=addMessage(item.text,item.role);
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(item[key])el.dataset[key]=item[key];
+      if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
+    });
     persistChat();
     console.info("ARES: облачная история восстановлена",data.totalMessages||cloudItems.length);
   }catch(error){
@@ -2936,7 +3032,14 @@ async function sendMessage() {
 
   if ((!message && !file) || send.disabled) return;
 
-  addMessage(message || "📎 Файл: " + file.name, "user");
+  const userMessage=addMessage(message || "📎 Файл: " + file.name, "user");
+  if(file){
+    const meta={mediaId:mediaId(),mediaKind:"attachment",mediaType:file.type||"application/octet-stream",attachmentName:file.name,attachmentSize:String(file.size)};
+    Object.assign(userMessage.dataset,meta);
+    renderMediaCard(userMessage,meta,file);
+    saveAresMedia(meta.mediaId,file).catch(error=>console.warn("ARES: не удалось сохранить вложение локально",error));
+    persistChat();
+  }
   input.value = "";
   draftReady.then(saveDraft=>saveDraft());
   send.disabled = true;
@@ -2992,7 +3095,9 @@ async function sendMessage() {
       activeDocumentName=data.documentName||(file?file.name:"файл");
       try{sessionStorage.setItem("ares_document_context",activeDocumentContext);}catch(e){}
       fileInput.value="";
-      fileHint.textContent="Изучен файл: "+activeDocumentName+" · можно задавать вопросы";
+      fileHint.textContent="Файл обработан ARES";
+      document.getElementById("filePreview")?.remove();
+      if(filePreviewUrl){URL.revokeObjectURL(filePreviewUrl);filePreviewUrl="";}
     }
     const reply=wait.querySelector(".content").textContent||data.reply||"Не удалось получить ответ.";
     if(!wait.isConnected) addMessage(reply,"bot");
@@ -3059,18 +3164,11 @@ async function generateImageFromPrompt(){
     if(typeof data.imageDataUrl!=="string"||!data.imageDataUrl.startsWith("data:image/"))throw new Error("Сервер вернул некорректное изображение");
     wait.remove();
     const message=addMessage("Изображение готово.","bot");
-    const content=message.querySelector(".content");
-    const image=document.createElement("img");
-    image.className="generated-image";
-    image.src=data.imageDataUrl;
-    image.alt=prompt.slice(0,240);
-    image.loading="lazy";
-    const download=document.createElement("a");
-    download.className="image-download";
-    download.href=data.imageDataUrl;
-    download.download="ares-image.jpg";
-    download.textContent="↓ Сохранить изображение";
-    content.append(image,download);
+    const blob=await (await fetch(data.imageDataUrl)).blob();
+    const meta={mediaId:mediaId(),mediaKind:"generated",mediaType:blob.type||"image/jpeg",attachmentName:"ARES-изображение.jpg",attachmentSize:String(blob.size)};
+    Object.assign(message.dataset,meta);
+    renderMediaCard(message,meta,blob);
+    saveAresMedia(meta.mediaId,blob).catch(error=>console.warn("ARES: не удалось сохранить изображение локально",error));
     persistChat();
     state("ИЗОБРАЖЕНИЕ СОЗДАНО");
   }catch(error){
