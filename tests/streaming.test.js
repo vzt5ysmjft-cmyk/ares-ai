@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { collectOpenAIEventStream } from "../streaming.js";
+
+function byteStream(chunks) {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
+      controller.close();
+    }
+  });
+}
+
+test("decodes text split across arbitrary network chunks and ignores keep-alives", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"content":"Привет"}}]}\r\n\r\n',
+    'data: {"choices":[]}\n\n',
+    'data: {"choices":[{"delta":{"content":" мир"},"finish_reason":"stop"}]}\n\n',
+    'data: [DONE]\n\n'
+  ].join("");
+  const chunks = [frames.slice(0, 17), frames.slice(17, 69), frames.slice(69)];
+  const visible = [];
+  const result = await collectOpenAIEventStream(byteStream(chunks), {
+    onText: part => visible.push(part)
+  });
+  assert.equal(result.choices[0].message.content, "Привет мир");
+  assert.deepEqual(visible, ["Привет", " мир"]);
+  assert.equal(result.choices[0].finish_reason, "stop");
+});
+
+test("reassembles fragmented tool calls without treating arguments as answer text", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_","type":"function","function":{"name":"web_","arguments":"{\\"q\\""}}]}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"1","function":{"name":"search","arguments":":\\"ARES\\"}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+    'data: [DONE]\n\n'
+  ];
+  const visible = [];
+  const result = await collectOpenAIEventStream(byteStream(frames), {
+    onText: part => visible.push(part)
+  });
+  const call = result.choices[0].message.tool_calls[0];
+  assert.equal(call.id, "call_1");
+  assert.equal(call.function.name, "web_search");
+  assert.equal(call.function.arguments, '{"q":"ARES"}');
+  assert.deepEqual(visible, []);
+});
+
+test("retains usage-only tail frames", async () => {
+  const stream = byteStream([
+    'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+    'data: {"choices":[],"usage":{"total_tokens":12}}\n\n'
+  ]);
+  const result = await collectOpenAIEventStream(stream);
+  assert.equal(result.choices[0].message.content, "ok");
+  assert.equal(result.usage.total_tokens, 12);
+});
