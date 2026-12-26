@@ -5,6 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020817">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARES AI">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./ares-icon.svg">
+<link rel="apple-touch-icon" href="./ares-icon.svg">
 <title>ARES AI</title>
 <style>
 *{box-sizing:border-box}
@@ -2437,6 +2444,15 @@ async function checkApiStatus() {
 }
 
 checkApiStatus();
+
+// Устанавливаемая версия ARES и офлайн-кэш оболочки приложения.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", {scope:"./"}).catch(error => {
+      console.warn("Не удалось включить офлайн-режим ARES:", error);
+    });
+  }, {once:true});
+}
 
 // Повторная проверка API: статус не остаётся устаревшим после открытия страницы.
 let apiCheckInProgress = false;
