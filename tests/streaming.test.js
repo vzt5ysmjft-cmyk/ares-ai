@@ -66,7 +66,7 @@ test("handles CRLF pairs split between network chunks", async () => {
 
 
 test("preserves UTF-8 characters when a multibyte code point crosses byte chunks", async () => {
-  const frame = 'data: {"choices":[{"delta":{"content":"Привет 🌌"}}]}\\n\\n';
+  const frame = 'data: {"choices":[{"delta":{"content":"Привет 🌌"}}]}\n\n';
   const bytes = new TextEncoder().encode(frame);
   const splitAt = bytes.findIndex((byte, index) => byte >= 0x80 && index > 0) + 1;
   const stream = new ReadableStream({
@@ -84,10 +84,10 @@ test("preserves UTF-8 characters when a multibyte code point crosses byte chunks
 test("ignores malformed SSE frames without leaking payloads to visible text", async () => {
   const visible = [];
   const result = await collectOpenAIEventStream(byteStream([
-    "event: ping\\n",
-    "data: not-json\\n\\n",
-    'data: {"choices":[{"delta":{"content":"готово"}}]}\\n\\n',
-    "data: [DONE]\\n\\n"
+    "event: ping\n",
+    "data: not-json\n\n",
+    'data: {"choices":[{"delta":{"content":"готово"}}]}\n\n',
+    "data: [DONE]\n\n"
   ]), { onText: part => visible.push(part) });
   assert.equal(result.choices[0].message.content, "готово");
   assert.deepEqual(visible, ["готово"]);
