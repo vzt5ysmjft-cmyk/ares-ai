@@ -177,8 +177,7 @@ footer{padding:18px 0 4px;font-size:clamp(11px,1.6vw,15px);letter-spacing:6px;co
  .brand small{font-size:8px;letter-spacing:2px;margin-top:3px}
  .header-right{display:flex;gap:5px}
  .chip{display:block;padding:6px 8px;font-size:8px;letter-spacing:0;border-radius:20px}
- #memoryStatus{font-size:0}
- #memoryStatus:after{content:"ПАМЯТЬ: АКТИВНА";font-size:8px}
+ #memoryStatus{font-size:8px;max-width:145px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .hero{padding:0;min-height:0}
  .orb-area{width:min(100vw,520px);height:clamp(300px,43svh,440px);min-height:300px;max-height:none;margin:0 auto;transform:none}
  .orb{width:48%;height:48%}
@@ -2430,8 +2429,8 @@ async function checkApiStatus() {
     if (!response.ok || data.status !== "ARES AI online") throw new Error("API недоступен");
     apiStatus.className = data.capabilities?.memoryStorage === "online" ? "chip online" : "chip checking";
     apiStatus.textContent = data.capabilities?.memoryStorage === "online" ? "API · ПАМЯТЬ ONLINE" : "API ONLINE · ПАМЯТЬ НЕ ПРОВЕРЕНА";
-    if (memoryStatus) {
-      memoryStatus.textContent = data.capabilities?.memoryStorage === "online" ? "☁ ПАМЯТЬ: ОБЛАКО ONLINE" : "☁ ПАМЯТЬ: НЕТ ПРОВЕРКИ";
+    if (memoryStatus && !memoryStatus.dataset.syncState) {
+      memoryStatus.textContent = data.capabilities?.memoryStorage === "online" ? "☁ ОБЛАКО ONLINE" : "☁ ОБЛАКО НЕ ПРОВЕРЕНО";
     }
     return true;
   } catch (error) {
@@ -2598,12 +2597,13 @@ function memoryUpdate() {
     console.warn("ARES: browser storage unavailable; memory preference is temporary.");
   }
 
+  memoryStatus.dataset.syncState = "";
   memoryStatus.textContent = memory.checked
-    ? "☁ ПАМЯТЬ: АКТИВНА"
+    ? "☁ ПАМЯТЬ: ПРОВЕРКА…"
     : "☁ ПАМЯТЬ: ВЫКЛЮЧЕНА";
 }
 
-memory.addEventListener("change", memoryUpdate);
+memory.addEventListener("change",()=>{memoryUpdate();if(memory.checked)restoreCloudChat();});
 memoryUpdate();
 
 /* Бесплатный русский нейросетевой голос Piper — Ruslan */
@@ -2908,7 +2908,11 @@ async function restoreCloudChat(){
       window.clearTimeout(timeoutId);
     }
     if(!response.ok) throw new Error(data.error||"Не удалось восстановить облачную историю");
-    if(!data.restored||!Array.isArray(data.history)||!data.history.length) return;
+    if(!data.restored||!Array.isArray(data.history)||!data.history.length){
+      memoryStatus.dataset.syncState="empty";
+      memoryStatus.textContent="☁ ОБЛАЧНАЯ ИСТОРИЯ ПУСТА";
+      return;
+    }
     const cloudItems=data.history
       .filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string"&&item.content.trim())
       .map(item=>({role:item.role==="assistant"?"bot":"user",text:item.content.slice(0,6000)}));
@@ -2933,8 +2937,12 @@ async function restoreCloudChat(){
       if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
     });
     persistChat();
+    memoryStatus.dataset.syncState="synced";
+    memoryStatus.textContent="☁ ПАМЯТЬ СИНХРОНИЗИРОВАНА";
     console.info("ARES: облачная история восстановлена",data.totalMessages||cloudItems.length);
   }catch(error){
+    memoryStatus.dataset.syncState="error";
+    memoryStatus.textContent="☁ ОШИБКА СИНХРОНИЗАЦИИ";
     console.warn("ARES cloud chat restore failed:",error);
   }
 }
