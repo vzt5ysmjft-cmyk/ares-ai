@@ -102,3 +102,33 @@ export function formatMemoryFactsWithFreshness(selectedFacts, factRecords, now =
     return (index + 1) + ". " + fact + freshness;
   }).join("\n");
 }
+
+/**
+ * Explicitly repeating a remember command reconfirms the fact.
+ * Preserve its original first-seen date and provenance while refreshing
+ * the confirmation timestamp and the user's latest evidence.
+ */
+export function refreshMemoryFactConfirmation(fact, factRecords, evidence, now = new Date().toISOString()) {
+  const records = Array.isArray(factRecords) ? [...factRecords] : [];
+  const normalized = normalize(fact);
+  const index = records.findIndex(item => item && normalize(item.fact) === normalized);
+  if (index >= 0) {
+    records[index] = {
+      ...records[index],
+      lastConfirmedAt: now,
+      evidence: String(evidence || "").slice(0, 240)
+    };
+  } else {
+    const factText = String(fact);
+    const kind = factText.startsWith("[") && factText.includes("]") ? factText.slice(1, factText.indexOf("]")) : "unclassified";
+    records.push({
+      fact: factText,
+      source: "explicit_user_remember_command",
+      firstSeenAt: now,
+      lastConfirmedAt: now,
+      evidence: String(evidence || "").slice(0, 240),
+      kind
+    });
+  }
+  return records.slice(-100);
+}

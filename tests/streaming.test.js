@@ -195,3 +195,37 @@ test("formats memory facts as separate readable lines", async () => {
   assert.equal(formatted.split("\n").length, 2);
   assert.match(formatted, /1\. \[Постоянное\] Первый факт\n2\. \[Постоянное\] Второй факт/);
 });
+
+test("reconfirming a remembered fact refreshes its date but preserves its original first-seen date", async () => {
+  const { refreshMemoryFactConfirmation } = await import("../conversation-context.js");
+  const original = {
+    fact: "[Временно] Текущая рабочая задача",
+    source: "explicit_user_remember_command",
+    firstSeenAt: "2026-01-01T00:00:00.000Z",
+    lastConfirmedAt: "2026-01-01T00:00:00.000Z",
+    evidence: "Старое подтверждение",
+    kind: "Временно"
+  };
+  const updated = refreshMemoryFactConfirmation(
+    "[Временно] Текущая рабочая задача",
+    [original],
+    "Пользователь подтвердил задачу повторно",
+    "2026-12-27T00:00:00.000Z"
+  );
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0].firstSeenAt, original.firstSeenAt);
+  assert.equal(updated[0].lastConfirmedAt, "2026-12-27T00:00:00.000Z");
+  assert.equal(updated[0].evidence, "Пользователь подтвердил задачу повторно");
+});
+
+test("reconfirming a fact with different casing and punctuation updates its existing record", async () => {
+  const { refreshMemoryFactConfirmation } = await import("../conversation-context.js");
+  const updated = refreshMemoryFactConfirmation(
+    "ГОЛОСОВОЙ РЕЖИМ ПРОЕКТА!",
+    [{ fact: "Голосовой режим проекта", firstSeenAt: "2026-01-01", lastConfirmedAt: "2026-01-01" }],
+    "Повторное подтверждение",
+    "2026-12-27T00:00:00.000Z"
+  );
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0].lastConfirmedAt, "2026-12-27T00:00:00.000Z");
+});

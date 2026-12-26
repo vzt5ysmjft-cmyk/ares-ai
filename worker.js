@@ -1,5 +1,5 @@
 import { collectOpenAIEventStream, encodeSSEEvent } from "./streaming.js";
-import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness } from "./conversation-context.js";
+import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness, refreshMemoryFactConfirmation } from "./conversation-context.js";
 function cleanHtml(value) {
   return String(value||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
 }
@@ -599,11 +599,12 @@ const worker = {
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы ARES мог сохранять факты."},400);
         const fact=rememberMatch[1].trim().slice(0,1000);
         if(!fact) return json({error:"Напиши, что именно нужно запомнить."},400);
-        if(!facts.some(x=>normalizeMemoryFact(x)===normalizeMemoryFact(fact))){
+        const existingFact=facts.some(x=>normalizeMemoryFact(x)===normalizeMemoryFact(fact));
+        if(!existingFact){
           if(facts.length>=100) return json({reply:"Память заполнена (100 фактов). Чтобы сохранить новое, сначала удали ненужный факт командой «забудь» или очисти память."});
           facts.push(fact);
-          factRecords.push(factRecordFor(fact,"explicit_user_remember_command",message));
         }
+        factRecords=refreshMemoryFactConfirmation(fact,factRecords,message);
         await env.ARES_MEMORY.put(`facts:${clientId}`,JSON.stringify(facts),{expirationTtl:31536000});
         await env.ARES_MEMORY.put(`fact_records:${clientId}`,JSON.stringify(factRecords.slice(-100)),{expirationTtl:31536000});
         return json({reply:"Запомнил: "+fact});
