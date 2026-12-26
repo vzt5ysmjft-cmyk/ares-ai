@@ -3,12 +3,15 @@ name: ARES streaming transport tests
 on:
   push:
     branches:
+      - main
       - feature/ares-streaming-transport
   pull_request:
     branches:
       - main
     paths:
       - "streaming.js"
+      - "conversation-context.js"
+      - "piper-engine.js"
       - "worker.js"
       - "index.html"
       - "sw.js"
