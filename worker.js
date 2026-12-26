@@ -1,3 +1,5 @@
+import { collectOpenAIEventStream } from "./streaming.js";
+
 function cleanHtml(value) {
   return String(value||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
 }
@@ -340,6 +342,37 @@ export default {
     ctx.waitUntil(Promise.allSettled([refreshGlobalKnowledge(env),refreshProjectDailyReports(env)]));
   },
   async fetch(request, env, ctx) {
+    const wantsStream=request.method==="POST"&&request.headers.get("Accept")?.includes("text/event-stream");
+    if(wantsStream){
+      const origin=request.headers.get("Origin");
+      const streamHeaders={"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Content-Type-Options":"nosniff","Vary":"Origin"};
+      if(origin==="https://vzt5ysmjft-cmyk.github.io") streamHeaders["Access-Control-Allow-Origin"]=origin;
+      const {readable,writable}=new TransformStream();
+      const streamState={writer:writable.getWriter(),streamed:false};
+      const encoder=new TextEncoder();
+      const writeEvent=async(type,data)=>streamState.writer.write(encoder.encode("event: "+type+"\\ndata: "+JSON.stringify(data)+"\\n\\n"));
+      const task=(async()=>{
+        try{
+          const response=await this.handle(request,env,ctx,streamState);
+          const data=await response.clone().json().catch(()=>({error:"Не удалось прочитать ответ ARES"}));
+          if(!response.ok||data.error){
+            await writeEvent("error",{error:data.error||"Ошибка сервера"});
+          }else{
+            if(!streamState.streamed&&typeof data.reply==="string"&&data.reply) await writeEvent("delta",{text:data.reply});
+            await writeEvent("done",{documentContext:data.documentContext,documentName:data.documentName});
+          }
+        }catch(error){
+          try{await writeEvent("error",{error:error?.message||"Ошибка потокового соединения"});}catch{}
+        }finally{
+          try{await streamState.writer.close();}catch{}
+        }
+      })();
+      ctx.waitUntil(task);
+      return new Response(readable,{status:200,headers:streamHeaders});
+    }
+    return this.handle(request,env,ctx,null);
+  },
+  async handle(request, env, ctx, streamState=null) {
     const allowedOrigin="https://vzt5ysmjft-cmyk.github.io";
     const origin=request.headers.get("Origin");
     const headers = {"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
@@ -1511,21 +1544,54 @@ export default {
           ];
           let review;
           try{
-            review=await env.AI.run("@cf/openai/gpt-oss-120b",{
-              messages:reviewMessages,
-              max_tokens:4096,
-              temperature:0.1,
-              reasoning_effort:"high"
-            });
+            if(streamState){
+              const reviewStream=await env.AI.run("@cf/openai/gpt-oss-120b",{
+                messages:reviewMessages,
+                max_tokens:4096,
+                temperature:0.1,
+                reasoning_effort:"high",
+                stream:true
+              });
+              review=await collectOpenAIEventStream(reviewStream,{
+                onText:async text=>{
+                  streamState.streamed=true;
+                  await streamState.writer.write(new TextEncoder().encode("event: delta\\ndata: "+JSON.stringify({text})+"\\n\\n"));
+                }
+              });
+            }else{
+              review=await env.AI.run("@cf/openai/gpt-oss-120b",{
+                messages:reviewMessages,
+                max_tokens:4096,
+                temperature:0.1,
+                reasoning_effort:"high"
+              });
+            }
           }catch(primaryReviewError){
             console.error("ARES GPT-OSS review unavailable; falling back to GLM-4.7-Flash:",primaryReviewError);
-            review=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
-              messages:reviewMessages,
-              max_tokens:4096,
-              temperature:0.1,
-              reasoning_effort:"high",
-              chat_template_kwargs:{enable_thinking:true}
-            });
+            if(streamState){
+              const reviewStream=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+                messages:reviewMessages,
+                max_tokens:4096,
+                temperature:0.1,
+                reasoning_effort:"high",
+                chat_template_kwargs:{enable_thinking:true},
+                stream:true
+              });
+              review=await collectOpenAIEventStream(reviewStream,{
+                onText:async text=>{
+                  streamState.streamed=true;
+                  await streamState.writer.write(new TextEncoder().encode("event: delta\\ndata: "+JSON.stringify({text})+"\\n\\n"));
+                }
+              });
+            }else{
+              review=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+                messages:reviewMessages,
+                max_tokens:4096,
+                temperature:0.1,
+                reasoning_effort:"high",
+                chat_template_kwargs:{enable_thinking:true}
+              });
+            }
           }
           const reviewChoice=review?.choices?.[0]||{};
           const reviewed=reviewChoice.message?.content??review?.response??reviewChoice.text??"";
