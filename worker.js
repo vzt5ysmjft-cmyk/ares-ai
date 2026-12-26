@@ -58,7 +58,7 @@ function parseKnowledgeFeed(xml,sourceName) {
   for(const match of entries){
     const block=match[0];
     const readTag=(name)=>{
-      const found=block.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)<\\/"+name+">","i"));
+      const found=block.match(new RegExp("<"+name+"\\b[^>]*>([\s\\S]*?)<\/"+name+">","i"));
       return found?decodeFeedText(found[1]):"";
     };
     const title=readTag("title").slice(0,300);
@@ -665,11 +665,11 @@ const worker = {
         await env.ARES_MEMORY.put(`fact_records:${clientId}`,JSON.stringify(factRecords),{expirationTtl:31536000});
         return json({reply:"Удалил из памяти: "+removed});
       }
-      const historySearchMatch=message.match(/^\\s*(?:\\/поиск|\\/searchchat)\\s+(.+?)\\s*$/i);
+      const historySearchMatch=message.match(/^\s*(?:\/поиск|\/searchchat)\s+(.+?)\s*$/i);
       if(historySearchMatch){
         if(!memoryEnabled) return json({error:"Включи память ARES, чтобы искать по облачной истории."},400);
         const query=historySearchMatch[1].trim().toLocaleLowerCase("ru-RU");
-        const terms=[...new Set(query.split(/\\s+/).filter(term=>term.length>=2))];
+        const terms=[...new Set(query.split(/\s+/).filter(term=>term.length>=2))];
         if(!terms.length) return json({reply:"Укажи минимум два символа для поиска. Например: /поиск договор подряда"});
         const matches=[];
         for(let index=history.length-1;index>=0;index--){
