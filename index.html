@@ -3150,6 +3150,13 @@ async function speak(t) {
     if (!chunkCount) throw new Error("Piper не создал аудиофрагменты");
   } catch (err) {
     if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
+    // Если один из следующих фрагментов не удалось рассчитать,
+    // убираем уже запланированную часть перед резервным синтезом.
+    for (const source of piperAudioSources) {
+      try { source.onended = null; source.stop(); } catch (e) {}
+      try { source.disconnect(); } catch (e) {}
+    }
+    piperAudioSources = [];
     console.error("Piper TTS error:", err);
     const reason = String(err && err.message ? err.message : err).slice(0, 100);
     const diagnostic = "PIPER: " + reason;
