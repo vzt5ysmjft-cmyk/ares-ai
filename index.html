@@ -2494,6 +2494,18 @@ function scheduleConversationListening(delay = 750) {
     listen();
   }, delay);
 }
+
+// Safari may suspend speech recognition when the user briefly switches apps
+// or locks the screen. Resume only after the page is visible again.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") {
+    cancelConversationListening();
+    return;
+  }
+  if (conversationMode.checked && voice.checked && !activeRequestController && !recognition) {
+    scheduleConversationListening(1100);
+  }
+});
 const input = document.getElementById("message");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
