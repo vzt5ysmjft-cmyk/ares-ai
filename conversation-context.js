@@ -14,6 +14,28 @@ function normalize(value) {
     .replace(/\s+/g, " ");
 }
 
+const RUSSIAN_ENDINGS = [
+  "иями","ями","ами","ого","ему","ому","ее","ие","ые","ое","ей","ий","ый","ой",
+  "ая","яя","ою","ею","ам","ям","ах","ях","ов","ев","ом","ем","ой","ей",
+  "а","я","ы","и","у","ю","е"
+].sort((a,b)=>b.length-a.length);
+
+function stemToken(token) {
+  if (token.length < 5 || !/^[а-я]+$/u.test(token)) return token;
+  for (const ending of RUSSIAN_ENDINGS) {
+    if (token.endsWith(ending) && token.length-ending.length >= 3) {
+      return token.slice(0,-ending.length);
+    }
+  }
+  return token;
+}
+
+function searchableTerms(value) {
+  return normalize(value).split(" ")
+    .filter(term => term.length > 2 && !STOP_WORDS.has(term))
+    .map(stemToken);
+}
+
 /**
  * Finds a few older user/assistant exchanges that overlap with the current
  * question. Recent turns remain in the main prompt; this only recalls older
@@ -21,14 +43,14 @@ function normalize(value) {
  */
 export function selectRelevantConversationHistory(query, history, recentLimit = 24, maxPairs = 4) {
   if (!Array.isArray(history) || history.length <= recentLimit) return [];
-  const terms = [...new Set(normalize(query).split(" ").filter(term => term.length > 2 && !STOP_WORDS.has(term)))];
+  const terms = [...new Set(searchableTerms(query))];
   if (terms.length < 2) return [];
   const cutoff = Math.max(0, history.length - recentLimit);
   const candidates = [];
   for (let index = 0; index < cutoff; index++) {
     const item = history[index];
     if (!item || item.role !== "user" || typeof item.content !== "string") continue;
-    const words = new Set(normalize(item.content).split(" "));
+    const words = new Set(searchableTerms(item.content));
     const overlap = terms.reduce((sum, term) => sum + (words.has(term) ? (term.length >= 7 ? 3 : 2) : 0), 0);
     if (overlap < 3) continue;
     candidates.push({ index, score: overlap + index / Math.max(1, cutoff) });

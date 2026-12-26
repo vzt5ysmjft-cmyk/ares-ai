@@ -148,3 +148,19 @@ test("keeps the most relevant older matches and returns them in chronological or
   assert.equal(recalled.length, 2);
   assert.ok(recalled[0].index < recalled[1].index);
 });
+
+
+test("matches older Russian conversation despite grammatical word endings", async () => {
+  const { selectRelevantConversationHistory } = await import("../conversation-context.js");
+  const history = [
+    { role: "user", content: "Обсуждали голосовой режим проекта ARES и сохранение памяти" },
+    { role: "assistant", content: "Сделаем голосовой диалог непрерывным." },
+    ...Array.from({ length: 24 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "Нейтральное новое сообщение " + i
+    }))
+  ];
+  const recalled = selectRelevantConversationHistory("Что решили по голосовому режиму проектов ARES?", history);
+  assert.equal(recalled.length, 1);
+  assert.match(recalled[0].assistant, /непрерывным/);
+});
