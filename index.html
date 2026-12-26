@@ -2811,6 +2811,7 @@ async function readAresStream(response,onDelta){
   const decoder=new TextDecoder();
   let buffer="";
   let result={};
+  let finished=false;
   const processFrame=frame=>{
     const data=frame.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trimStart()).join("\n");
     if(!data)return;
@@ -2835,6 +2836,7 @@ async function readAresStream(response,onDelta){
     buffer+=decoder.decode();
     if(buffer.trim())processFrame(buffer);
   }finally{reader.releaseLock();}
+  if(!finished) throw new Error("Потоковый ответ ARES завершился без финального события.");
   return result;
 }
 
