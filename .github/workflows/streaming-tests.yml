@@ -24,5 +24,12 @@ jobs:
           node-version: 22
       - name: Check Worker module syntax
         run: node --experimental-default-type=module --check worker.js
+      - name: Check browser script syntax
+        run: >-
+          node --input-type=module -e 'import fs from "node:fs";
+          const html=fs.readFileSync("index.html","utf8");
+          const scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
+          if(!scripts.length) throw new Error("No inline scripts found");
+          for(const script of scripts) new Function(script);'
       - name: Run streaming parser tests
         run: node --experimental-default-type=module --test tests/streaming.test.js
