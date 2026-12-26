@@ -1,1 +1,22 @@
-{"name":"ARES AI","short_name":"ARES","start_url":"./index.html","display":"standalone","background_color":"#0b1020","theme_color":"#101522","description":"Персональный ИИ — первый прототип"}
+{
+  "name": "ARES AI",
+  "short_name": "ARES",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020817",
+  "theme_color": "#020817",
+  "description": "Персональный ИИ-компаньон ARES AI",
+  "scope": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "icons": [
+    {
+      "src": "./ares-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
