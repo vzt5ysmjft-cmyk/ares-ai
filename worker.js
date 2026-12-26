@@ -411,6 +411,7 @@ const worker = {
         await env.ARES_MEMORY.put(rateKey,String(used+1),{expirationTtl:120});
       } catch(rateError) {
         console.error("ARES rate limit storage unavailable:",rateError);
+        return json({error:"Сервис ограничения частоты запросов временно недоступен. Запрос не отправлен; попробуй позже."},503);
       }
       let body,file=null;
       if(contentType.includes("multipart/form-data")){
