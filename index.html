@@ -2286,6 +2286,24 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
 .msg .copy-reply:active{background:rgba(49,105,151,.42)}
 .msg .copy-reply:focus-visible{outline:2px solid rgba(123,190,245,.75);outline-offset:2px}
 
+
+.stop-generation{
+ margin:7px 0 2px auto;
+ min-height:30px;
+ padding:5px 11px;
+ border:1px solid rgba(115,174,220,.28);
+ border-radius:10px;
+ background:rgba(22,42,63,.42);
+ color:rgba(205,226,245,.86);
+ font:inherit;
+ font-size:11px;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+.stop-generation[hidden]{display:none}
+.stop-generation:active{background:rgba(57,95,132,.55)}
+.stop-generation:focus-visible{outline:2px solid rgba(123,190,245,.75);outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -2337,6 +2355,7 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
   <button class="send" id="send" type="button" aria-label="Отправить">➤</button>
   <button class="mic" id="mic" type="button" aria-label="Начать голосовое общение" title="Голосовое общение"><svg class="mic-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="11" y="3.5" width="10" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 15.5v1a8.5 8.5 0 0 0 17 0v-1M16 25v4M11.5 29h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 12v7M28 12v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".72"/></svg></button>
  </div>
+ <button class="stop-generation" id="stopGeneration" type="button" hidden>■ Остановить ответ</button>
  <div class="filehint" id="fileHint">Файлы до 10 МБ · PDF, Word, Excel, CSV, TXT и изображения</div>
  <div class="filehint" id="memoryHint">История хранится в облаке ARES. Создай ключ восстановления, чтобы вернуть профиль и переписку после очистки данных браузера или на другом устройстве.</div>
  <div class="filehint" id="privacyHint">Ключ восстановления — секрет для доступа ко всей истории профиля. Храни его в надёжном месте и никому не передавай.</div>
@@ -2426,6 +2445,16 @@ const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const generateImageButton=document.getElementById("generateImage");
 const historySearchButton=document.getElementById("historySearch");
+const stopGenerationButton=document.getElementById("stopGeneration");
+let activeRequestController=null;
+let userRequestedStop=false;
+stopGenerationButton.addEventListener("click",()=>{
+  if(!activeRequestController)return;
+  userRequestedStop=true;
+  stopGenerationButton.disabled=true;
+  stopGenerationButton.textContent="Останавливаю…";
+  activeRequestController.abort();
+});
 const chat = document.getElementById("chat");
 const memoryStatus = document.getElementById("memoryStatus");
 const fileBtn=document.getElementById("fileBtn");
@@ -2918,6 +2947,11 @@ async function sendMessage() {
   );
   // Не оставляем интерфейс в бесконечном состоянии ожидания при зависшем соединении.
   const requestController = new AbortController();
+  activeRequestController=requestController;
+  userRequestedStop=false;
+  stopGenerationButton.hidden=false;
+  stopGenerationButton.disabled=false;
+  stopGenerationButton.textContent="■ Остановить ответ";
   const requestTimeout = setTimeout(() => requestController.abort(), 120000);
 
   try {
@@ -2969,6 +3003,12 @@ async function sendMessage() {
     }
 
   } catch (e) {
+    if(userRequestedStop){
+      const partial=wait.querySelector(".content")?.textContent||"";
+      if(!partial.trim()) wait.querySelector(".content").textContent="Ответ остановлен пользователем.";
+      persistChat();
+      state("ОТВЕТ ОСТАНОВЛЕН");
+    }else{
     wait.remove();
     // Не теряем текст пользователя при сетевой ошибке или тайм-ауте.
     // Если пользователь уже начал вводить новое сообщение, не перезаписываем его.
@@ -2980,9 +3020,14 @@ async function sendMessage() {
 
     addMessage(errorText,"bot");
     state("ОШИБКА ПОДКЛЮЧЕНИЯ");
+    }
 
   } finally {
     clearTimeout(requestTimeout);
+    activeRequestController=null;
+    userRequestedStop=false;
+    stopGenerationButton.hidden=true;
+    stopGenerationButton.disabled=false;
     send.disabled = false;
   }
 }
