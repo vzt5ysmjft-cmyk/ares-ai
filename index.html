@@ -2389,6 +2389,10 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
    <span>◖))</span>Голосовой ответ
    <input id="voiceOn" type="checkbox">
   </label>
+  <label class="option" title="После ответа ARES автоматически включит микрофон для следующей реплики">
+   <span>↻</span>Непрерывный диалог
+   <input id="conversationMode" type="checkbox">
+  </label>
   <button class="option" id="historySearch" type="button" aria-label="Найти сообщение в облачной истории" title="Поиск по сохранённой переписке"><span>⌕</span>Поиск по истории</button>
   <button class="option" id="exportChat" type="button" title="Сохранить текущую переписку в текстовый файл"><span>↓</span>Экспорт переписки</button>
   <button class="option" id="newChat" type="button">
@@ -2471,6 +2475,25 @@ document.addEventListener("visibilitychange", () => {
 
 const memory = document.getElementById("memoryOn");
 const voice = document.getElementById("voiceOn");
+const conversationMode = document.getElementById("conversationMode");
+let conversationListenTimer = null;
+
+function cancelConversationListening() {
+  if (conversationListenTimer !== null) {
+    clearTimeout(conversationListenTimer);
+    conversationListenTimer = null;
+  }
+}
+
+function scheduleConversationListening(delay = 750) {
+  cancelConversationListening();
+  if (!conversationMode.checked || !voice.checked) return;
+  conversationListenTimer = window.setTimeout(() => {
+    conversationListenTimer = null;
+    if (!conversationMode.checked || !voice.checked || document.visibilityState !== "visible" || activeRequestController || recognition) return;
+    listen();
+  }, delay);
+}
 const input = document.getElementById("message");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
@@ -2692,12 +2715,41 @@ async function initPiper() {
   return piperLoading;
 }
 
+conversationMode.checked = localStorage.getItem("ares_continuous_dialogue") === "true";
+conversationMode.addEventListener("change", () => {
+  localStorage.setItem("ares_continuous_dialogue", String(conversationMode.checked));
+  cancelConversationListening();
+  if (conversationMode.checked) {
+    voice.checked = true;
+    localStorage.setItem("ares_voice_allowed", "true");
+    unlockVoice();
+    addMessage("Непрерывный диалог включён. Нажми микрофон один раз: после каждого моего ответа я снова буду слушать. Чтобы закончить, выключи этот режим.", "bot");
+  } else {
+    if (recognition) {
+      ++recognitionSessionId;
+      try { recognition.abort(); } catch (e) {}
+      recognition = null;
+      mic.classList.remove("active");
+    }
+    state("НЕПРЕРЫВНЫЙ ДИАЛОГ ВЫКЛЮЧЕН");
+  }
+});
+
 voice.addEventListener("change", () => {
   localStorage.setItem("ares_voice_allowed", String(voice.checked));
   if (voice.checked) {
     unlockVoice();
     speak("Голосовой режим включён. Ты слышишь мой особенный голос ARES.");
   } else {
+    conversationMode.checked = false;
+    localStorage.setItem("ares_continuous_dialogue", "false");
+    cancelConversationListening();
+    if (recognition) {
+      ++recognitionSessionId;
+      try { recognition.abort(); } catch (e) {}
+      recognition = null;
+      mic.classList.remove("active");
+    }
     stopVoiceSpeech();
     if (piperAudioContext) {
       try { piperAudioContext.suspend(); } catch (e) {}
@@ -3139,6 +3191,7 @@ async function speak(t) {
           piperAudioSources = piperAudioSources.filter(item => item !== source);
           if (isLast && speechRequestId === piperSpeechRequestId && !piperAudioSources.length) {
             state("ГОТОВ К ОБЩЕНИЮ");
+            scheduleConversationListening();
           }
         };
         source.start(nextStart);
@@ -3164,7 +3217,7 @@ async function speak(t) {
     if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
       const fallback = new SpeechSynthesisUtterance(String(t || ""));
       fallback.lang = "ru-RU";
-      fallback.onend = () => state(diagnostic);
+      fallback.onend = () => { state(diagnostic); scheduleConversationListening(); };
       fallback.onerror = () => state(diagnostic);
       speechSynthesis.speak(fallback);
       state(diagnostic);
@@ -3214,6 +3267,7 @@ function createLiveVoiceStream() {
         piperAudioSources = piperAudioSources.filter(item => item !== source);
         if (requestId === piperSpeechRequestId && !piperAudioSources.length && !buffer.trim()) {
           state("ГОТОВ К ОБЩЕНИЮ");
+          scheduleConversationListening();
         }
       };
       source.start(startAt);
@@ -3242,6 +3296,7 @@ function createLiveVoiceStream() {
       await chain;
       if (requestId === piperSpeechRequestId && voice.checked && !piperAudioSources.length) {
         state("ГОТОВ К ОБЩЕНИЮ");
+        scheduleConversationListening();
       }
       return sentenceCount > 0 && !failed;
     }
@@ -3583,12 +3638,13 @@ function listen() {
   activeRecognition.onerror = () => {
     if (sessionId !== recognitionSessionId) return;
     mic.classList.remove("active");
+    if (conversationMode.checked) {
+      conversationMode.checked = false;
+      localStorage.setItem("ares_continuous_dialogue", "false");
+      cancelConversationListening();
+    }
     state("ГОТОВ К ОБЩЕНИЮ");
-
-    addMessage(
-      "Не удалось распознать речь. Проверь доступ к микрофону или воспользуйся диктовкой клавиатуры.",
-      "bot"
-    );
+    addMessage("Не удалось распознать речь. Непрерывный диалог остановлен. Проверь доступ к микрофону и попробуй снова.", "bot");
   };
 
   activeRecognition.onend = () => {
@@ -3605,6 +3661,7 @@ function listen() {
       }, 300);
     } else {
       state("ГОТОВ К ОБЩЕНИЮ");
+      if (conversationMode.checked) scheduleConversationListening(900);
     }
   };
 
@@ -3620,8 +3677,17 @@ function listen() {
 }
 
 mic.addEventListener("click", () => {
-  // Голосовой ввод всегда имеет приоритет: ARES замолкает сразу,
-  // не дожидаясь завершения генерации или воспроизведения фразы.
+  cancelConversationListening();
+  // Повторное нажатие микрофона останавливает текущую сессию распознавания.
+  if (recognition) {
+    ++recognitionSessionId;
+    try { recognition.abort(); } catch (e) {}
+    recognition = null;
+    mic.classList.remove("active");
+    state("ГОТОВ К ОБЩЕНИЮ");
+    return;
+  }
+  // Голосовой ввод имеет приоритет и прерывает речь ARES.
   stopVoiceSpeech();
   unlockVoice();
   listen();
