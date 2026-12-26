@@ -665,6 +665,28 @@ const worker = {
         await env.ARES_MEMORY.put(`fact_records:${clientId}`,JSON.stringify(factRecords),{expirationTtl:31536000});
         return json({reply:"Удалил из памяти: "+removed});
       }
+      const historySearchMatch=message.match(/^\\s*(?:\\/поиск|\\/searchchat)\\s+(.+?)\\s*$/i);
+      if(historySearchMatch){
+        if(!memoryEnabled) return json({error:"Включи память ARES, чтобы искать по облачной истории."},400);
+        const query=historySearchMatch[1].trim().toLocaleLowerCase("ru-RU");
+        const terms=[...new Set(query.split(/\\s+/).filter(term=>term.length>=2))];
+        if(!terms.length) return json({reply:"Укажи минимум два символа для поиска. Например: /поиск договор подряда"});
+        const matches=[];
+        for(let index=history.length-1;index>=0;index--){
+          const item=history[index];
+          if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string") continue;
+          const content=item.content.toLocaleLowerCase("ru-RU");
+          if(terms.every(term=>content.includes(term))){
+            matches.push({index:index+1,role:item.role==="user"?"Ты":"ARES",content:item.content});
+          }
+        }
+        if(!matches.length) return json({reply:"В облачной истории не нашёл сообщений по запросу «"+historySearchMatch[1].trim().slice(0,120)+"»."});
+        const shown=matches.slice(0,8).map((item,i)=>{
+          const excerpt=item.content.length>520?item.content.slice(0,520).trimEnd()+"…":item.content;
+          return (i+1)+". Сообщение №"+item.index+" · "+item.role+"\\n"+excerpt;
+        });
+        return json({reply:"Нашёл совпадений: "+matches.length+". Показываю до 8 последних:\\n\\n"+shown.join("\\n\\n")+(matches.length>8?"\\n\\nОстальные совпадения тоже сохранены в истории.":"")});
+      }
       if(/^\s*\/restorechat\s*$/i.test(message)){
         if(!memoryEnabled) return json({error:"Включи переключатель памяти, чтобы восстановить облачную историю."},400);
         const restoredHistory=history.slice(-200).map(item=>({
