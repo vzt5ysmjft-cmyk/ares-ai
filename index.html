@@ -2852,7 +2852,7 @@ function renderMediaCard(messageEl,meta,blob=null){
  if(blob){
   const link=document.createElement("a");link.className="media-download";link.href=objectUrl;link.download=meta.attachmentName||"ares-image.png";link.textContent="↓ Открыть / сохранить";info.append(link);
  }else{
-  const note=document.createElement("span");note.className="media-note";note.textContent="Файл отображён в истории; для повторного открытия нужен исходный файл на этом устройстве.";info.append(note);
+  const note=document.createElement("span");note.className="media-note";note.textContent=meta.mediaStored==="false"?"Копию файла не удалось сохранить на этом устройстве. Исходный файл нужно прикрепить повторно после перезагрузки.":"Файл отображён в истории; для повторного открытия нужен исходный файл на этом устройстве.";info.append(note);
  }
  card.append(info);content.append(card);
 }
@@ -2868,7 +2868,7 @@ function persistChat() {
         role:el.classList.contains("user")?"user":"bot",
         text:(el.querySelector(".content")?.childNodes[0]?.textContent||el.querySelector(".content")?.textContent||"").slice(0,6000)
       };
-      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize"])if(el.dataset[key])item[key]=el.dataset[key];
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(el.dataset[key])item[key]=el.dataset[key];
       return item;
     }).filter(item=>item.text||item.mediaId).slice(-200);
     localStorage.setItem(localChatKey,JSON.stringify(items));
@@ -3155,11 +3155,21 @@ async function sendMessage() {
   if ((!message && !file) || send.disabled) return;
 
   const userMessage=addMessage(message || "📎 Файл: " + file.name, "user");
+  let attachmentSavedLocally=true;
   if(file){
-    const meta={mediaId:mediaId(),mediaKind:"attachment",mediaType:file.type||"application/octet-stream",attachmentName:file.name,attachmentSize:String(file.size)};
+    const meta={mediaId:mediaId(),mediaKind:"attachment",mediaType:file.type||"application/octet-stream",attachmentName:file.name,attachmentSize:String(file.size),mediaStored:"pending"};
     Object.assign(userMessage.dataset,meta);
     renderMediaCard(userMessage,meta,file);
-    saveAresMedia(meta.mediaId,file).catch(error=>console.warn("ARES: не удалось сохранить вложение локально",error));
+    try{
+      await saveAresMedia(meta.mediaId,file);
+      userMessage.dataset.mediaStored="true";
+      fileHint.textContent="Вложение сохранено в памяти устройства и отправляется ARES";
+    }catch(storageError){
+      userMessage.dataset.mediaStored="false";
+      fileHint.textContent="Файл отправится ARES, но копию не удалось сохранить на устройстве. Не закрывай страницу до ответа.";
+      console.warn("ARES: не удалось сохранить вложение локально",storageError);
+    }
+    renderMediaCard(userMessage,{...meta,mediaStored:userMessage.dataset.mediaStored},file);
     persistChat();
   }
   input.value = "";
@@ -3216,8 +3226,12 @@ async function sendMessage() {
       activeDocumentContext=data.documentContext;
       activeDocumentName=data.documentName||(file?file.name:"файл");
       try{sessionStorage.setItem("ares_document_context",activeDocumentContext);}catch(e){}
-      fileInput.value="";
-      fileHint.textContent="Файл обработан ARES";
+      if(!file || attachmentSavedLocally){
+        fileInput.value="";
+        fileHint.textContent="Файл обработан ARES";
+      }else{
+        fileHint.textContent="ARES обработал файл, но локальная копия не сохранена. Оставил файл выбранным для повторной отправки.";
+      }
       document.getElementById("filePreview")?.remove();
       if(filePreviewUrl){URL.revokeObjectURL(filePreviewUrl);filePreviewUrl="";}
     }
