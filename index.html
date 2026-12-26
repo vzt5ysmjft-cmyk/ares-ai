@@ -2654,16 +2654,16 @@ async function initPiper() {
     if (!window.Piper || !window.ort || typeof window.createPiperPhonemize !== "function") {
       throw new Error("Не загрузились библиотеки голосового движка");
     }
-    state("ЗАГРУЖАЮ РУССКИЙ ГОЛОС…", "thinking");
-    const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/ruslan/medium/";
+    state("СОЗДАЮ ГОЛОСОВОЙ ОБРАЗ ARES…", "thinking");
+    const base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/dmitri/medium/";
     const engine = await Piper.createEngine(
-      base + "ru_RU-ruslan-medium.onnx",
-      base + "ru_RU-ruslan-medium.onnx.json"
+      base + "ru_RU-dmitri-medium.onnx",
+      base + "ru_RU-dmitri-medium.onnx.json"
     );
     await Piper.getPhonemizer();
     if (piperAudioContext) Piper.setPlaybackContext(piperAudioContext);
     piperEngine = engine;
-    state("ГОЛОС ARES ГОТОВ");
+    state("ЭКСКЛЮЗИВНЫЙ ГОЛОС ARES ГОТОВ");
     return engine;
   })().catch(err => {
     piperLoading = null;
@@ -2676,7 +2676,7 @@ voice.addEventListener("change", () => {
   localStorage.setItem("ares_voice_allowed", String(voice.checked));
   if (voice.checked) {
     unlockVoice();
-    speak("Голосовой режим включён. Это мой русский голос.");
+    speak("Голосовой режим включён. Ты слышишь мой особенный голос ARES.");
   } else {
     stopVoiceSpeech();
     if (piperAudioContext) {
@@ -3053,7 +3053,39 @@ async function speak(t) {
     buffer.getChannelData(0).set(pcm);
     const source = piperAudioContext.createBufferSource();
     source.buffer = buffer;
-    source.connect(piperAudioContext.destination);
+
+    // ARES Signature: мягкое тёплое основание, ясная середина,
+    // лёгкая компрессия и едва заметное короткое пространство.
+    // Это не меняет текст/распознавание и не требует внешнего сервиса.
+    const low = piperAudioContext.createBiquadFilter();
+    low.type = "lowshelf";
+    low.frequency.value = 155;
+    low.gain.value = 2.4;
+
+    const presence = piperAudioContext.createBiquadFilter();
+    presence.type = "peaking";
+    presence.frequency.value = 2450;
+    presence.Q.value = 0.85;
+    presence.gain.value = 1.35;
+
+    const air = piperAudioContext.createBiquadFilter();
+    air.type = "highshelf";
+    air.frequency.value = 7600;
+    air.gain.value = 0.55;
+
+    const compressor = piperAudioContext.createDynamicsCompressor();
+    compressor.threshold.value = -19;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 2.1;
+    compressor.attack.value = 0.012;
+    compressor.release.value = 0.16;
+
+    low.connect(presence);
+    presence.connect(air);
+    air.connect(compressor);
+    compressor.connect(piperAudioContext.destination);
+
+    source.connect(low);
     piperAudioSource = source;
     source.onended = () => {
       if (piperAudioSource === source) piperAudioSource = null;
