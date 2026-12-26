@@ -2326,6 +2326,7 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
    <span>◖))</span>Голосовой ответ
    <input id="voiceOn" type="checkbox">
   </label>
+  <button class="option" id="historySearch" type="button" aria-label="Найти сообщение в облачной истории" title="Поиск по сохранённой переписке"><span>⌕</span>Поиск по истории</button>
   <button class="option" id="newChat" type="button">
    <span>⟳</span>Новый чат
   </button>
@@ -2401,6 +2402,7 @@ const input = document.getElementById("message");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const generateImageButton=document.getElementById("generateImage");
+const historySearchButton=document.getElementById("historySearch");
 const chat = document.getElementById("chat");
 const memoryStatus = document.getElementById("memoryStatus");
 const fileBtn=document.getElementById("fileBtn");
@@ -2985,6 +2987,12 @@ async function generateImageFromPrompt(){
   }
 }
 generateImageButton.addEventListener("click",generateImageFromPrompt);
+historySearchButton.addEventListener("click",()=>{
+  if(!memory.checked){addMessage("Включи память ARES, чтобы искать по облачной истории.","bot");return;}
+  input.value="/поиск ";
+  input.focus();
+  state("ПОИСК ПО ИСТОРИИ");
+});
 
 /* Кнопка отправки */
 send.addEventListener("click", () => {
