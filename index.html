@@ -2296,7 +2296,10 @@ button:focus-visible,input:focus-visible,.orb-area:focus-visible{outline:2px sol
  -webkit-tap-highlight-color:transparent;
 }
 .msg .copy-reply:active{background:rgba(49,105,151,.42)}
-.msg .copy-reply:focus-visible{outline:2px solid rgba(123,190,245,.75);outline-offset:2px}
+.msg .copy-reply:focus-visible,.msg .export-reply:focus-visible{outline:2px solid rgba(123,190,245,.75);outline-offset:2px}
+.reply-export{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 auto;justify-content:flex-end}
+.msg .export-reply{min-height:26px;padding:4px 8px;border:1px solid rgba(72,174,225,.25);border-radius:8px;background:rgba(12,48,75,.38);color:rgba(151,220,246,.88);font:inherit;font-size:10px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.msg .export-reply:active{background:rgba(34,100,145,.48)}
 
 
 .stop-generation{
@@ -2667,6 +2670,32 @@ function state(t, mode = "") {
   }
 }
 
+/* Экспорт ответа ARES в локальный файл */
+function downloadAresReply(text,format){
+ const source=String(text||"").trim();
+ if(!source)return;
+ const firstLine=source.split("\n").map(line=>line.trim()).find(Boolean)||"ответ-ARES";
+ const base=firstLine.toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"").slice(0,48)||"ответ-ARES";
+ const stamp=new Date().toISOString().slice(0,10);
+ let content,mime,extension;
+ if(format==="html"){
+  const escapeHtml=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  content="<!doctype html>\n<html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+escapeHtml(firstLine)+"</title><style>body{font-family:Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 24px;color:#172334;line-height:1.6}h1{font-size:20px;border-bottom:1px solid #d5e0ea;padding-bottom:12px}main{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin-top:32px;color:#718096;font-size:12px}@media print{body{margin:18mm auto;padding:0}}</style></head><body><h1>"+escapeHtml(firstLine)+"</h1><main>"+escapeHtml(source)+"</main><footer>Подготовлено ARES AI · "+escapeHtml(new Date().toLocaleString("ru-RU"))+"</footer></body></html>";
+  mime="text/html;charset=utf-8";extension="html";
+ }else if(format==="md"){
+  content="# "+firstLine+"\n\n"+source+"\n\n---\n*Подготовлено ARES AI · "+new Date().toLocaleString("ru-RU")+"*\n";
+  mime="text/markdown;charset=utf-8";extension="md";
+ }else{
+  content="ARES AI\n"+new Date().toLocaleString("ru-RU")+"\n\n"+source+"\n";
+  mime="text/plain;charset=utf-8";extension="txt";
+ }
+ const blob=new Blob(["\uFEFF",content],{type:mime});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;link.download="ARES-"+base+"-"+stamp+"."+extension;link.style.display="none";
+ document.body.append(link);link.click();link.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 /* Сообщения */
 function addMessage(t, type) {
   const el = document.createElement("div");
@@ -2713,6 +2742,16 @@ function addMessage(t, type) {
     const body=document.createElement("div");
     body.className="reply-body";
     body.append(c,copy);
+    const exports=document.createElement("div");
+    exports.className="reply-export";
+    [["TXT","txt"],["MD","md"],["HTML","html"]].forEach(([label,format])=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="export-reply";button.textContent="Сохранить "+label;
+      button.setAttribute("aria-label","Сохранить ответ ARES как файл "+label);
+      button.addEventListener("click",()=>downloadAresReply(c.textContent,format));
+      exports.append(button);
+    });
+    body.append(exports);
     el.append(av,body);
   } else {
     const c = document.createElement("div");
