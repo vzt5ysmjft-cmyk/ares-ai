@@ -2611,6 +2611,22 @@ let voiceUnlocked = false;
 let piperEngine = null;
 let piperLoading = null;
 let piperAudioContext = null;
+let piperAudioSource = null;
+let piperSpeechRequestId = 0;
+
+// Немедленно останавливает текущую речь и делает недействительной
+// ещё генерируемую фразу, чтобы старый звук не включился позже.
+function stopVoiceSpeech() {
+  piperSpeechRequestId++;
+  if (piperAudioSource) {
+    try { piperAudioSource.onended = null; piperAudioSource.stop(); } catch (e) {}
+    try { piperAudioSource.disconnect(); } catch (e) {}
+    piperAudioSource = null;
+  }
+  if ("speechSynthesis" in window) {
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+}
 
 function unlockVoice() {
   if (!voice.checked) return;
@@ -2662,7 +2678,7 @@ voice.addEventListener("change", () => {
     unlockVoice();
     speak("Голосовой режим включён. Это мой русский голос.");
   } else {
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    stopVoiceSpeech();
     if (piperAudioContext) {
       try { piperAudioContext.suspend(); } catch (e) {}
     }
@@ -2996,11 +3012,13 @@ identityReady.then(async()=>{restoreChat();await restoreCloudChat();}).catch(err
 /* Автоматическое озвучивание ответов отдельной русской моделью Piper */
 async function speak(t) {
   if (!voice.checked) {
+    stopVoiceSpeech();
     state("ГОТОВ К ОБЩЕНИЮ");
     return;
   }
+  stopVoiceSpeech();
+  const speechRequestId = piperSpeechRequestId;
   try {
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
     const engine = await initPiper();
     if (!piperAudioContext) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -3025,16 +3043,25 @@ async function speak(t) {
       lengthScale: 1.06,
       sentenceSilence: 0.28
     });
+    // Пользователь мог нажать микрофон или выключить голос,
+    // пока Piper рассчитывал аудио. В таком случае звук не запускаем.
+    if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
     if (!pcm || !pcm.length) throw new Error("Piper не создал аудиоданные");
     if (piperAudioContext.state !== "running") await piperAudioContext.resume();
+    if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
     const buffer = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
     buffer.getChannelData(0).set(pcm);
     const source = piperAudioContext.createBufferSource();
     source.buffer = buffer;
     source.connect(piperAudioContext.destination);
-    source.onended = () => state("ГОТОВ К ОБЩЕНИЮ");
+    piperAudioSource = source;
+    source.onended = () => {
+      if (piperAudioSource === source) piperAudioSource = null;
+      if (speechRequestId === piperSpeechRequestId) state("ГОТОВ К ОБЩЕНИЮ");
+    };
     source.start();
   } catch (err) {
+    if (speechRequestId !== piperSpeechRequestId || !voice.checked) return;
     console.error("Piper TTS error:", err);
     const reason = String(err && err.message ? err.message : err).slice(0, 100);
     const diagnostic = "PIPER: " + reason;
@@ -3370,6 +3397,9 @@ function listen() {
 }
 
 mic.addEventListener("click", () => {
+  // Голосовой ввод всегда имеет приоритет: ARES замолкает сразу,
+  // не дожидаясь завершения генерации или воспроизведения фразы.
+  stopVoiceSpeech();
   unlockVoice();
   listen();
 });
