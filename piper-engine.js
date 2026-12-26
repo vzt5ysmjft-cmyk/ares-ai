@@ -62,7 +62,7 @@ async function fetchVoiceAsset(url, asJson = false) {
   } catch (cacheOrNetworkError) {
     if (response) throw cacheOrNetworkError;
     // Cache API may be disabled in private browsing or under storage pressure.
-    if (cacheOrNetworkError instanceof TypeError || /cache|storage|quota/i.test(String(cacheOrNetworkError))) {
+    if (cacheOrNetworkError instanceof TypeError || cacheOrNetworkError?.name === "SecurityError" || /cache|storage|quota|insecure/i.test(String(cacheOrNetworkError))) {
       console.warn("ARES voice persistent cache unavailable; using network:", cacheOrNetworkError);
     } else {
       throw cacheOrNetworkError;
