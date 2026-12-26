@@ -2483,6 +2483,7 @@ let userRequestedStop=false;
 stopGenerationButton.addEventListener("click",()=>{
   if(!activeRequestController)return;
   userRequestedStop=true;
+  stopVoiceSpeech();
   stopGenerationButton.disabled=true;
   stopGenerationButton.textContent="Останавливаю…";
   activeRequestController.abort();
@@ -3173,6 +3174,80 @@ async function speak(t) {
   }
 }
 
+/* Live voice: synthesize each completed sentence while the server is still streaming text. */
+function createLiveVoiceStream() {
+  if (!voice.checked) return null;
+  const requestId = piperSpeechRequestId;
+  let buffer = "";
+  let chain = Promise.resolve();
+  let started = false;
+  let failed = false;
+  let nextStart = 0;
+  let sentenceCount = 0;
+
+  const enqueue = sentence => {
+    const clean = sentence.replace(/\s+/g, " ").trim();
+    if (!clean || failed) return;
+    sentenceCount++;
+    chain = chain.then(async () => {
+      if (requestId !== piperSpeechRequestId || !voice.checked) return;
+      const engine = await initPiper();
+      if (!piperAudioContext) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) throw new Error("Аудио не поддерживается");
+        piperAudioContext = new AudioCtx();
+        Piper.setPlaybackContext(piperAudioContext);
+      }
+      if (piperAudioContext.state === "suspended") await piperAudioContext.resume();
+      if (requestId !== piperSpeechRequestId || !voice.checked) return;
+      const pcm = await engine.speak(clean, { lengthScale: 1.06, sentenceSilence: 0 });
+      if (!pcm || !pcm.length || requestId !== piperSpeechRequestId || !voice.checked) return;
+      const bufferData = piperAudioContext.createBuffer(1, pcm.length, engine.sampleRate);
+      bufferData.getChannelData(0).set(pcm);
+      const source = piperAudioContext.createBufferSource();
+      source.buffer = bufferData;
+      source.connect(piperAudioContext.destination);
+      const startAt = Math.max(piperAudioContext.currentTime + 0.025, nextStart);
+      nextStart = startAt + pcm.length / engine.sampleRate + 0.16;
+      piperAudioSources.push(source);
+      source.onended = () => {
+        piperAudioSources = piperAudioSources.filter(item => item !== source);
+        if (requestId === piperSpeechRequestId && !piperAudioSources.length && !buffer.trim()) {
+          state("ГОТОВ К ОБЩЕНИЮ");
+        }
+      };
+      source.start(startAt);
+      if (!started) {
+        started = true;
+        state("ОТВЕЧАЮ ГОЛОСОМ ARES", "speaking");
+      }
+    }).catch(error => {
+      failed = true;
+      console.warn("ARES live voice:", error);
+    });
+  };
+
+  return {
+    push(text) {
+      if (failed || requestId !== piperSpeechRequestId || !voice.checked) return;
+      buffer += String(text || "");
+      // Split only at sentence boundaries; keep the unfinished tail for the next SSE chunk.
+      const parts = buffer.split(/(?<=[.!?…])\s+/u);
+      buffer = parts.pop() || "";
+      for (const part of parts) enqueue(part);
+    },
+    async finish() {
+      if (buffer.trim()) enqueue(buffer);
+      buffer = "";
+      await chain;
+      if (requestId === piperSpeechRequestId && voice.checked && !piperAudioSources.length) {
+        state("ГОТОВ К ОБЩЕНИЮ");
+      }
+      return sentenceCount > 0 && !failed;
+    }
+  };
+}
+
 /* Read the server-sent events used by ARES. UTF-8 and event boundaries may split across chunks. */
 async function readAresStream(response,onDelta){
   if(!response.body) throw new Error("Потоковый ответ ARES пуст.");
@@ -3275,10 +3350,13 @@ async function sendMessage() {
     if(res.headers.get("Content-Type")?.includes("text/event-stream")){
       const content=wait.querySelector(".content");
       content.textContent="";
+      const liveVoice = voice.checked ? createLiveVoiceStream() : null;
       data=await readAresStream(res,part=>{
         content.textContent+=part;
+        if(liveVoice) liveVoice.push(part);
         chat.scrollTop=chat.scrollHeight;
       });
+      if(liveVoice) await liveVoice.finish();
     }else{
       data=await res.json();
       if(!res.ok) throw new Error(data.error||"Ошибка сервера");
@@ -3304,13 +3382,16 @@ async function sendMessage() {
     else persistChat();
 
     if (voice.checked) {
-      speak(reply);
+      // For streamed replies, speech has already been queued sentence by sentence.
+      // Non-streaming responses (for example file analysis) use the regular voice path.
+      if (!res.headers.get("Content-Type")?.includes("text/event-stream")) speak(reply);
     } else {
       state("ГОТОВ К ОБЩЕНИЮ");
     }
 
   } catch (e) {
     if(userRequestedStop){
+      stopVoiceSpeech();
       const partial=wait.querySelector(".content")?.textContent||"";
       if(!partial.trim()) wait.querySelector(".content").textContent="Ответ остановлен пользователем.";
       persistChat();
