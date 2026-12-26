@@ -3312,10 +3312,18 @@ async function generateImageFromPrompt(){
     wait.remove();
     const message=addMessage("Изображение готово.","bot");
     const blob=await (await fetch(data.imageDataUrl)).blob();
-    const meta={mediaId:mediaId(),mediaKind:"generated",mediaType:blob.type||"image/jpeg",attachmentName:"ARES-изображение.jpg",attachmentSize:String(blob.size)};
+    const meta={mediaId:mediaId(),mediaKind:"generated",mediaType:blob.type||"image/jpeg",attachmentName:"ARES-изображение.jpg",attachmentSize:String(blob.size),mediaStored:"pending"};
     Object.assign(message.dataset,meta);
     renderMediaCard(message,meta,blob);
-    saveAresMedia(meta.mediaId,blob).catch(error=>console.warn("ARES: не удалось сохранить изображение локально",error));
+    try{
+      await saveAresMedia(meta.mediaId,blob);
+      message.dataset.mediaStored="true";
+      fileHint.textContent="Изображение ARES сохранено в памяти устройства";
+    }catch(storageError){
+      message.dataset.mediaStored="false";
+      fileHint.textContent="Изображение создано, но не сохранено на устройстве. Сохрани его по ссылке ниже.";
+      console.warn("ARES: не удалось сохранить изображение локально",storageError);
+    }
     persistChat();
     state("ИЗОБРАЖЕНИЕ СОЗДАНО");
   }catch(error){
