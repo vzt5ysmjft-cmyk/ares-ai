@@ -3324,6 +3324,7 @@ input.addEventListener("keydown", e => {
 
 /* Голосовой ввод */
 let recognition = null;
+let recognitionSessionId = 0;
 
 function listen() {
   const Recognition =
@@ -3339,32 +3340,40 @@ function listen() {
     return;
   }
 
+  // Старый onend может прийти уже после запуска нового распознавания.
+  // Идентификатор сессии не даёт ему отправить устаревший текст или
+  // сбросить ссылку на актуальный экземпляр SpeechRecognition.
+  const sessionId = ++recognitionSessionId;
   if (recognition) {
     try {
       recognition.abort();
     } catch (e) {}
   }
 
-  recognition = new Recognition();
-  recognition.lang = "ru-RU";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+  const activeRecognition = new Recognition();
+  recognition = activeRecognition;
+  activeRecognition.lang = "ru-RU";
+  activeRecognition.interimResults = false;
+  activeRecognition.maxAlternatives = 1;
 
   let spokenText = "";
 
-  recognition.onstart = () => {
+  activeRecognition.onstart = () => {
+    if (sessionId !== recognitionSessionId) return;
     state("СЛУШАЮ ТЕБЯ...", "listening");
     mic.classList.add("active");
   };
 
-  recognition.onresult = e => {
+  activeRecognition.onresult = e => {
+    if (sessionId !== recognitionSessionId) return;
     spokenText =
       (e.results[0][0].transcript || "").trim();
 
     input.value = spokenText;
   };
 
-  recognition.onerror = () => {
+  activeRecognition.onerror = () => {
+    if (sessionId !== recognitionSessionId) return;
     mic.classList.remove("active");
     state("ГОТОВ К ОБЩЕНИЮ");
 
@@ -3374,22 +3383,26 @@ function listen() {
     );
   };
 
-  recognition.onend = () => {
+  activeRecognition.onend = () => {
+    if (sessionId !== recognitionSessionId) return;
     mic.classList.remove("active");
+    if (recognition === activeRecognition) recognition = null;
 
     if (spokenText) {
       state("ОТПРАВЛЯЮ СООБЩЕНИЕ...");
-      setTimeout(() => sendMessage(), 300);
+      setTimeout(() => {
+        if (sessionId === recognitionSessionId) sendMessage();
+      }, 300);
     } else {
       state("ГОТОВ К ОБЩЕНИЮ");
     }
-
-    recognition = null;
   };
 
   try {
-    recognition.start();
+    activeRecognition.start();
   } catch (e) {
+    if (sessionId !== recognitionSessionId) return;
+    if (recognition === activeRecognition) recognition = null;
     mic.classList.remove("active");
     state("ГОТОВ К ОБЩЕНИЮ");
     addMessage("Не удалось запустить микрофон. Попробуй ещё раз.", "bot");
