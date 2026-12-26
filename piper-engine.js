@@ -44,13 +44,18 @@ function phonemesToIds(phonemes, cfg) {
 // downloading tens of megabytes again on every visit; if storage is unavailable
 // or full, voice loading transparently falls back to a normal network fetch.
 const VOICE_CACHE_NAME = "ares-piper-models-v1";
-async function fetchVoiceAsset(url, asJson = false) {
+async function fetchVoiceAsset(url, asJson = false, onStatus = null, assetLabel = "голос") {
   let response = null;
+  let cacheHit = false;
+  if (onStatus) onStatus("ПРОВЕРЯЮ КЭШ " + assetLabel.toUpperCase() + "…");
   try {
     if ("caches" in window) {
       const cache = await caches.open(VOICE_CACHE_NAME);
       response = await cache.match(url);
+      cacheHit = Boolean(response);
+      if (cacheHit && onStatus) onStatus(assetLabel.toUpperCase() + " УЖЕ СОХРАНЁН · ЗАГРУЖАЮ ИЗ ПАМЯТИ…");
       if (!response) {
+        if (onStatus) onStatus("ПЕРВАЯ ЗАГРУЗКА " + assetLabel.toUpperCase() + "…");
         const networkResponse = await fetch(url);
         if (!networkResponse.ok) throw new Error("Не удалось загрузить голосовую модель: HTTP " + networkResponse.status);
         try { await cache.put(url, networkResponse.clone()); } catch (cacheError) {
@@ -69,14 +74,20 @@ async function fetchVoiceAsset(url, asJson = false) {
     }
   }
   if (!response) {
+    if (onStatus) onStatus("ЗАГРУЖАЮ " + assetLabel.toUpperCase() + " ИЗ СЕТИ…");
     response = await fetch(url);
     if (!response.ok) throw new Error("Не удалось загрузить голосовую модель: HTTP " + response.status);
   }
+  if (cacheHit && onStatus) onStatus(assetLabel.toUpperCase() + " ВЗЯТ ИЗ КЭША");
   return asJson ? response.json() : response.arrayBuffer();
 }
 
-async function createEngine(onnxUrl, cfgUrl) {
-  const [buf, cfg] = await Promise.all([fetchVoiceAsset(onnxUrl), fetchVoiceAsset(cfgUrl, true)]);
+async function createEngine(onnxUrl, cfgUrl, onStatus = null) {
+  const [buf, cfg] = await Promise.all([
+    fetchVoiceAsset(onnxUrl, false, onStatus, "модель голоса"),
+    fetchVoiceAsset(cfgUrl, true)
+  ]);
+  if (onStatus) onStatus("ПОДГОТАВЛИВАЮ ГОЛОСОВОЙ ДВИЖОК…");
   const session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
   const inf = cfg.inference ?? {};
   const sampleRate = cfg.audio?.sample_rate ?? 22050;
