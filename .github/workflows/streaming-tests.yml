@@ -11,6 +11,9 @@ on:
       - "streaming.js"
       - "worker.js"
       - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - "ares-icon.svg"
       - "tests/streaming.test.js"
       - ".github/workflows/streaming-tests.yml"
 
@@ -33,5 +36,7 @@ jobs:
           const scripts=html.split("<script").slice(1).map(part=>part.slice(part.indexOf(">")+1,part.indexOf("</script>"))).filter(s=>s.trim());
           if(!scripts.length) throw new Error("No inline scripts found");
           for(const script of scripts) new Function(script);'
+      - name: Check service worker syntax
+        run: node --check sw.js
       - name: Run streaming parser tests
         run: node --experimental-default-type=module --test tests/streaming.test.js
