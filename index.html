@@ -3364,12 +3364,25 @@ async function readAresStream(response,onDelta){
 }
 
 /* Отправка сообщения */
+// Блокируем повторный вызов синхронно, ещё до ожидания identityReady.
+// Это закрывает гонку при двойном тапе по экрану iPhone.
+let sendInFlight = false;
 async function sendMessage(retryMessage = null, existingUserMessage = null) {
-  await identityReady;
+  if (sendInFlight || send.disabled) return;
+  sendInFlight = true;
+  try {
+    await identityReady;
+  } catch (error) {
+    sendInFlight = false;
+    throw error;
+  }
   const message = typeof retryMessage === "string" ? retryMessage.trim() : input.value.trim();
   const file = fileInput.files && fileInput.files[0];
 
-  if ((!message && !file) || send.disabled) return;
+  if ((!message && !file) || send.disabled) {
+    sendInFlight = false;
+    return;
+  }
 
   const userMessage=existingUserMessage||addMessage(message || "📎 Файл: " + file.name, "user");
   userMessage.querySelector(".resume-send")?.remove();
@@ -3529,6 +3542,7 @@ async function sendMessage(retryMessage = null, existingUserMessage = null) {
     stopGenerationButton.hidden=true;
     stopGenerationButton.disabled=false;
     send.disabled = false;
+    sendInFlight = false;
   }
 }
 
