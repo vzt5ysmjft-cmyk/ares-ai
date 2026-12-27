@@ -1,5 +1,5 @@
 import { collectOpenAIEventStream, encodeSSEEvent } from "./streaming.js";
-import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness, refreshMemoryFactConfirmation, formatUntrustedExternalResult, findDependentTasks } from "./conversation-context.js";
+import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness, refreshMemoryFactConfirmation, formatUntrustedExternalResult, findDependentTasks, findUnfinishedPrerequisites } from "./conversation-context.js";
 function cleanHtml(value) {
   return String(value||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
 }
@@ -1449,6 +1449,10 @@ const worker = {
                 const task=tasks[index];
                 const before={...task,dependsOn:Array.isArray(task.dependsOn)?[...task.dependsOn]:[]};
                 const nextDependencies=normalizeDependencies(args.depends_on,task.id);
+                if(args.status==="done") {
+                  const unfinished=findUnfinishedPrerequisites(task,tasks);
+                  if(unfinished.length) throw new Error("Нельзя завершить задачу «"+task.title+"»: не завершены или не найдены задачи-предшественники — "+unfinished.map(item=>"«"+String(item.title||item.id)+"» ("+String(item.status||"неизвестно")+")").join(", ")+". Сначала заверши их или исправь зависимости.");
+                }
                 if(["active","in_progress","done","cancelled"].includes(args.status)) task.status=args.status;
                 if(typeof args.project==="string") task.project=args.project.trim().slice(0,120);
                 if(typeof args.project_goal==="string") task.projectGoal=args.project_goal.trim().slice(0,500);

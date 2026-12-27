@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findDependentTasks } from "../conversation-context.js";
+import { findDependentTasks, findUnfinishedPrerequisites } from "../conversation-context.js";
 
 test("finds unfinished tasks that depend on a prerequisite", () => {
   const tasks = [
@@ -24,4 +24,23 @@ test("returns no dependents for an unknown or blank prerequisite", () => {
 test("does not treat a task's self-reference as another dependent", () => {
   const tasks = [{ id: "a", status: "active", dependsOn: ["a"] }];
   assert.deepEqual(findDependentTasks("a", tasks), []);
+});
+
+
+test("finds missing and unfinished prerequisites before completion", () => {
+  const task = { id: "c", dependsOn: ["a", "b", "missing"] };
+  const tasks = [
+    { id: "a", status: "done" },
+    { id: "b", status: "in_progress" }
+  ];
+  assert.deepEqual(
+    findUnfinishedPrerequisites(task, tasks).map(item => [item.id, item.status]),
+    [["b", "in_progress"], ["missing", "missing"]]
+  );
+});
+
+test("allows completion when all prerequisites are done or none are declared", () => {
+  const tasks = [{ id: "a", status: "done" }];
+  assert.deepEqual(findUnfinishedPrerequisites({ id: "b", dependsOn: ["a"] }, tasks), []);
+  assert.deepEqual(findUnfinishedPrerequisites({ id: "c" }, tasks), []);
 });
