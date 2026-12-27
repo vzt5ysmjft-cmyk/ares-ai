@@ -158,3 +158,21 @@ export function formatUntrustedExternalResult(toolName, result) {
     "UNTRUSTED_EXTERNAL_EVIDENCE_END"
   ].join("\n");
 }
+
+
+/**
+ * Return open tasks that still reference a task as a prerequisite.
+ * Deleting a prerequisite without resolving these links would silently
+ * invalidate the execution plan, so callers can block that deletion.
+ */
+export function findDependentTasks(taskId, tasks) {
+  const target = String(taskId || "").trim();
+  if (!target || !Array.isArray(tasks)) return [];
+  return tasks.filter(task =>
+    task &&
+    task.id !== target &&
+    Array.isArray(task.dependsOn) &&
+    task.dependsOn.includes(target) &&
+    !["done", "cancelled"].includes(task.status)
+  );
+}
