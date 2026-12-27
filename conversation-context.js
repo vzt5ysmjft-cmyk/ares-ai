@@ -149,7 +149,7 @@ export function formatUntrustedExternalResult(toolName, result) {
   if (!externalTools.has(String(toolName || ""))) return serialized;
   const safePayload = serialized.replace(
     /UNTRUSTED_EXTERNAL_EVIDENCE_(BEGIN|END)/g,
-    "UNTRUSTED_EXTERNAL_EVIDENCE_$1_ESCAPED"
+    "UNTRUSTED_EXTERNAL_BOUNDARY_$1_ESCAPED"
   );
   return [
     "UNTRUSTED_EXTERNAL_EVIDENCE_BEGIN",
