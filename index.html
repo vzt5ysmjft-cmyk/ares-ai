@@ -3352,9 +3352,9 @@ async function readAresStream(response,onDelta){
 }
 
 /* Отправка сообщения */
-async function sendMessage() {
+async function sendMessage(retryMessage = null) {
   await identityReady;
-  const message = input.value.trim();
+  const message = typeof retryMessage === "string" ? retryMessage.trim() : input.value.trim();
   const file = fileInput.files && fileInput.files[0];
 
   if ((!message && !file) || send.disabled) return;
@@ -3378,7 +3378,7 @@ async function sendMessage() {
     renderMediaCard(userMessage,{...meta,mediaStored:userMessage.dataset.mediaStored},file);
     persistChat();
   }
-  input.value = "";
+  if (input.value.trim() === message) input.value = "";
   draftReady.then(saveDraft=>saveDraft());
   send.disabled = true;
 
@@ -3473,7 +3473,16 @@ async function sendMessage() {
       ? "ARES не успел ответить за 2 минуты. Текст сообщения сохранён — проверь соединение и попробуй ещё раз."
       : "Ошибка подключения: " + (e && e.message ? e.message : "неизвестная ошибка") + ". Текст сообщения сохранён.";
 
-    addMessage(errorText,"bot");
+    const errorBubble=addMessage(errorText,"bot");
+    if(message && !file){
+      const retryButton=document.createElement("button");
+      retryButton.type="button";
+      retryButton.className="copy-reply";
+      retryButton.textContent="↻ Повторить отправку";
+      retryButton.setAttribute("aria-label","Повторно отправить неудавшееся сообщение");
+      retryButton.addEventListener("click",()=>sendMessage(message));
+      errorBubble.querySelector(".reply-body")?.append(retryButton);
+    }
     state("ОШИБКА ПОДКЛЮЧЕНИЯ");
     }
 
