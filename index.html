@@ -2973,11 +2973,21 @@ function persistChat() {
         role:el.classList.contains("user")?"user":"bot",
         text:(el.querySelector(".content")?.childNodes[0]?.textContent||el.querySelector(".content")?.textContent||"").slice(0,6000)
       };
-      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(el.dataset[key])item[key]=el.dataset[key];
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored","sendState"])if(el.dataset[key])item[key]=el.dataset[key];
       return item;
     }).filter(item=>item.text||item.mediaId).slice(-200);
     localStorage.setItem(localChatKey,JSON.stringify(items));
   } catch(e) { console.warn("Не удалось сохранить локальную историю ARES",e); }
+}
+
+function attachPendingRetry(el,text){
+  if(!el||!text||el.querySelector(".resume-send"))return;
+  const button=document.createElement("button");
+  button.type="button";button.className="copy-reply resume-send";
+  button.textContent="↻ Возобновить отправку";
+  button.setAttribute("aria-label","Повторно отправить сохранённое сообщение");
+  button.addEventListener("click",()=>sendMessage(text,el));
+  el.append(button);
 }
 
 function restoreChat() {
@@ -2988,8 +2998,9 @@ function restoreChat() {
     saved.slice(-200).forEach(item=>{
       if(item&&typeof item.text==="string"&&["user","bot"].includes(item.role)){
         const el=addMessage(item.text,item.role);
-        for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(item[key])el.dataset[key]=item[key];
+        for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored","sendState"])if(item[key])el.dataset[key]=item[key];
         if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
+        if(item.role==="user"&&["pending","failed"].includes(item.sendState))attachPendingRetry(el,item.text);
       }
     });
   } catch(e) { console.warn("Не удалось восстановить историю ARES",e); }
@@ -3027,7 +3038,7 @@ async function restoreCloudChat(){
     const localItems=(()=>{try{const value=JSON.parse(localStorage.getItem(localChatKey)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}})();
     const cloudKeys=new Set(cloudItems.map(item=>item.role+"\n"+item.text));
     const localExtras=localItems
-      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&!cloudKeys.has(item.role+"\n"+item.text)&&/^Ошибка подключения:|^ARES не успел ответить/.test(item.text))
+      .filter(item=>item&&["user","bot"].includes(item.role)&&typeof item.text==="string"&&!cloudKeys.has(item.role+"\n"+item.text)&&(/^Ошибка подключения:|^ARES не успел ответить/.test(item.text)||(item.role==="user"&&["pending","failed"].includes(item.sendState))))
       .slice(-10);
     const localMediaItems=localItems.filter(item=>item&&item.mediaId&&["user","bot"].includes(item.role));
     for(const mediaItem of localMediaItems){
@@ -3038,8 +3049,9 @@ async function restoreCloudChat(){
     chat.innerHTML="";
     [...cloudItems,...localExtras].slice(-200).forEach(item=>{
       const el=addMessage(item.text,item.role);
-      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored"])if(item[key])el.dataset[key]=item[key];
+      for(const key of ["mediaId","mediaKind","mediaType","attachmentName","attachmentSize","mediaStored","sendState"])if(item[key])el.dataset[key]=item[key];
       if(item.mediaId){renderMediaCard(el,item);hydrateMediaCard(el,item);}
+      if(item.role==="user"&&["pending","failed"].includes(item.sendState))attachPendingRetry(el,item.text);
     });
     persistChat();
     memoryStatus.dataset.syncState="synced";
@@ -3352,14 +3364,15 @@ async function readAresStream(response,onDelta){
 }
 
 /* Отправка сообщения */
-async function sendMessage(retryMessage = null) {
+async function sendMessage(retryMessage = null, existingUserMessage = null) {
   await identityReady;
   const message = typeof retryMessage === "string" ? retryMessage.trim() : input.value.trim();
   const file = fileInput.files && fileInput.files[0];
 
   if ((!message && !file) || send.disabled) return;
 
-  const userMessage=addMessage(message || "📎 Файл: " + file.name, "user");
+  const userMessage=existingUserMessage||addMessage(message || "📎 Файл: " + file.name, "user");
+  if(message&&!file){userMessage.dataset.sendState="pending";persistChat();}
   let attachmentSavedLocally=true;
   if(file){
     const meta={mediaId:mediaId(),mediaKind:"attachment",mediaType:file.type||"application/octet-stream",attachmentName:file.name,attachmentSize:String(file.size),mediaStored:"pending"};
@@ -3430,6 +3443,7 @@ async function sendMessage(retryMessage = null) {
       wait.querySelector(".content").textContent=data.reply||"Не удалось получить ответ.";
     }
     if (!res.ok) throw new Error(data.error || "Ошибка сервера");
+    if(userMessage?.dataset.sendState)delete userMessage.dataset.sendState;
 
     if(data.documentContext){
       activeDocumentContext=data.documentContext;
@@ -3464,6 +3478,7 @@ async function sendMessage(retryMessage = null) {
       persistChat();
       state("ОТВЕТ ОСТАНОВЛЕН");
     }else{
+    if(message&&!file){userMessage.dataset.sendState="failed";persistChat();}
     wait.remove();
     // Не теряем текст пользователя при сетевой ошибке или тайм-ауте.
     // Если пользователь уже начал вводить новое сообщение, не перезаписываем его.
@@ -3480,7 +3495,7 @@ async function sendMessage(retryMessage = null) {
       retryButton.className="copy-reply";
       retryButton.textContent="↻ Повторить отправку";
       retryButton.setAttribute("aria-label","Повторно отправить неудавшееся сообщение");
-      retryButton.addEventListener("click",()=>sendMessage(message));
+      retryButton.addEventListener("click",()=>sendMessage(message,userMessage));
       errorBubble.querySelector(".reply-body")?.append(retryButton);
     }
     state("ОШИБКА ПОДКЛЮЧЕНИЯ");
