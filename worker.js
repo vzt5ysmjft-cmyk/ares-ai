@@ -1,5 +1,5 @@
 import { collectOpenAIEventStream, encodeSSEEvent } from "./streaming.js";
-import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness, refreshMemoryFactConfirmation, formatUntrustedExternalResult } from "./conversation-context.js";
+import { selectRelevantConversationHistory, formatMemoryFactsWithFreshness, refreshMemoryFactConfirmation, formatUntrustedExternalResult, findDependentTasks } from "./conversation-context.js";
 function cleanHtml(value) {
   return String(value||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
 }
@@ -1488,6 +1488,11 @@ const worker = {
                   if(matches.length===1) index=matches[0].i;
                 }
                 if(index<0) throw new Error("Не нашёл однозначную задачу для удаления. Сначала покажи список задач.");
+                const candidate=tasks[index];
+                const dependents=findDependentTasks(candidate.id,tasks);
+                if(dependents.length){
+                  throw new Error("Нельзя удалить задачу «"+candidate.title+"»: от неё зависят незавершённые задачи — "+dependents.map(task=>"«"+task.title+"»").join(", ")+". Сначала убери или переназначь эти зависимости.");
+                }
                 const removed=tasks.splice(index,1)[0];
                 await env.ARES_MEMORY.put(`tasks:${clientId}`,JSON.stringify(tasks),{expirationTtl:31536000});
                 await saveGoalSnapshots(tasks);
