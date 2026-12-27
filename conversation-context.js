@@ -176,3 +176,15 @@ export function findDependentTasks(taskId, tasks) {
     !["done", "cancelled"].includes(task.status)
   );
 }
+
+
+/**
+ * Return prerequisites that are missing or not completed for a task.
+ * A task cannot be marked done while any declared prerequisite is unresolved.
+ */
+export function findUnfinishedPrerequisites(task, tasks) {
+  if (!task || !Array.isArray(tasks) || !Array.isArray(task.dependsOn)) return [];
+  const byId = new Map(tasks.filter(Boolean).map(item => [item.id, item]));
+  return task.dependsOn.map(id => byId.get(id) || { id, title: "Неизвестная задача", status: "missing" })
+    .filter(prerequisite => prerequisite.status !== "done");
+}
