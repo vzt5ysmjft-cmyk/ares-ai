@@ -1184,7 +1184,12 @@ const worker = {
       // Важные решения получают усиленный режим даже при коротком запросе.
       const highStakesPattern=/(кредит|заём|займ|долг|ипотек|инвестиц|вложени|налог|ндс|суд|иск|договор|штраф|увольнен|диагноз|лекарств|симптом|лечение|безопасност|персональн.{0,12}данн|парол|ключ.{0,8}api|уязвимост)/i;
       const needsDeepReasoning=message.length>220||deepTaskPattern.test(message)||continuesComplexTask||highStakesPattern.test(message);
-      for(let turn=0;turn<4;turn++){
+      // Complex work gets a larger, bounded tool budget; ordinary chat stays lean.
+      // This lets ARES finish multi-source research and chained actions without
+      // spending extra model/tool calls on simple conversational turns.
+      const maxToolRounds=needsDeepReasoning?6:4;
+      const maxToolCallsPerRound=needsDeepReasoning?6:4;
+      for(let turn=0;turn<maxToolRounds;turn++){
         try {
           result=await env.AI.run("@cf/openai/gpt-oss-120b",{
             messages,
@@ -1244,8 +1249,8 @@ const worker = {
           let args=fn.arguments??call.arguments??{};
           if(typeof args==="string"){try{args=JSON.parse(args);}catch{args={};}}
           let toolResult;
-          if(index>=4){
-            toolResult={error:"За один цикл разрешено не более четырёх вызовов инструментов. Продолжи с оставшимися запросами в следующем цикле."};
+          if(index>=maxToolCallsPerRound){
+            toolResult={error:"Достигнут лимит вызовов инструментов за один цикл. Продолжи с оставшимися запросами в следующем цикле."};
           } else try{
             if(name==="web_search"){
               const query=String(args.query||"").trim().slice(0,300);
