@@ -3476,6 +3476,26 @@ async function sendMessage(retryMessage = null, existingUserMessage = null) {
       stopVoiceSpeech();
       const partial=wait.querySelector(".content")?.textContent||"";
       if(!partial.trim()) wait.querySelector(".content").textContent="Ответ остановлен пользователем.";
+      if(partial.trim()){
+        const continueButton=document.createElement("button");
+        continueButton.type="button";
+        continueButton.className="copy-reply";
+        continueButton.textContent="Продолжить ответ";
+        continueButton.setAttribute("aria-label","Попросить ARES продолжить прерванный ответ");
+        continueButton.addEventListener("click",()=>{
+          const continuationPrompt=[
+            "Продолжи ответ на исходный запрос, не повторяя уже выданную часть.",
+            "Исходный запрос пользователя:",
+            message.slice(0,3000),
+            "Уже выданная часть ответа:",
+            partial.slice(-5000),
+            "Продолжи с места остановки."
+          ].join("\n\n");
+          continueButton.remove();
+          sendMessage(continuationPrompt);
+        });
+        wait.append(continueButton);
+      }
       persistChat();
       state("ОТВЕТ ОСТАНОВЛЕН");
     }else{
