@@ -3559,9 +3559,19 @@ async function sendMessage(retryMessage = null, existingUserMessage = null) {
 
 /* Генерация изображения через Workers AI */
 async function generateImageFromPrompt(){
-  await identityReady;
+  if(generateImageButton.disabled)return;
   const prompt=input.value.trim();
-  if(!prompt||generateImageButton.disabled)return;
+  if(!prompt)return;
+  // Блокируем повторные нажатия до первого await: иначе быстрые тапы
+  // могут запустить несколько генераций, пока ещё готовится профиль.
+  generateImageButton.disabled=true;
+  try{
+    await identityReady;
+  }catch(identityError){
+    generateImageButton.disabled=false;
+    addMessage("Не удалось подготовить профиль ARES: "+(identityError?.message||"ошибка хранилища"),"bot");
+    return;
+  }
   addMessage("✦ "+prompt,"user");
   input.value="";
   draftReady.then(saveDraft=>saveDraft());
