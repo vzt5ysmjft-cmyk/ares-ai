@@ -32,18 +32,23 @@ self.addEventListener("fetch", event => {
   // successful download. The cache is separate from the small app shell,
   // so shell updates never erase the user's downloaded voice.
   if (isAresVoiceModel(url)) {
-    event.respondWith((async () => {
+    let cacheWrite = Promise.resolve();
+    const responsePromise = (async () => {
       const cache = await caches.open(VOICE_CACHE_NAME);
       const cached = await cache.match(request);
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok && (response.type === "cors" || response.type === "basic")) {
-        event.waitUntil(cache.put(request, response.clone()).catch(error => {
+        cacheWrite = cache.put(request, response.clone()).catch(error => {
           console.warn("ARES voice model could not be cached:", error);
-        }));
+        });
       }
       return response;
-    })());
+    })();
+    // Register the lifetime extension synchronously; do not make the
+    // model response wait for the potentially large disk-cache write.
+    event.waitUntil(responsePromise.then(() => cacheWrite));
+    event.respondWith(responsePromise);
     return;
   }
 
