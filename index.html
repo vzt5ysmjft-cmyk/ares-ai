@@ -3372,6 +3372,7 @@ async function sendMessage(retryMessage = null, existingUserMessage = null) {
   if ((!message && !file) || send.disabled) return;
 
   const userMessage=existingUserMessage||addMessage(message || "📎 Файл: " + file.name, "user");
+  userMessage.querySelector(".resume-send")?.remove();
   if(message&&!file){userMessage.dataset.sendState="pending";persistChat();}
   let attachmentSavedLocally=true;
   if(file){
