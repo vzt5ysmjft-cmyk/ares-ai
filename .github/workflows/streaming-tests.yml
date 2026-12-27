@@ -18,6 +18,7 @@ on:
       - "manifest.json"
       - "ares-icon.svg"
       - "tests/streaming.test.js"
+      - "tests/external-data.test.js"
       - ".github/workflows/streaming-tests.yml"
 
 jobs:
@@ -41,5 +42,5 @@ jobs:
           for(const script of scripts) new Function(script);'
       - name: Check service worker syntax
         run: node --check sw.js
-      - name: Run streaming parser tests
-        run: node --experimental-default-type=module --test tests/streaming.test.js
+      - name: Run streaming and external-data safety tests
+        run: node --experimental-default-type=module --test tests/streaming.test.js tests/external-data.test.js
