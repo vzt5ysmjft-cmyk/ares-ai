@@ -2773,19 +2773,30 @@ voice.addEventListener("change", () => {
 
 // Если голос включён, заранее подготавливаем Ruslan в фоне.
 // Это переносит скачивание/инициализацию с момента первого ответа на время простоя.
-function scheduleVoiceWarmup() {
+async function scheduleVoiceWarmup() {
   if (!voice.checked || document.visibilityState !== "visible") return;
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (connection && connection.saveData) return;
-  const warmup = () => {
-    if (!voice.checked || document.visibilityState !== "visible" || piperEngine || piperLoading) return;
-    initPiper().catch(error => console.warn("ARES background voice warm-up:", error));
-  };
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(warmup, { timeout: 5000 });
-  } else {
-    window.setTimeout(warmup, 1800);
+  // Wait until the service worker controls this page so the 63 MB Ruslan
+  // model can be stored once and reused on later visits.
+  if ("serviceWorker" in navigator) {
+    try {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise(resolve => {
+          const timer = window.setTimeout(resolve, 1800);
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            window.clearTimeout(timer);
+            resolve();
+          }, { once: true });
+        });
+      }
+    } catch (error) {
+      console.warn("ARES voice cache controller unavailable:", error);
+    }
   }
+  if (!voice.checked || document.visibilityState !== "visible" || piperEngine || piperLoading) return;
+  initPiper().catch(error => console.warn("ARES background voice warm-up:", error));
 }
 const startVoiceWarmup = () => window.setTimeout(scheduleVoiceWarmup, 1200);
 if (document.readyState === "complete") startVoiceWarmup();
