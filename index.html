@@ -3627,7 +3627,12 @@ function exportCurrentChat(){
   const messages=[...chat.querySelectorAll(".msg")].map(el=>{
     const role=el.classList.contains("user")?"Ты":"ARES";
     const content=el.querySelector(".content")?.textContent?.trim()||"";
-    return content?role+":\n"+content:"";
+    const attachment=el.dataset.attachmentName
+      ? "\n[Вложение: "+el.dataset.attachmentName
+        +(el.dataset.attachmentSize?" · "+formatMediaSize(el.dataset.attachmentSize):"")
+        +(el.dataset.mediaStored==="true"?" · сохранено на этом устройстве":" · файл не включён в текстовый экспорт")+"]"
+      : "";
+    return content||attachment?role+":\n"+content+attachment:"";
   }).filter(Boolean);
   if(!messages.length){
     addMessage("Пока нечего экспортировать.","bot");
