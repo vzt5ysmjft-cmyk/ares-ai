@@ -1184,26 +1184,30 @@ const worker = {
       // Важные решения получают усиленный режим даже при коротком запросе.
       const highStakesPattern=/(кредит|заём|займ|долг|ипотек|инвестиц|вложени|налог|ндс|суд|иск|договор|штраф|увольнен|диагноз|лекарств|симптом|лечение|безопасност|персональн.{0,12}данн|парол|ключ.{0,8}api|уязвимост)/i;
       const needsDeepReasoning=message.length>220||deepTaskPattern.test(message)||continuesComplexTask||highStakesPattern.test(message);
+      // Fast path: everyday questions use GLM-4.7-Flash without chain-of-thought.
+      // GPT-OSS-120B is reserved for genuinely complex or high-stakes requests.
+      const primaryModel=needsDeepReasoning?"@cf/openai/gpt-oss-120b":"@cf/zai-org/glm-4.7-flash";
+      const primaryOptions={
+        messages,
+        tools,
+        tool_choice:"auto",
+        max_tokens:needsDeepReasoning?4096:768,
+        temperature:needsDeepReasoning?0.35:0.45,
+        ...(needsDeepReasoning?{reasoning_effort:"high"}:{chat_template_kwargs:{enable_thinking:false}})
+      };
       for(let turn=0;turn<4;turn++){
         try {
-          result=await env.AI.run("@cf/openai/gpt-oss-120b",{
-            messages,
-            tools,
-            tool_choice:"auto",
-            max_tokens:needsDeepReasoning?4096:1200,
-            temperature:needsDeepReasoning?0.35:0.45,
-            reasoning_effort:needsDeepReasoning?"high":"medium"
-          });
+          result=await env.AI.run(primaryModel,primaryOptions);
         } catch(modelError) {
+          if(!needsDeepReasoning) throw modelError;
           console.error("ARES GPT-OSS-120B unavailable; falling back to GLM-4.7-Flash:",modelError);
           result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
             messages,
             tools,
             tool_choice:"auto",
-            max_tokens:needsDeepReasoning?4096:1200,
-            temperature:needsDeepReasoning?0.35:0.45,
-            reasoning_effort:needsDeepReasoning?"high":"medium",
-            chat_template_kwargs:{enable_thinking:needsDeepReasoning}
+            max_tokens:4096,
+            temperature:0.35,
+            chat_template_kwargs:{enable_thinking:true}
           });
         }
         const choice=result?.choices?.[0]||{};
@@ -1551,7 +1555,8 @@ const worker = {
       // Проверка не считается независимым внешним подтверждением: это отдельный проход модели.
       const hasToolEvidence=messages.some(item=>item?.role==="tool");
       const containsVerifiableClaims=/\d|\b(?:точно|гарантированно|всегда|никогда|проверено|подтверждено|составляет|равно)\b/i.test(reply);
-      const shouldAuditAnswer=!!streamState||needsDeepReasoning||highStakesPattern.test(message)||hasToolEvidence||containsVerifiableClaims;
+      // Streaming transport alone does not justify a second expensive model pass.
+      const shouldAuditAnswer=needsDeepReasoning||highStakesPattern.test(message)||hasToolEvidence||containsVerifiableClaims;
       if(shouldAuditAnswer&&typeof reply==="string"&&reply.trim()){
         try{
           const reviewMessages=[
