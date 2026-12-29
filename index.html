@@ -2584,7 +2584,11 @@ const identityReady = (async()=>{
   try{db=await openIdentityDB();}catch(e){}
   let savedId="";
   if(db){try{savedId=await readIdentity(db);}catch(e){}}
-  clientId=localId||savedId||((window.crypto&&crypto.randomUUID)?crypto.randomUUID():"ares-"+Date.now());
+  // IndexedDB is the durable identity anchor. If Safari or an iOS
+  // storage cleanup leaves a stale localStorage value, prefer the IDB
+  // profile so the user reconnects to the existing cloud conversation.
+  const validClientId=value=>typeof value==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(value);
+  clientId=validClientId(savedId)?savedId:(validClientId(localId)?localId:((window.crypto&&crypto.randomUUID)?crypto.randomUUID():"ares-"+Date.now()));
   try{localStorage.setItem(key,clientId);}catch(e){}
   if(db){try{await saveIdentity(db,clientId);}catch(e){}}
   localChatKey="ares_chat_ui_v1:"+clientId;
