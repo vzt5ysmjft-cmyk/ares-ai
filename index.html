@@ -2949,7 +2949,10 @@ function mediaId(){return (crypto.randomUUID?crypto.randomUUID():"ares-media-"+D
 function renderMediaCard(messageEl,meta,blob=null){
  const content=messageEl.querySelector(".content");
  if(!content)return;
- content.querySelector(".media-card")?.remove();
+ const previousCard=content.querySelector(".media-card");
+ const previousImage=previousCard?.querySelector("img");
+ if(previousImage?.src?.startsWith("blob:"))URL.revokeObjectURL(previousImage.src);
+ previousCard?.remove();
  const card=document.createElement("div");card.className="media-card";
  const isImage=meta.mediaKind==="generated"||(meta.mediaType||"").startsWith("image/");
  let objectUrl="";
