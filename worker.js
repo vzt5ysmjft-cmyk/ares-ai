@@ -1182,7 +1182,7 @@ const worker = {
         && /^(давай|дальше|продолжай|продолжим|ок(?:ей)?|согласен|готово|попробуй|не работает|а теперь|теперь|что дальше|почему так|сделай|измени|поменяй|проверь)\b/i.test(message.trim())
         && recentUserTurns.some(item=>deepTaskPattern.test(String(item.content||"")));
       // Важные решения получают усиленный режим даже при коротком запросе.
-      const highStakesPattern=/(кредит|заём|займ|долг|ипотек|инвестиц|вложени|налог|ндс|суд|иск|договор|штраф|увольнен|диагноз|лекарств|симптом|лечение|безопасност|персональн.{0,12}данн|парол|ключ.{0,8}api|уязвимост)/i;
+      const highStakesPattern=/(кредит|заём|займ|долг|ипотек|инвестиц|вложени|налог|ндс|суд|иск|договор|штраф|увольнен|диагноз|лекарств|симптом|лечение|безопасност|персональн.{0,12}данн|парол|ключ.{0,8}api|уязвимост|смет|тендер|подряд|строительн|закуп|расценк|объ[её]м работ)/i;
       const needsDeepReasoning=message.length>220||deepTaskPattern.test(message)||continuesComplexTask||highStakesPattern.test(message);
       // Fast path: everyday questions use GLM-4.7-Flash without chain-of-thought.
       // GPT-OSS-120B is reserved for genuinely complex or high-stakes requests.
