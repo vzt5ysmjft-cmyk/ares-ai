@@ -416,7 +416,27 @@ const worker = {
       }
       let body,file=null;
       if(contentType.includes("multipart/form-data")){
-        const form=await request.formData();
+        // Content-Length is optional and can be omitted by a direct API caller.
+        // Enforce the 11 MiB cap while streaming, before multipart parsing allocates
+        // form fields and uploaded file data in memory.
+        const multipartReader=request.body?.getReader();
+        if(!multipartReader) return json({error:"Пустое тело запроса."},400);
+        const multipartChunks=[];
+        let multipartBytes=0;
+        while(true){
+          const {done,value}=await multipartReader.read();
+          if(done) break;
+          multipartBytes+=value.byteLength;
+          if(multipartBytes>maxRequestBytes){
+            await multipartReader.cancel();
+            return json({error:"Запрос слишком большой. Для файлов действует лимит 10 МБ."},413);
+          }
+          multipartChunks.push(value);
+        }
+        const multipartBody=new Uint8Array(multipartBytes);
+        let multipartOffset=0;
+        for(const chunk of multipartChunks){multipartBody.set(chunk,multipartOffset);multipartOffset+=chunk.byteLength;}
+        const form=await new Response(multipartBody,{headers:{"Content-Type":contentType}}).formData();
         body={message:form.get("message")||"",clientId:form.get("clientId"),memoryEnabled:form.get("memoryEnabled")==="true",documentContext:form.get("documentContext")||""};
         const uploaded=form.get("file");
         if(uploaded&&typeof uploaded.arrayBuffer==="function"&&uploaded.size>0) file=uploaded;
