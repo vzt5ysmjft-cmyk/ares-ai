@@ -43,7 +43,7 @@ function phonemesToIds(phonemes, cfg) {
 // Persist the large ONNX model in the browser Cache Storage. This avoids
 // downloading tens of megabytes again on every visit; if storage is unavailable
 // or full, voice loading transparently falls back to a normal network fetch.
-const VOICE_CACHE_NAME = "ares-piper-models-v1";
+const VOICE_CACHE_NAME = "ares-voice-models-v1";
 async function fetchVoiceAsset(url, asJson = false, onStatus = null, assetLabel = "голос") {
   let response = null;
   let cacheHit = false;
